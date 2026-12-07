@@ -43,6 +43,8 @@ export default function Dialogs() {
     [name, setName] = useState(""),
     [role, setRole] = useState(""),
     [email, setEmail] = useState(""),
+    [employeeNumber, setEmployeeNumber] = useState(""),
+    [department, setDepartment] = useState(""),
     [focus, setFocus] = useState(""),
     [actionConversationId, setActionConversationId] = useState("");
   const revoke = trpc.shares.revoke.useMutation();
@@ -72,7 +74,7 @@ export default function Dialogs() {
       setActionConversationId(
         modal.conversationId ||
           w.conversations
-            .filter(c => c.personId === defaultPerson)
+            .filter(c => c.personId === defaultPerson && !c.archivedAt)
             .sort((a, b) => b.date.localeCompare(a.date))[0]?.id ||
           ""
       );
@@ -89,6 +91,8 @@ export default function Dialogs() {
       setName("");
       setRole("");
       setEmail("");
+      setEmployeeNumber("");
+      setDepartment(w.company?.defaultDepartment || "");
       setFocus("");
     }
   }, [modal]);
@@ -109,6 +113,12 @@ export default function Dialogs() {
       modal.kind === "plan"
         ? w.conversations.find(c => c.id === modal.conversationId)
         : null;
+    if (existing?.archivedAt) {
+      toast.error(
+        "Archivierte Gespräche können nicht verschoben oder wieder geöffnet werden."
+      );
+      return;
+    }
     const template = w.templates.find(t => t.name === type);
     const c: Conversation = existing
       ? {
@@ -158,6 +168,12 @@ export default function Dialogs() {
       toast.error("Bitte zuerst ein Gespräch planen und auswählen.");
       return;
     }
+    if (w.conversations.find(c => c.id === cId)?.archivedAt) {
+      toast.error(
+        "Für archivierte Gespräche können keine Massnahmen ergänzt werden."
+      );
+      return;
+    }
     setWorkspace(w => ({
       ...w,
       actions: [
@@ -170,6 +186,7 @@ export default function Dialogs() {
           owner,
           due,
           done: false,
+          progress: "open",
         },
       ],
     }));
@@ -188,6 +205,10 @@ export default function Dialogs() {
           name: name.trim(),
           role: role.trim(),
           email: email.trim(),
+          ...(employeeNumber.trim()
+            ? { employeeNumber: employeeNumber.trim() }
+            : {}),
+          ...(department.trim() ? { department: department.trim() } : {}),
           focus: focus.trim(),
           initials: name
             .trim()
@@ -360,7 +381,7 @@ export default function Dialogs() {
                 setPersonId(e.target.value);
                 setActionConversationId(
                   w.conversations
-                    .filter(c => c.personId === e.target.value)
+                    .filter(c => c.personId === e.target.value && !c.archivedAt)
                     .sort((a, b) => b.date.localeCompare(a.date))[0]?.id || ""
                 );
               }}
@@ -387,7 +408,7 @@ export default function Dialogs() {
                 Gespräch auswählen
               </option>
               {w.conversations
-                .filter(c => c.personId === personId)
+                .filter(c => c.personId === personId && !c.archivedAt)
                 .sort((a, b) => b.date.localeCompare(a.date))
                 .map(c => (
                   <option key={c.id} value={c.id}>
@@ -480,6 +501,24 @@ export default function Dialogs() {
               placeholder="name@unternehmen.ch"
             />
           </label>
+          <div className="form-row">
+            <label className="field">
+              Personalnummer <span className="optional">optional</span>
+              <input
+                maxLength={200}
+                value={employeeNumber}
+                onChange={e => setEmployeeNumber(e.target.value)}
+              />
+            </label>
+            <label className="field">
+              Abteilung <span className="optional">optional</span>
+              <input
+                maxLength={200}
+                value={department}
+                onChange={e => setDepartment(e.target.value)}
+              />
+            </label>
+          </div>
           <label className="field">
             Aktueller Schwerpunkt <span className="optional">optional</span>
             <input
@@ -550,8 +589,9 @@ export default function Dialogs() {
             <strong>Nur das, was ihr gemeinsam teilt.</strong>
             <p>
               Agenda, geteilte Notizen und Massnahmen. Keine privaten Notizen.
-              Freigabelinks sind 14 Tage gültig und sollten nur an die
-              beteiligte Person weitergegeben werden.
+              Neue Freigabelinks sind 7 Tage gültig und sollten nur an die
+              beteiligte Person weitergegeben werden. Bestehende Links behalten
+              ihre ursprüngliche Ablaufzeit.
             </p>
           </div>
         </div>

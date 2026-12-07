@@ -1,6 +1,8 @@
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { Route, Switch } from "wouter";
+import { Route, Switch, useLocation } from "wouter";
+import { useEffect } from "react";
+import { useAuth } from "./_core/hooks/useAuth";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import NotFound from "./pages/NotFound";
@@ -18,6 +20,15 @@ import Dialogs from "./teamraum/Dialogs";
 import SharedPage from "./teamraum/SharedPage";
 import HrPage from "./teamraum/HrPage";
 import HrInbox from "./teamraum/HrInbox";
+import CompanyPage from "./teamraum/CompanyPage";
+import ReminderPage from "./teamraum/ReminderPage";
+import PrivacyPage from "./teamraum/PrivacyPage";
+import {
+  InvitationPage,
+  EmployeePortalPage,
+  HrPortalPage,
+  AccessPage,
+} from "./teamraum/PortalPages";
 function WorkspaceRoutes() {
   return (
     <AppProvider>
@@ -30,6 +41,10 @@ function WorkspaceRoutes() {
           <Route path="/verlauf" component={HistoryPage} />
           <Route path="/einstellungen" component={SettingsPage} />
           <Route path="/hr-protokolle" component={HrInbox} />
+          <Route path="/firma" component={CompanyPage} />
+          <Route path="/naechste-schritte" component={ReminderPage} />
+          <Route path="/datenschutz" component={PrivacyPage} />
+          <Route path="/zugriffe" component={AccessPage} />
           <Route path="/hr-protokoll/:id">
             {params => <HrPage id={params.id} />}
           </Route>
@@ -58,10 +73,16 @@ export default function App() {
       <ThemeProvider defaultTheme="light">
         <TooltipProvider>
           <Toaster position="bottom-right" />
+          <InvitationResume />
           <Switch>
             <Route path="/geteilt/:token">
               {params => <SharedPage token={params.token} />}
             </Route>
+            <Route path="/einladung/:token">
+              {params => <InvitationPage token={params.token} />}
+            </Route>
+            <Route path="/mein-bereich" component={EmployeePortalPage} />
+            <Route path="/hr-eingang" component={HrPortalPage} />
             <Route path="/404" component={NotFound} />
             <Route>
               <WorkspaceRoutes />
@@ -71,4 +92,20 @@ export default function App() {
       </ThemeProvider>
     </ErrorBoundary>
   );
+}
+
+function InvitationResume() {
+  const auth = useAuth();
+  const [location, navigate] = useLocation();
+  useEffect(() => {
+    if (!auth.user || location !== "/") return;
+    try {
+      const token = sessionStorage.getItem("teamraum.invitation");
+      if (token && /^[A-Za-z0-9_-]{43}$/.test(token)) {
+        sessionStorage.removeItem("teamraum.invitation");
+        navigate(`/einladung/${token}`);
+      }
+    } catch {}
+  }, [auth.user?.id, location]);
+  return null;
 }

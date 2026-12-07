@@ -1,6 +1,8 @@
+import { requiresHr, nextSteps } from "@shared/reminders";
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
 import {
+  Bell,
   ArrowRight,
   Plus,
   Users,
@@ -31,16 +33,23 @@ export default function Dashboard() {
     toggleAction,
     auth,
     isDemo,
+    submissions,
   } = useApp();
   const [search, setSearch] = useState(""),
     [filter, setFilter] = useState("all");
   const [, navigate] = useLocation();
   const today = new Date().toLocaleDateString("sv-SE");
+  const activeConversationIds = new Set(
+    w.conversations.filter(c => !c.archivedAt).map(c => c.id)
+  );
+  const activeActions = w.actions.filter(a =>
+    activeConversationIds.has(a.conversationId)
+  );
   const planned = w.conversations
-    .filter(c => c.status !== "completed")
+    .filter(c => c.status !== "completed" && !c.archivedAt)
     .sort((a, b) => a.date.localeCompare(b.date));
   const todays = planned.filter(c => localDay(c.date) === today);
-  const open = w.actions.filter(a => !a.done),
+  const open = activeActions.filter(a => !a.done),
     overdue = open.filter(isOverdue);
   const weekStart = new Date();
   weekStart.setHours(0, 0, 0, 0);
@@ -48,7 +57,10 @@ export default function Dashboard() {
   const weekEnd = new Date(weekStart);
   weekEnd.setDate(weekEnd.getDate() + 7);
   const thisWeek = w.conversations.filter(
-    c => new Date(c.date) >= weekStart && new Date(c.date) < weekEnd
+    c =>
+      !c.archivedAt &&
+      new Date(c.date) >= weekStart &&
+      new Date(c.date) < weekEnd
   ).length;
   const people = w.people
     .filter(p =>
@@ -58,7 +70,7 @@ export default function Dashboard() {
       p =>
         filter === "all" ||
         (filter === "overdue"
-          ? w.actions.some(a => a.personId === p.id && isOverdue(a))
+          ? open.some(a => a.personId === p.id && isOverdue(a))
           : planned.some(c => c.personId === p.id))
     );
   const time = new Date().getHours();
@@ -186,7 +198,7 @@ export default function Dashboard() {
             <span>nächste Schritte</span>
           </div>
           <div className="stat-footer">
-            {w.actions.filter(a => a.done).length} bereits erledigt
+            {activeActions.filter(a => a.done).length} bereits erledigt
             <ArrowUpRight size={13} />
           </div>
         </Link>
@@ -480,7 +492,8 @@ export default function Dashboard() {
                 w.conversations.filter(
                   c =>
                     c.status === "completed" &&
-                    c.hr?.required !== false &&
+                    !c.archivedAt &&
+                    requiresHr(w, c) &&
                     c.hr?.status !== "submitted"
                 ).length
               }{" "}
@@ -494,6 +507,17 @@ export default function Dashboard() {
           </Link>
         </div>
       )}
+      <Link href="/naechste-schritte" className="collab-cockpit-link">
+        <Bell size={20} />
+        <div>
+          <h3>Wer ist gerade am Zug?</h3>
+          <p>
+            {nextSteps(w, submissions).length} nächste Schritte aus Gesprächen,
+            HR-Protokollen und Zielen. Zuständigkeiten auf einen Blick.
+          </p>
+        </div>
+        <ArrowRight size={16} />
+      </Link>
       <div className="dashboard-footer">
         <span>
           <span className="logo-mini">t.</span>Weniger Administration. Mehr

@@ -1,9 +1,11 @@
 import { z } from "zod";
 import {
+  companyLogoSchema,
   hrCommandSchema,
   hrRecordSchema,
   hrReviewInputSchema,
 } from "../shared/hrSchema";
+import type { CompanySettings } from "../shared/collaboration";
 import type {
   ActionItem,
   AgendaItem,
@@ -72,6 +74,8 @@ export const personSchema = z
     name: shortText.trim().min(1),
     role: shortText,
     email: z.string().max(320),
+    employeeNumber: shortText.optional(),
+    department: shortText.optional(),
     initials: z.string().max(12),
     color: z.string().max(64),
     focus: z.string().max(2000),
@@ -117,6 +121,7 @@ export const conversationSchema = z
     blocker: z.string().max(2000).optional(),
     confirmedAt: instant.optional(),
     completedAt: instant.optional(),
+    archivedAt: instant.optional(),
     hr: hrRecordSchema.optional(),
   })
   .strict() satisfies z.ZodType<Conversation>;
@@ -130,6 +135,9 @@ export const actionSchema = z
     owner: z.enum(["manager", "employee"]),
     due: date,
     done: z.boolean(),
+    progress: z.enum(["open", "in_progress", "blocked", "done"]).optional(),
+    progressNote: z.string().max(2000).optional(),
+    support: z.string().max(2000).optional(),
   })
   .strict() satisfies z.ZodType<ActionItem>;
 
@@ -144,12 +152,37 @@ export const templateSchema = z
   })
   .strict() satisfies z.ZodType<Template>;
 
+export const companySettingsSchema = z
+  .object({
+    name: shortText,
+    logoDataUrl: z.union([z.literal(""), companyLogoSchema]),
+    defaultDepartment: shortText,
+    hrRequired: z
+      .object({
+        "Weekly 1-on-1": z.boolean(),
+        Entwicklungsgespräch: z.boolean(),
+        Jahresgespräch: z.boolean(),
+        Onboarding: z.boolean(),
+      })
+      .strict(),
+    retentionMonths: z.number().int().min(12).max(120),
+    reminders: z
+      .object({
+        enabled: z.boolean(),
+        leadDays: z.number().int().min(0).max(30),
+        reviewDays: z.number().int().min(1).max(30),
+      })
+      .strict(),
+  })
+  .strict() satisfies z.ZodType<CompanySettings>;
+
 export const workspaceSchema = z
   .object({
     people: z.array(personSchema).max(LIMITS.people),
     conversations: z.array(conversationSchema).max(LIMITS.conversations),
     actions: z.array(actionSchema).max(LIMITS.actions),
     templates: z.array(templateSchema).max(LIMITS.templates),
+    company: companySettingsSchema.optional(),
   })
   .strict()
   .superRefine((data, ctx) => {

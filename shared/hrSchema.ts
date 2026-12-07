@@ -1,5 +1,9 @@
 import { z } from "zod";
-import { hrMissingFields } from "./hr";
+import {
+  COMPANY_LOGO_MAX_LENGTH,
+  hrMissingFields,
+  isEmbeddedCompanyLogo,
+} from "./hr";
 import type {
   HrCommand,
   HrContent,
@@ -31,6 +35,14 @@ const instant = z.iso.datetime({ offset: true });
 const outcome = z.enum(["acknowledged", "disagreed", "changes_requested"]);
 const channel = z.enum(["email", "hr_system", "paper", "other"]);
 
+export const companyLogoSchema = z
+  .string()
+  .max(COMPANY_LOGO_MAX_LENGTH)
+  .refine(
+    isEmbeddedCompanyLogo,
+    "Bitte ein eingebettetes PNG- oder JPEG-Logo verwenden (maximal 350 000 Zeichen)."
+  );
+
 export const hrGoalSchema = z
   .object({
     // Prefixing goal IDs with 'hr-' must still fit the workspace action ID limit.
@@ -47,6 +59,7 @@ export const hrGoalSchema = z
 export const hrContentSchema = z
   .object({
     companyName: shortText,
+    companyLogo: companyLogoSchema.optional(),
     employeeName: shortText,
     employeeNumber: shortText,
     department: shortText,
@@ -102,7 +115,7 @@ export const hrReviewSchema = z
     changeRequest: text,
     reviewedAt: instant,
     reviewerName: shortText.trim().min(1),
-    method: z.enum(["personal_link", "demo"]),
+    method: z.enum(["personal_link", "demo", "account"]),
   })
   .strict()
   .superRefine((review, ctx) => {
@@ -178,6 +191,7 @@ export const hrRecordSchema = z
     draft: hrContentSchema,
     draftRevision: revision,
     review: hrReviewSchema.optional(),
+    reviewRequestedAt: instant.optional(),
     versions: z.array(hrVersionSchema).max(HR_LIMITS.versions),
     handovers: z.array(hrHandoverSchema).max(HR_LIMITS.handovers),
     correctionReason: text,

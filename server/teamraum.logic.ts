@@ -8,7 +8,7 @@ import type {
 } from "../shared/teamraum";
 import { LIMITS, tokenSchema } from "./teamraum.schema";
 
-export const SHARE_LIFETIME_MS = 14 * 24 * 60 * 60 * 1000;
+export const SHARE_LIFETIME_MS = 7 * 24 * 60 * 60 * 1000;
 export const INVALID_SHARE_MESSAGE = "Freigabe ist ungültig oder abgelaufen.";
 
 export function invalidShare(): never {
@@ -39,6 +39,7 @@ export function requireConversation(
   );
   if (
     !conversation ||
+    conversation.archivedAt ||
     !data.people.some(person => person.id === conversation.personId)
   )
     invalidShare();
@@ -49,6 +50,7 @@ export function requireConversation(
 function sharedHrContent(content: HrContent): HrContent {
   return {
     companyName: content.companyName,
+    ...(content.companyLogo ? { companyLogo: content.companyLogo } : {}),
     employeeName: content.employeeName,
     employeeNumber: content.employeeNumber,
     department: content.department,
@@ -123,6 +125,8 @@ export function sanitizeSharedHr(source: HrRecord): HrRecord | undefined {
   };
   const review = publishedDraft ? source.review : latest!.review;
   if (review) record.review = sharedHrReview(review);
+  if (publishedDraft && source.reviewRequestedAt)
+    record.reviewRequestedAt = source.reviewRequestedAt;
   return record;
 }
 
@@ -195,6 +199,11 @@ export function sanitizeSharedConversation(
         owner: action.owner,
         due: action.due,
         done: action.done,
+        ...(action.progress !== undefined ? { progress: action.progress } : {}),
+        ...(action.progressNote !== undefined
+          ? { progressNote: action.progressNote }
+          : {}),
+        ...(action.support !== undefined ? { support: action.support } : {}),
       })),
   };
 }
@@ -270,4 +279,5 @@ export function setEmployeeAction(
     });
   }
   action.done = done;
+  if (action.progress !== undefined) action.progress = done ? "done" : "open";
 }

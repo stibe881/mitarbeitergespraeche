@@ -1,5 +1,6 @@
 import { jsPDF } from "jspdf";
 import type { HrContent, HrReview, HrVersion } from "@shared/hr";
+import { hrReviewMethodLabel, isEmbeddedCompanyLogo } from "@shared/hr";
 
 type PdfOptions = { version?: HrVersion; draft?: boolean; demo?: boolean };
 type PdfFonts = { regular: string; bold: string };
@@ -207,6 +208,22 @@ export function buildHrPdf(
   }
 
   pageHeader();
+  // Only embedded PNG/JPEG data from the selected content snapshot is permitted.
+  if (isEmbeddedCompanyLogo(source.companyLogo)) {
+    const image = pdf.getImageProperties(source.companyLogo);
+    const scale = Math.min(52 / image.width, 20 / image.height);
+    const imageWidth = image.width * scale;
+    const imageHeight = image.height * scale;
+    pdf.addImage(
+      source.companyLogo,
+      image.fileType,
+      left,
+      y,
+      imageWidth,
+      imageHeight
+    );
+    y += imageHeight + 5;
+  }
   // The full company name is rendered as the document's head, never shortened.
   text(company, 16, true, BRAND, left, width, 8);
   y += 3;
@@ -263,10 +280,7 @@ export function buildHrPdf(
     field("Ergebnis", reviewOutcome(version.review.outcome));
     field("Geprüft am", present(version.review.reviewedAt));
     field("Geprüft durch", present(version.review.reviewerName));
-    field(
-      "Bestätigungsweg",
-      version.review.method === "demo" ? "Demo" : "Persönlicher Freigabelink"
-    );
+    field("Bestätigungsweg", hrReviewMethodLabel[version.review.method]);
     if (clean(version.review.statement)) {
       field("Review-Stellungnahme", present(version.review.statement));
     }

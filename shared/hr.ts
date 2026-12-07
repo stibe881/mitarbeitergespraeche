@@ -1,4 +1,5 @@
 import type { Conversation, Workspace } from "./teamraum";
+import { companySettings } from "./collaboration";
 export type HrStatus =
   | "draft"
   | "review"
@@ -16,6 +17,7 @@ export type HrGoal = {
 };
 export type HrContent = {
   companyName: string;
+  companyLogo?: string;
   employeeName: string;
   employeeNumber: string;
   department: string;
@@ -41,7 +43,7 @@ export type HrReview = {
   changeRequest: string;
   reviewedAt: string;
   reviewerName: string;
-  method: "personal_link" | "demo";
+  method: "personal_link" | "demo" | "account";
 };
 export type HrVersion = {
   version: number;
@@ -66,6 +68,7 @@ export type HrRecord = {
   draft: HrContent;
   draftRevision: number;
   review?: HrReview;
+  reviewRequestedAt?: string;
   versions: HrVersion[];
   handovers: HrHandover[];
   correctionReason: string;
@@ -109,25 +112,51 @@ export const hrStatusTone: Record<HrStatus, string> = {
   finalized: "purple",
   submitted: "sage",
 };
+
+export const COMPANY_LOGO_MAX_LENGTH = 350_000;
+/** Embedded image data only: never accept URLs, SVG or a misleading image MIME type. */
+export function isEmbeddedCompanyLogo(value: unknown): value is string {
+  if (typeof value !== "string" || value.length > COMPANY_LOGO_MAX_LENGTH)
+    return false;
+  const match = /^data:image\/(png|jpeg);base64,([A-Za-z0-9+/]+={0,2})$/.exec(
+    value
+  );
+  if (!match || match[2].length % 4 !== 0) return false;
+  return match[1] === "png"
+    ? match[2].startsWith("iVBORw0KGgo")
+    : match[2].startsWith("/9j/");
+}
+
+export const hrReviewMethodLabel: Record<HrReview["method"], string> = {
+  personal_link: "Persönlicher Freigabelink",
+  demo: "Demo-Simulation",
+  account: "Angemeldetes Mitarbeitendenkonto",
+};
+
 export function initialHr(
   workspace: Workspace,
   conversation: Conversation,
   managerName: string
 ): HrRecord {
   const person = workspace.people.find(p => p.id === conversation.personId)!;
+  const company = companySettings(workspace);
   const date = conversation.date.slice(0, 10);
   return {
-    required: true,
+    // Workspaces without saved company settings preserve the historical HR workflow.
+    required: workspace.company ? company.hrRequired[conversation.type] : true,
     status: "draft",
     draftRevision: 1,
     versions: [],
     handovers: [],
     correctionReason: "",
     draft: {
-      companyName: "",
+      companyName: company.name,
+      ...(isEmbeddedCompanyLogo(company.logoDataUrl)
+        ? { companyLogo: company.logoDataUrl }
+        : {}),
       employeeName: person.name,
-      employeeNumber: "",
-      department: "",
+      employeeNumber: person.employeeNumber || "",
+      department: person.department || company.defaultDepartment,
       role: person.role,
       managerName,
       conversationDate: date,

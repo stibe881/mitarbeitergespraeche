@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { formatDate } from "@shared/teamraum";
 import type { HrContent, HrVersion, HrReview } from "@shared/hr";
+import { hrReviewMethodLabel, isEmbeddedCompanyLogo } from "@shared/hr";
 import { Badge } from "./ui";
 const displayDate = (value: string) =>
   value
@@ -37,6 +38,19 @@ export default function HrDocument({
     <article className="hr-paper">
       <div className="hr-paper-top">
         <div>
+          {isEmbeddedCompanyLogo(data.companyLogo) && (
+            <img
+              src={data.companyLogo}
+              alt={`Logo ${data.companyName || "Unternehmen"}`}
+              style={{
+                display: "block",
+                maxWidth: 160,
+                maxHeight: 64,
+                objectFit: "contain",
+                marginBottom: 12,
+              }}
+            />
+          )}
           <span className="hr-company">
             {data.companyName || "Dein Unternehmen"}
           </span>
@@ -157,9 +171,7 @@ export default function HrDocument({
               </p>
               <p>
                 {proof.reviewerName} · {displayDate(proof.reviewedAt)} ·{" "}
-                {proof.method === "demo"
-                  ? "Demo-Simulation"
-                  : "Persönlicher Freigabelink"}
+                {hrReviewMethodLabel[proof.method]}
               </p>
             </>
           ) : (

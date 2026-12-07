@@ -11,10 +11,12 @@ import {
   setActionInputSchema,
   tokenInputSchema,
 } from "./teamraum.schema";
+import { portalRouter } from "./portal.router";
 import * as teamraum from "./teamraum.store";
 
 export const appRouter = router({
   system: systemRouter,
+  portal: portalRouter,
   auth: router({
     me: publicProcedure.query(opts => opts.ctx.user),
     logout: publicProcedure.mutation(({ ctx }) => {
@@ -25,12 +27,17 @@ export const appRouter = router({
   }),
   workspace: router({
     get: protectedProcedure.query(({ ctx }) =>
-      teamraum.getWorkspace(ctx.user.id)
+      teamraum.getWorkspace(ctx.user.id, ctx.user.name ?? "Vorgesetzte Person")
     ),
     save: protectedProcedure
       .input(saveWorkspaceSchema)
       .mutation(({ ctx, input }) =>
-        teamraum.saveWorkspace(ctx.user.id, input.data, input.revision)
+        teamraum.saveWorkspace(
+          ctx.user.id,
+          input.data,
+          input.revision,
+          ctx.user.name ?? "Vorgesetzte Person"
+        )
       ),
   }),
   hr: router({
@@ -49,7 +56,11 @@ export const appRouter = router({
     create: protectedProcedure
       .input(conversationInputSchema)
       .mutation(({ ctx, input }) =>
-        teamraum.createShare(ctx.user.id, input.conversationId)
+        teamraum.createShare(
+          ctx.user.id,
+          input.conversationId,
+          ctx.user.name ?? "Vorgesetzte Person"
+        )
       ),
     get: publicProcedure
       .input(tokenInputSchema)
@@ -75,7 +86,11 @@ export const appRouter = router({
     revoke: protectedProcedure
       .input(conversationInputSchema)
       .mutation(({ ctx, input }) =>
-        teamraum.revokeShares(ctx.user.id, input.conversationId)
+        teamraum.revokeShares(
+          ctx.user.id,
+          input.conversationId,
+          ctx.user.name ?? "Vorgesetzte Person"
+        )
       ),
   }),
 });

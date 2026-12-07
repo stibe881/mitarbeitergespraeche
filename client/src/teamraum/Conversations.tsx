@@ -32,11 +32,15 @@ import NotFound from "@/pages/NotFound";
 import { hrStatusLabel, hrStatusTone } from "@shared/hr";
 import "./hr.css";
 import { useApp } from "./store";
+import GoalProgress from "./GoalProgress";
 import { Avatar, Badge, Button, Empty, PageHeading, SectionTitle } from "./ui";
 import {
   formatDate,
   uid,
   isOverdue,
+  previousOpenActions,
+  withActionProgress,
+  type ActionProgressUpdate,
   type Conversation,
   type Note,
 } from "@shared/teamraum";
@@ -45,6 +49,7 @@ export function ConversationsPage() {
   const [filter, setFilter] = useState("planned"),
     [search, setSearch] = useState("");
   const conversations = w.conversations
+    .filter(c => !c.archivedAt)
     .filter(c =>
       filter === "completed"
         ? c.status === "completed"
@@ -81,7 +86,11 @@ export function ConversationsPage() {
           >
             Anstehend
             <span>
-              {w.conversations.filter(c => c.status !== "completed").length}
+              {
+                w.conversations.filter(
+                  c => !c.archivedAt && c.status !== "completed"
+                ).length
+              }
             </span>
           </button>
           <button
@@ -213,20 +222,29 @@ export function ConversationPage({
       "manager"
     );
   useEffect(() => {
-    if (mode === "focus" && c?.status === "planned")
+    if (mode === "focus" && c?.status === "planned" && !c.archivedAt)
       updateConversation(id, { status: "active" });
   }, [id, mode]);
   if (!c || !p) return <NotFound />;
   const currentActions = w.actions.filter(a => a.conversationId === c.id);
-  const openActions = w.actions.filter(
-    a => a.personId === p.id && !a.done && a.conversationId !== c.id
-  );
+  const openActions = previousOpenActions(w, c);
+  const changeActionProgress = (
+    actionId: string,
+    update: ActionProgressUpdate
+  ) =>
+    setWorkspace(current => ({
+      ...current,
+      actions: current.actions.map(action =>
+        action.id === actionId ? withActionProgress(action, update) : action
+      ),
+    }));
   const previous = w.conversations
     .filter(
       m =>
         m.personId === p.id &&
         m.status === "completed" &&
         m.id !== c.id &&
+        !m.archivedAt &&
         m.date < c.date
     )
     .sort((a, b) => b.date.localeCompare(a.date))[0];
@@ -297,28 +315,9 @@ export function ConversationPage({
     ];
     updateConversation(c.id, { agenda });
   };
-  const addCarry = (actionId: string) => {
-    const a = w.actions.find(a => a.id === actionId)!;
-    if (c.agenda.some(item => item.text === `Wiedervorlage: ${a.title}`)) {
-      toast.info("Bereits in der Agenda");
-      return;
-    }
-    updateConversation(c.id, {
-      agenda: [
-        ...c.agenda,
-        {
-          id: uid(),
-          text: `Wiedervorlage: ${a.title}`,
-          author: "manager",
-          priority: "high",
-          done: false,
-        },
-      ],
-    });
-    toast.success("Als Wiedervorlage in die Agenda übernommen");
-  };
   const notes = c.notes.filter(n => tagFilter === "all" || n.tag === tagFilter);
-  const readOnly = mode === "protocol" || c.status === "completed";
+  const readOnly =
+    mode === "protocol" || c.status === "completed" || Boolean(c.archivedAt);
   return (
     <div
       className={`conversation-page page-enter ${mode === "focus" ? "focus-view" : ""}`}
@@ -367,6 +366,9 @@ export function ConversationPage({
                 · {c.duration} Min.
               </span>
               {c.location && <span>{c.location}</span>}
+              {c.archivedAt && (
+                <Badge tone="neutral">Archiviert · nur lesbar</Badge>
+              )}
             </div>
           </div>
         </div>
@@ -391,7 +393,7 @@ export function ConversationPage({
               Gespräch abschliessen
             </Button>
           )}
-          {readOnly && (
+          {readOnly && !c.archivedAt && (
             <Button onClick={() => void shareConversation(c.id)}>
               <Share2 size={15} />
               Protokoll teilen
@@ -505,6 +507,7 @@ export function ConversationPage({
                     <button
                       className={`task-check ${a.done ? "checked" : ""}`}
                       onClick={() => toggleAction(a.id)}
+                      disabled={Boolean(c.archivedAt)}
                       aria-label={`${a.title} ${a.done ? "wieder öffnen" : "erledigen"}`}
                     >
                       {a.done && <Check size={12} />}
@@ -516,18 +519,15 @@ export function ConversationPage({
                         · bis{" "}
                         {formatDate(a.due, { day: "numeric", month: "long" })}
                       </p>
+                      <GoalProgress
+                        action={a}
+                        onChange={
+                          c.archivedAt
+                            ? undefined
+                            : update => changeActionProgress(a.id, update)
+                        }
+                      />
                     </div>
-                    <Badge
-                      tone={
-                        a.done ? "sage" : isOverdue(a) ? "amber" : "neutral"
-                      }
-                    >
-                      {a.done
-                        ? "Erledigt"
-                        : isOverdue(a)
-                          ? "Überfällig"
-                          : "Offen"}
-                    </Badge>
                   </div>
                 ))
               ) : (
@@ -567,10 +567,12 @@ export function ConversationPage({
                 Ein gemeinsames Verständnis für das, was besprochen wurde – und
                 was jetzt folgt.
               </p>
-              <Button onClick={() => void shareConversation(c.id)}>
-                <Share2 size={15} />
-                Zusammenfassung teilen
-              </Button>
+              {!c.archivedAt && (
+                <Button onClick={() => void shareConversation(c.id)}>
+                  <Share2 size={15} />
+                  Zusammenfassung teilen
+                </Button>
+              )}
               <div className="privacy-hint">
                 <LockKeyhole size={13} />
                 Private Notizen sind nicht enthalten.
@@ -755,7 +757,7 @@ export function ConversationPage({
                 )}
               </div>
             </section>
-            {mode === "prepare" && (
+            {(mode === "prepare" || mode === "focus") && (
               <section className="panel context-panel">
                 <div className="panel-heading">
                   <div>
@@ -792,26 +794,40 @@ export function ConversationPage({
                 )}
                 <div className="carry-actions">
                   <h3>
-                    Offene Massnahmen <span>{openActions.length}</span>
+                    Ziele aus früheren Gesprächen{" "}
+                    <span>{openActions.length}</span>
                   </h3>
+                  <p className="goal-progress-hint">
+                    Automatisch wieder vorgelegt. Änderungen gelten für die
+                    ursprüngliche Massnahme – es entsteht keine Kopie.
+                  </p>
                   {openActions.map(a => (
-                    <div key={a.id}>
-                      <div>
-                        <span>{a.title}</span>
-                        <small className={isOverdue(a) ? "overdue-text" : ""}>
-                          {a.owner === "manager" ? "Du" : p.name.split(" ")[0]}{" "}
-                          · {formatDate(a.due)}
-                        </small>
-                      </div>
-                      <button
-                        className="carry-button"
-                        title="In die Agenda übernehmen"
-                        aria-label={`${a.title} in die Agenda übernehmen`}
-                        onClick={() => addCarry(a.id)}
+                    <article className="goal-carry-item" key={a.id}>
+                      <strong>{a.title}</strong>
+                      <p className={isOverdue(a) ? "overdue-text" : "muted"}>
+                        {a.owner === "manager" ? "Du" : p.name.split(" ")[0]} ·
+                        fällig am{" "}
+                        {formatDate(a.due, {
+                          day: "numeric",
+                          month: "long",
+                          year: "numeric",
+                        })}
+                      </p>
+                      <Link
+                        className="text-link"
+                        href={`/protokoll/${encodeURIComponent(a.conversationId)}`}
                       >
-                        <Plus size={15} />
-                      </button>
-                    </div>
+                        Ursprüngliches Gespräch <ArrowRight size={12} />
+                      </Link>
+                      <GoalProgress
+                        action={a}
+                        onChange={
+                          readOnly
+                            ? undefined
+                            : update => changeActionProgress(a.id, update)
+                        }
+                      />
+                    </article>
                   ))}
                   {openActions.length === 0 && (
                     <p className="muted">
@@ -1060,6 +1076,7 @@ export function ConversationPage({
                   <button
                     className={`task-check ${a.done ? "checked" : ""}`}
                     onClick={() => toggleAction(a.id)}
+                    disabled={Boolean(c.archivedAt)}
                     aria-label={`${a.title} ${a.done ? "wieder öffnen" : "erledigen"}`}
                   >
                     {a.done && <Check size={12} />}
@@ -1075,6 +1092,14 @@ export function ConversationPage({
                         {formatDate(a.due)}
                       </span>
                     </p>
+                    <GoalProgress
+                      action={a}
+                      onChange={
+                        c.archivedAt
+                          ? undefined
+                          : update => changeActionProgress(a.id, update)
+                      }
+                    />
                   </div>
                 </div>
               ))}

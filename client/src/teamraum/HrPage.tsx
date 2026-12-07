@@ -39,6 +39,7 @@ import { applyHrReview } from "@shared/hrLogic";
 import { useApp } from "./store";
 import { Avatar, Badge, Button, Empty, Modal, PageHeading } from "./ui";
 import HrDocument from "./HrDocument";
+import HrDelivery from "./HrDelivery";
 import { importableHrActions } from "./hrEditor";
 import "./hr.css";
 const resultSections: [keyof HrContent, string, string][] = [
@@ -113,7 +114,7 @@ export default function HrPage({ id }: { id: string }) {
     [importTarget, setImportTarget] = useState("summary"),
     [selectedNotes, setSelectedNotes] = useState<string[]>([]);
   const editorLock = useRef(false);
-  const hrBusy = remoteHrBusy || editorBusy;
+  const hrBusy = remoteHrBusy || editorBusy || !!c?.archivedAt;
   const localDirty = Boolean(
     form && hr && JSON.stringify(form) !== JSON.stringify(hr.draft)
   );
@@ -236,7 +237,9 @@ export default function HrPage({ id }: { id: string }) {
     ? hr.versions.find(v => v.version === selectedVersion)
     : undefined;
   const canEdit =
-    !version && (hr.status === "draft" || hr.status === "changes_requested");
+    !c.archivedAt &&
+    !version &&
+    (hr.status === "draft" || hr.status === "changes_requested");
   const dirty = JSON.stringify(form) !== JSON.stringify(hr.draft);
   const missing = hrMissingFields(form);
   const latest = latestHrVersion(hr);
@@ -343,7 +346,7 @@ export default function HrPage({ id }: { id: string }) {
         successCriteria: "",
         owner: a.owner,
         due: a.due,
-        support: "",
+        support: a.support ?? "",
       }));
     setForm({ ...form, goals: [...form.goals, ...goals] });
     toast.success(
@@ -400,6 +403,12 @@ export default function HrPage({ id }: { id: string }) {
           </Badge>
         }
       />
+      {c.archivedAt && (
+        <div className="collab-archive-notice">
+          Dieses Gespräch ist archiviert. Die finale Historie bleibt lesbar;
+          aktive Mitarbeitendenzugriffe sind gesperrt.
+        </div>
+      )}
       <div className="hr-flow">
         <div className="complete">
           <span>
@@ -964,6 +973,13 @@ export default function HrPage({ id }: { id: string }) {
               Übergabe.
             </div>
           </section>
+          {(version || latest) && (
+            <HrDelivery
+              conversationId={id}
+              version={(version || latest)!}
+              archived={!!c.archivedAt}
+            />
+          )}
           <section className="panel hr-export-card">
             <h3>
               <Download size={15} />

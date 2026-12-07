@@ -1,4 +1,5 @@
-import type { HrRecord } from './hr';
+import type { HrRecord } from "./hr";
+import type { ActionProgress, CompanySettings } from "./collaboration";
 
 export type ConversationType =
   | "Weekly 1-on-1"
@@ -10,6 +11,8 @@ export type Person = {
   name: string;
   role: string;
   email: string;
+  employeeNumber?: string;
+  department?: string;
   initials: string;
   color: string;
   focus: string;
@@ -46,6 +49,7 @@ export type Conversation = {
   blocker?: string;
   confirmedAt?: string;
   completedAt?: string;
+  archivedAt?: string;
   hr?: HrRecord;
 };
 export type ActionItem = {
@@ -56,6 +60,9 @@ export type ActionItem = {
   owner: "manager" | "employee";
   due: string;
   done: boolean;
+  progress?: ActionProgress;
+  progressNote?: string;
+  support?: string;
 };
 export type Template = {
   id: string;
@@ -70,6 +77,7 @@ export type Workspace = {
   conversations: Conversation[];
   actions: ActionItem[];
   templates: Template[];
+  company?: CompanySettings;
 };
 export type SharedConversation = {
   conversation: Conversation;
@@ -80,6 +88,58 @@ export type SharedConversation = {
 export const uid = () => crypto.randomUUID();
 export const isOverdue = (action: ActionItem) =>
   !action.done && action.due < new Date().toLocaleDateString("sv-SE");
+
+/** Legacy actions keep their existing done flag as the source of truth. */
+export const actionProgress = (action: ActionItem): ActionProgress =>
+  action.done
+    ? "done"
+    : action.progress === "done"
+      ? "open"
+      : (action.progress ?? "open");
+
+export type ActionProgressUpdate = {
+  progress: ActionProgress;
+  progressNote: string;
+  support: string;
+};
+
+/** Editing progress never changes the action's identity or its original conversation. */
+export function withActionProgress(
+  action: ActionItem,
+  update: ActionProgressUpdate
+): ActionItem {
+  return { ...action, ...update, done: update.progress === "done" };
+}
+
+/** Automatic follow-up is a view of original actions, not a copy into the new agenda. */
+export function previousOpenActions(
+  workspace: Workspace,
+  conversation: Conversation
+): ActionItem[] {
+  const previous = new Set(
+    workspace.conversations
+      .filter(
+        item =>
+          item.id !== conversation.id &&
+          item.personId === conversation.personId &&
+          !item.archivedAt &&
+          item.date < conversation.date
+      )
+      .map(item => item.id)
+  );
+  return workspace.actions
+    .filter(
+      action =>
+        action.personId === conversation.personId &&
+        !action.done &&
+        previous.has(action.conversationId)
+    )
+    .sort(
+      (a, b) =>
+        a.due.localeCompare(b.due) || a.title.localeCompare(b.title, "de-CH")
+    );
+}
+
 export const formatDate = (
   date: string,
   options: Intl.DateTimeFormatOptions = { day: "2-digit", month: "short" }

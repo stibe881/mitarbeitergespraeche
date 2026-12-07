@@ -78,10 +78,18 @@ describe("real protectedProcedure enforcement", () => {
     });
     await caller.shares.create({ conversationId: "conversation-a" });
     await caller.shares.revoke({ conversationId: "conversation-a" });
-    expect(store.getWorkspace).toHaveBeenCalledWith(73);
-    expect(store.saveWorkspace).toHaveBeenCalledWith(73, data, 0);
-    expect(store.createShare).toHaveBeenCalledWith(73, "conversation-a");
-    expect(store.revokeShares).toHaveBeenCalledWith(73, "conversation-a");
+    expect(store.getWorkspace).toHaveBeenCalledWith(73, "Test User");
+    expect(store.saveWorkspace).toHaveBeenCalledWith(73, data, 0, "Test User");
+    expect(store.createShare).toHaveBeenCalledWith(
+      73,
+      "conversation-a",
+      "Test User"
+    );
+    expect(store.revokeShares).toHaveBeenCalledWith(
+      73,
+      "conversation-a",
+      "Test User"
+    );
   });
 
   it("rejects client-supplied ownership and appointment-change parameters", async () => {

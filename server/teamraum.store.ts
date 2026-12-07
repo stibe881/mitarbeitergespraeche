@@ -1,11 +1,16 @@
 import { and, eq, gt, inArray, sql } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { isDeepStrictEqual } from "node:util";
-import { teamraumShares, teamraumWorkspaces } from "../drizzle/schema";
+import {
+  teamraumShares,
+  teamraumWorkspaces,
+  teamraumAccess,
+} from "../drizzle/schema";
 import type { HrCommand, HrReviewInput } from "../shared/hr";
 import { applyHrCommand, applyHrReview } from "../shared/hrLogic";
 import type { SharedConversation, Workspace } from "../shared/teamraum";
 import { getDb } from "./db";
+import { appendAudit } from "./portal.audit";
 import {
   addEmployeeAgenda,
   confirmEmployeeConversation,
@@ -23,7 +28,7 @@ type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 type WorkspaceRow = { data: Workspace; revision: number };
 const MAX_REVISION = 2_147_483_646;
 
-function conflict(): never {
+export function conflict(): never {
   throw new TRPCError({
     code: "CONFLICT",
     message: "Workspace wurde zwischenzeitlich geändert. Bitte neu laden.",
@@ -31,7 +36,9 @@ function conflict(): never {
 }
 
 /** Never expose SQL, JSON payloads, token hashes or driver errors to clients or logs. */
-async function safeOperation<T>(run: (db: Database) => Promise<T>): Promise<T> {
+export async function safeOperation<T>(
+  run: (db: Database) => Promise<T>
+): Promise<T> {
   try {
     const db = await getDb();
     if (!db) throw new Error("unavailable");
@@ -90,8 +97,14 @@ export function protectHrOnWorkspaceSave(
   for (const conversation of next.conversations) {
     const previous = old.get(conversation.id);
     if (conversation.hr && !previous?.hr) forbiddenHrSave();
+    if (conversation.archivedAt !== previous?.archivedAt) forbiddenHrSave();
   }
   for (const previous of old.values()) {
+    if (
+      previous.archivedAt &&
+      !isDeepStrictEqual(previous, incoming.get(previous.id))
+    )
+      forbiddenHrSave();
     if (!previous.hr) continue;
     const conversation = incoming.get(previous.id);
     // Deletion of any HR record is blocked; in particular final history and handovers survive.
@@ -106,7 +119,7 @@ export function protectHrOnWorkspaceSave(
   }
 }
 
-function runHr<T>(run: () => T): T {
+export function runHr<T>(run: () => T): T {
   try {
     return run();
   } catch (error) {
@@ -130,7 +143,7 @@ function errorCode(error: unknown): unknown {
   return failure?.code ?? failure?.cause?.code;
 }
 
-async function lockWorkspace(
+export async function lockWorkspace(
   tx: Transaction,
   ownerId: number
 ): Promise<WorkspaceRow | undefined> {
@@ -148,7 +161,7 @@ async function lockWorkspace(
     : undefined;
 }
 
-async function updateWorkspace(
+export async function updateWorkspace(
   tx: Transaction,
   ownerId: number,
   row: WorkspaceRow
@@ -178,7 +191,8 @@ async function updateWorkspace(
 }
 
 export async function getWorkspace(
-  ownerId: number
+  ownerId: number,
+  actorName = "Vorgesetzte Person"
 ): Promise<{ data: Workspace | null; revision: number }> {
   return safeOperation(async db => {
     const [row] = await db
@@ -189,16 +203,25 @@ export async function getWorkspace(
       .from(teamraumWorkspaces)
       .where(eq(teamraumWorkspaces.ownerId, ownerId))
       .limit(1);
-    return row
+    const result = row
       ? { data: parseStoredWorkspace(row.data), revision: row.revision }
       : { data: null, revision: 0 };
+    await appendAudit(
+      db,
+      ownerId,
+      { id: ownerId, name: actorName },
+      "workspace.read",
+      "workspace"
+    );
+    return result;
   });
 }
 
 export async function saveWorkspace(
   ownerId: number,
   data: Workspace,
-  revision: number
+  revision: number,
+  actorName = "Vorgesetzte Person"
 ): Promise<{ revision: number }> {
   data = parseInputWorkspace(data);
   if (revision === 0) protectHrOnWorkspaceSave(null, data);
@@ -207,9 +230,18 @@ export async function saveWorkspace(
     // No upsert: it must never overwrite another initial save.
     if (revision === 0) {
       try {
-        await db
-          .insert(teamraumWorkspaces)
-          .values({ ownerId, data, revision: 1 });
+        await db.transaction(async tx => {
+          await tx
+            .insert(teamraumWorkspaces)
+            .values({ ownerId, data, revision: 1 });
+          await appendAudit(
+            tx,
+            ownerId,
+            { id: ownerId, name: actorName },
+            "workspace.create",
+            "workspace"
+          );
+        });
       } catch (error) {
         if (errorCode(error) === "ER_DUP_ENTRY") conflict();
         throw error;
@@ -245,6 +277,27 @@ export async function saveWorkspace(
             )
           );
       }
+      const removedPeople = current.data.people
+        .filter(person => !data.people.some(next => next.id === person.id))
+        .map(person => person.id);
+      if (removedPeople.length)
+        await tx
+          .update(teamraumAccess)
+          .set({ status: "revoked", bindingKey: null })
+          .where(
+            and(
+              eq(teamraumAccess.ownerId, ownerId),
+              eq(teamraumAccess.role, "employee"),
+              inArray(teamraumAccess.personId, removedPeople)
+            )
+          );
+      await appendAudit(
+        tx,
+        ownerId,
+        { id: ownerId, name: actorName },
+        "workspace.save",
+        "workspace"
+      );
       return { revision: nextRevision };
     });
   });
@@ -260,8 +313,20 @@ export async function commandHr(
     db.transaction(async tx => {
       const row = await lockWorkspace(tx, ownerId);
       if (!row || row.revision !== revision) conflict();
+      if (
+        row.data.conversations.find(item => item.id === command.conversationId)
+          ?.archivedAt
+      )
+        invalidShare();
       row.data = runHr(() => applyHrCommand(row.data, command, actorName));
       const nextRevision = await updateWorkspace(tx, ownerId, row);
+      await appendAudit(
+        tx,
+        ownerId,
+        { id: ownerId, name: actorName },
+        `hr.${command.type}`,
+        `conversation:${command.conversationId}`
+      );
       return { data: row.data, revision: nextRevision };
     })
   );
@@ -269,7 +334,8 @@ export async function commandHr(
 
 export async function createShare(
   ownerId: number,
-  conversationId: string
+  conversationId: string,
+  actorName = "Vorgesetzte Person"
 ): Promise<{ token: string }> {
   return safeOperation(db =>
     db.transaction(async tx => {
@@ -281,6 +347,13 @@ export async function createShare(
         .insert(teamraumShares)
         .values({ tokenHash, ownerId, conversationId, expiresAt });
       await updateWorkspace(tx, ownerId, row);
+      await appendAudit(
+        tx,
+        ownerId,
+        { id: ownerId, name: actorName },
+        "share.create",
+        `conversation:${conversationId}`
+      );
       return { token };
     })
   );
@@ -328,7 +401,16 @@ async function withSharedWorkspace<T>(
       if (!grant) invalidShare();
       requireConversation(row.data, grant.conversationId);
       const result = run(row.data, grant.conversationId);
-      if (mutate) await updateWorkspace(tx, candidate.ownerId, row);
+      if (mutate) {
+        await updateWorkspace(tx, candidate.ownerId, row);
+        await appendAudit(
+          tx,
+          candidate.ownerId,
+          { id: null, name: "Persönlicher Link" },
+          "share.mutate",
+          `conversation:${grant.conversationId}`
+        );
+      }
       return result;
     });
   });
@@ -381,7 +463,11 @@ export function setSharedAction(
   });
 }
 
-export async function revokeShares(ownerId: number, conversationId: string) {
+export async function revokeShares(
+  ownerId: number,
+  conversationId: string,
+  actorName = "Vorgesetzte Person"
+) {
   return safeOperation(db =>
     db.transaction(async tx => {
       const row = await lockWorkspace(tx, ownerId);
@@ -396,6 +482,13 @@ export async function revokeShares(ownerId: number, conversationId: string) {
           )
         );
       await updateWorkspace(tx, ownerId, row);
+      await appendAudit(
+        tx,
+        ownerId,
+        { id: ownerId, name: actorName },
+        "share.revoke",
+        `conversation:${conversationId}`
+      );
       return { success: true } as const;
     })
   );

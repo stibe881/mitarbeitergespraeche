@@ -15,6 +15,7 @@ import {
   Menu,
   MessageSquare,
   MoreHorizontal,
+  RefreshCw,
   Search,
   Settings2,
   ShieldCheck,
@@ -26,16 +27,23 @@ import {
   AlertTriangle,
 } from "lucide-react";
 import { toast } from "sonner";
+import { nextSteps, requiresHr } from "@shared/reminders";
+import { companySettings } from "@shared/collaboration";
+import "./collaboration.css";
 import { startLogin } from "@/const";
 import { useApp } from "./store";
 import { Avatar, Badge, Button, Modal, PageHeading } from "./ui";
 const navigation = [
   { href: "/", label: "Team-Cockpit", icon: LayoutDashboard },
+  { href: "/naechste-schritte", label: "Nächste Schritte", icon: Bell },
   { href: "/gespraeche", label: "Gespräche", icon: MessageSquare },
   { href: "/massnahmen", label: "Massnahmen", icon: CheckCheck },
   { href: "/vorlagen", label: "Vorlagen", icon: FileText },
   { href: "/verlauf", label: "Gesprächsverlauf", icon: ClockIcon },
   { href: "/hr-protokolle", label: "HR-Protokolle", icon: ShieldCheck },
+  { href: "/firma", label: "Firma & Regeln", icon: SlidersHorizontal },
+  { href: "/zugriffe", label: "Zugriffe verwalten", icon: Users },
+  { href: "/datenschutz", label: "Datenschutz & Verlauf", icon: LockKeyhole },
 ];
 function ClockIcon({ size = 18 }: { size?: number }) {
   return (
@@ -61,6 +69,9 @@ export default function Shell({ children }: { children: ReactNode }) {
     setDemo,
     saveStatus,
     syncError,
+    serverChanged,
+    submissions,
+    hrBusy,
     reloadWorkspace,
     loading,
   } = useApp();
@@ -75,11 +86,21 @@ export default function Shell({ children }: { children: ReactNode }) {
   const hrPending = w.conversations.filter(
     c =>
       c.status === "completed" &&
-      c.hr?.required !== false &&
+      !c.archivedAt &&
+      requiresHr(w, c) &&
       c.hr?.status !== "submitted"
   ).length;
+  const reminders = companySettings(w).reminders.enabled
+    ? nextSteps(w, submissions)
+    : [];
+  const archivedIds = new Set(
+    w.conversations.filter(c => c.archivedAt).map(c => c.id)
+  );
   const overdue = w.actions.filter(
-    a => !a.done && a.due < new Date().toLocaleDateString("sv-SE")
+    a =>
+      !a.done &&
+      !archivedIds.has(a.conversationId) &&
+      a.due < new Date().toLocaleDateString("sv-SE")
   );
   useEffect(() => {
     setMobile(false);
@@ -153,6 +174,10 @@ export default function Shell({ children }: { children: ReactNode }) {
           ))}
         </nav>
         <div className="sidebar-bottom">
+          <div className="collab-role-links">
+            <Link href="/mein-bereich">Mein Bereich</Link>
+            <Link href="/hr-eingang">HR-Eingang</Link>
+          </div>
           <div className="sidebar-note">
             <span className="sidebar-note-mark">
               <MessageSquare size={20} />
@@ -234,6 +259,17 @@ export default function Shell({ children }: { children: ReactNode }) {
               <span className={syncError ? "error-dot" : "tiny-dot sage"} />
               {saveStatus}
             </span>
+            {!isDemo && auth.user && (
+              <button
+                className="icon-button"
+                aria-label="Aktuellen Serverstand laden"
+                title="Änderungen von Mitarbeitenden laden"
+                disabled={loading || hrBusy}
+                onClick={() => setReloadOpen(true)}
+              >
+                <RefreshCw size={17} />
+              </button>
+            )}
             <button
               className="topbar-search"
               onClick={() => setSearchOpen(true)}
@@ -250,30 +286,40 @@ export default function Shell({ children }: { children: ReactNode }) {
                 onClick={() => setNotifications(!notifications)}
               >
                 <Bell size={19} />
-                {overdue.length > 0 && <i className="notification-dot" />}
+                {reminders.length > 0 && <i className="notification-dot" />}
               </button>
               {notifications && (
                 <div className="notification-popover">
                   <h3>Im Blick behalten</h3>
-                  {overdue.length === 0 ? (
-                    <p>
-                      Keine überfälligen Massnahmen. Alles im grünen Bereich.
-                    </p>
+                  <Link
+                    href="/naechste-schritte"
+                    className="collab-text-link"
+                    onClick={() => setNotifications(false)}
+                  >
+                    {reminders.length} nächste Schritte ansehen
+                    <ArrowRight size={13} />
+                  </Link>
+                  {reminders.length === 0 ? (
+                    <p>Keine aktuellen In-App-Erinnerungen.</p>
                   ) : (
-                    overdue.map(a => (
+                    reminders.slice(0, 5).map(a => (
                       <button
                         key={a.id}
                         onClick={() => {
                           setNotifications(false);
-                          navigate(`/team/${a.personId}`);
+                          navigate(a.href);
                         }}
                       >
                         <span className="tiny-dot amber" />
                         <div>
                           <strong>{a.title}</strong>
                           <small>
-                            {w.people.find(p => p.id === a.personId)?.name} ·
-                            überfällig
+                            {a.personName} ·{" "}
+                            {a.who === "manager"
+                              ? "Du bist am Zug"
+                              : a.who === "hr"
+                                ? "HR ist am Zug"
+                                : "Mitarbeitende sind am Zug"}
                           </small>
                         </div>
                         <ArrowRight size={13} />
@@ -332,6 +378,23 @@ export default function Shell({ children }: { children: ReactNode }) {
             </>
           )}
         </div>
+        {serverChanged && !syncError && (
+          <div className="collab-sync-update" role="status">
+            <RefreshCw size={16} />
+            <p>
+              Es gibt neue Mitarbeitenden- oder Gesprächsänderungen. Deine
+              lokalen Eingaben bleiben unberührt, bis du den Serverstand
+              übernimmst.
+            </p>
+            <Button
+              variant="secondary"
+              disabled={loading || hrBusy}
+              onClick={() => setReloadOpen(true)}
+            >
+              Änderungen übernehmen
+            </Button>
+          </div>
+        )}
         {syncError && (
           <div className="sync-error">
             <AlertTriangle size={16} />
@@ -473,9 +536,9 @@ export default function Shell({ children }: { children: ReactNode }) {
         <div className="help-content">
           <h3>1. Gemeinsam vorbereiten</h3>
           <p>
-            Du planst den Termin und wählst eine Vorlage. Über einen
-            persönlichen Freigabelink können Mitarbeitende eigene Themen
-            ergänzen – ohne Selbstbuchung.
+            Du planst den Termin und wählst eine Vorlage. Über den freigegebenen
+            Kontozugang oder einen persönlichen Freigabelink können
+            Mitarbeitende eigene Themen ergänzen – ohne Selbstbuchung.
           </p>
           <h3>2. Im Gespräch präsent bleiben</h3>
           <p>
@@ -485,7 +548,9 @@ export default function Shell({ children }: { children: ReactNode }) {
           <h3>3. Gemeinsam dranbleiben</h3>
           <p>
             Das Protokoll enthält nur geteilte Inhalte. Mitarbeitende können es
-            über den Freigabelink bestätigen und eigene Massnahmen abhaken.
+            prüfen und eigene Ziele aktualisieren. Finale offizielle Versionen
+            übergibst du ausdrücklich an den geschützten HR-Eingang. Unter
+            «Nächste Schritte» siehst du, wer gerade am Zug ist.
           </p>
           <div className="keyboard-help">
             <span>Suche öffnen</span>
@@ -588,8 +653,10 @@ export function SettingsPage() {
               <strong>Gemeinsam sichtbar</strong>
               <p>
                 Agenda, geteilte Notizen, Protokoll und gemeinsame Massnahmen.
-                Nur über den persönlichen Freigabelink des jeweiligen Gesprächs
-                erreichbar.
+                Nur über ausdrücklich freigegebene Mitarbeitendenkonten oder den
+                persönlichen Freigabelink des jeweiligen Gesprächs erreichbar.
+                HR sieht ausschliesslich übergebene finale offizielle
+                Protokolle.
               </p>
             </div>
           </div>
@@ -617,10 +684,12 @@ export function SettingsPage() {
           </div>
         </div>
         <div className="info-box">
-          Prototyp: keine automatische E-Mail-Zustellung oder
-          Kalenderintegration. Freigabelinks werden manuell geteilt und laufen
-          nach 14 Tagen ab. Vor dem Einsatz mit echten HR-Daten sind
-          Datenschutz-, Aufbewahrungs- und Organisationsvorgaben zu prüfen.
+          Keine automatische E-Mail-/Push-Zustellung oder Kalenderintegration.
+          Erinnerungen erscheinen in der App. Kontoeinladungen werden manuell
+          geteilt und sind 7 Tage gültig; neue persönliche Gesprächslinks
+          ebenso. Bestehende Links behalten ihre ursprüngliche Frist. Vor dem
+          Einsatz mit echten HR-Daten sind Datenschutz-, Aufbewahrungs- und
+          Organisationsvorgaben zu prüfen.
         </div>
       </section>
       <section className="panel settings-card">

@@ -153,13 +153,25 @@ describe("private owner-scoped JSON persistence", () => {
     const { records, db } = scriptedDatabase();
     const data = workspaceFixture();
     expect(await store.saveWorkspace(73, data, 0)).toEqual({ revision: 1 });
-    expect(records).toEqual([
+    expect(
+      records.filter(record => record.table === "teamraum_workspaces")
+    ).toEqual([
       {
         type: "insert",
         table: "teamraum_workspaces",
         values: { ownerId: 73, data, revision: 1 },
       },
     ]);
+    expect(records[0].type).toBe("begin");
+    expect(records.at(-1)?.type).toBe("commit");
+    expect(
+      records.find(record => record.table === "teamraum_audit")?.values
+    ).toMatchObject({
+      ownerId: 73,
+      actorUserId: 73,
+      action: "workspace.create",
+      resource: "workspace",
+    });
     expect(db.select).not.toHaveBeenCalled();
     expect(db.update).not.toHaveBeenCalled();
   });

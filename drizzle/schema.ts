@@ -63,3 +63,81 @@ export const teamraumShares = mysqlTable(
     ),
   ]
 );
+
+/** Account grants are invitation records too; only the hash of the 7-day secret is stored. */
+export const teamraumAccess = mysqlTable(
+  "teamraum_access",
+  {
+    id: varchar("id", { length: 36 }).primaryKey(),
+    ownerId: int("ownerId")
+      .notNull()
+      .references(() => teamraumWorkspaces.ownerId, { onDelete: "cascade" }),
+    role: mysqlEnum("role", ["employee", "hr"]).notNull(),
+    personId: varchar("personId", { length: 128 }).notNull().default(""),
+    email: varchar("email", { length: 320 }).notNull(),
+    tokenHash: char("tokenHash", { length: 64 }).notNull().unique(),
+    status: mysqlEnum("status", ["invited", "pending", "active", "revoked"])
+      .notNull()
+      .default("invited"),
+    userId: int("userId").references(() => users.id, { onDelete: "cascade" }),
+    applicantName: varchar("applicantName", { length: 200 })
+      .notNull()
+      .default(""),
+    applicantEmail: varchar("applicantEmail", { length: 320 })
+      .notNull()
+      .default(""),
+    // Non-null only while pending/active. This permits a new invitation after revocation.
+    bindingKey: varchar("bindingKey", { length: 200 }).unique(),
+    createdAt: timestamp("createdAt", { mode: "date" }).notNull().defaultNow(),
+    expiresAt: timestamp("expiresAt", { mode: "date" }).notNull(),
+  },
+  table => [
+    index("teamraum_access_owner_idx").on(table.ownerId),
+    index("teamraum_access_user_idx").on(table.userId),
+  ]
+);
+
+/** Detached official versions, never drafts or entire workspace documents. */
+export const teamraumSubmissions = mysqlTable(
+  "teamraum_submissions",
+  {
+    id: varchar("id", { length: 36 }).primaryKey(),
+    ownerId: int("ownerId")
+      .notNull()
+      .references(() => teamraumWorkspaces.ownerId, { onDelete: "cascade" }),
+    conversationId: varchar("conversationId", { length: 128 }).notNull(),
+    versionNumber: int("versionNumber").notNull(),
+    snapshotKey: varchar("snapshotKey", { length: 200 }).notNull().unique(),
+    version: json("version")
+      .$type<import("../shared/hr").HrVersion>()
+      .notNull(),
+    employeeName: varchar("employeeName", { length: 200 }).notNull(),
+    status: mysqlEnum("status", ["pending", "received", "needs_changes"])
+      .notNull()
+      .default("pending"),
+    submittedAt: timestamp("submittedAt", { mode: "date" })
+      .notNull()
+      .defaultNow(),
+    respondedAt: timestamp("respondedAt", { mode: "date" }),
+    response: text("response").notNull(),
+    respondedBy: varchar("respondedBy", { length: 200 }).notNull().default(""),
+  },
+  table => [index("teamraum_submissions_owner_idx").on(table.ownerId)]
+);
+
+/** Deliberately contains no conversation content, tokens, email or SQL payloads. */
+export const teamraumAudit = mysqlTable(
+  "teamraum_audit",
+  {
+    id: varchar("id", { length: 36 }).primaryKey(),
+    ownerId: int("ownerId")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    actorUserId: int("actorUserId"),
+    actorName: varchar("actorName", { length: 200 }).notNull(),
+    action: varchar("action", { length: 80 }).notNull(),
+    resource: varchar("resource", { length: 200 }).notNull(),
+    at: timestamp("at", { mode: "date" }).notNull().defaultNow(),
+  },
+  table => [index("teamraum_audit_owner_at_idx").on(table.ownerId, table.at)]
+);

@@ -9,17 +9,25 @@ import {
   Clock3,
   Send,
 } from "lucide-react";
+import { requiresHr } from "@shared/reminders";
 import { formatDate } from "@shared/teamraum";
 import { hrStatusLabel, hrStatusTone, type HrStatus } from "@shared/hr";
+import { trpc } from "@/lib/trpc";
 import { useApp } from "./store";
 import { Avatar, Badge, Empty, PageHeading } from "./ui";
 import "./hr.css";
 export default function HrInbox() {
-  const { workspace: w } = useApp();
+  const { workspace: w, isDemo, auth } = useApp();
+  const deliveries = trpc.portal.submissions.useQuery(undefined, {
+    enabled: !isDemo && !!auth.user,
+    retry: false,
+  });
   const [filter, setFilter] = useState("pending"),
     [search, setSearch] = useState("");
-  const completed = w.conversations.filter(c => c.status === "completed");
-  const required = completed.filter(c => c.hr?.required !== false);
+  const completed = w.conversations.filter(
+    c => c.status === "completed" && !c.archivedAt
+  );
+  const required = completed.filter(c => requiresHr(w, c));
   const pending = required.filter(c => c.hr?.status !== "submitted");
   const reviews = required.filter(c => c.hr?.status === "review");
   const ready = required.filter(c => c.hr?.status === "finalized");
@@ -33,8 +41,8 @@ export default function HrInbox() {
           : filter === "review"
             ? c.hr?.status === "review"
             : filter === "notRequired"
-              ? c.hr?.required === false
-              : c.hr?.required !== false && c.hr?.status !== "submitted")
+              ? !requiresHr(w, c)
+              : requiresHr(w, c) && c.hr?.status !== "submitted")
     )
     .filter(c =>
       `${w.people.find(p => p.id === c.personId)?.name} ${c.type}`
@@ -121,6 +129,10 @@ export default function HrInbox() {
           const p = w.people.find(p => p.id === c.personId);
           if (!p) return null;
           const status = c.hr?.status || "draft";
+          const latestVersion = c.hr?.versions.at(-1)?.version;
+          const delivery = deliveries.data?.find(
+            d => d.conversationId === c.id && d.version === latestVersion
+          );
           return (
             <Link
               className="hr-inbox-row"
@@ -140,11 +152,9 @@ export default function HrInbox() {
                 </span>
               </div>
               <Badge
-                tone={
-                  c.hr?.required === false ? "neutral" : hrStatusTone[status]
-                }
+                tone={!requiresHr(w, c) ? "neutral" : hrStatusTone[status]}
               >
-                {c.hr?.required === false
+                {!requiresHr(w, c)
                   ? "Nicht erforderlich"
                   : hrStatusLabel[status]}
               </Badge>
@@ -152,6 +162,15 @@ export default function HrInbox() {
                 {c.hr?.versions.length
                   ? `Version ${c.hr.versions.at(-1)?.version}`
                   : "Noch kein finales Dokument"}
+                {delivery && (
+                  <small className="collab-receipt-label">
+                    {delivery.status === "received"
+                      ? "Eingang durch HR bestätigt"
+                      : delivery.status === "needs_changes"
+                        ? "HR bittet um Korrektur"
+                        : "HR-Empfang noch offen"}
+                  </small>
+                )}
               </div>
               <ArrowRight size={16} />
             </Link>

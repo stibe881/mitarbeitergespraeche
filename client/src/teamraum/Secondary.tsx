@@ -29,7 +29,8 @@ import type {
   Person,
   Template,
 } from "@shared/teamraum";
-import { formatDate, isOverdue } from "@shared/teamraum";
+import { formatDate, isOverdue, withActionProgress } from "@shared/teamraum";
+import GoalProgress from "./GoalProgress";
 import NotFound from "@/pages/NotFound";
 import { useApp } from "./store";
 import {
@@ -120,9 +121,11 @@ function ActionStatus({ action }: { action: ActionItem }) {
 function ActionCheckbox({
   action,
   onToggle,
+  disabled = false,
 }: {
   action: ActionItem;
   onToggle: () => void;
+  disabled?: boolean;
 }) {
   return (
     <input
@@ -130,13 +133,14 @@ function ActionCheckbox({
       type="checkbox"
       checked={action.done}
       onChange={onToggle}
+      disabled={disabled}
       aria-label={`${action.title}: als ${action.done ? "offen" : "erledigt"} markieren`}
     />
   );
 }
 
 export function ActionsPage() {
-  const { workspace, toggleAction, openAction } = useApp();
+  const { workspace, setWorkspace, toggleAction, openAction } = useApp();
   const searchParams = useSearch();
   const [filter, setFilter] = useState<"open" | "overdue" | "done">(() =>
     new URLSearchParams(searchParams).get("filter") === "overdue"
@@ -144,11 +148,16 @@ export function ActionsPage() {
       : "open"
   );
   useEffect(() => {
-    if (new URLSearchParams(searchParams).get("filter") === "overdue")
-      setFilter("overdue");
-  }, [searchParams]);
+    const params = new URLSearchParams(searchParams);
+    setFilter(params.get("filter") === "overdue" ? "overdue" : "open");
+    const person = params.get("person");
+    setPersonId(workspace.people.some(p => p.id === person) ? person! : "all");
+  }, [searchParams, workspace.people]);
   const [search, setSearch] = useState("");
-  const [personId, setPersonId] = useState("all");
+  const [personId, setPersonId] = useState(() => {
+    const person = new URLSearchParams(searchParams).get("person");
+    return workspace.people.some(p => p.id === person) ? person! : "all";
+  });
   const counts = {
     open: workspace.actions.filter(action => !action.done).length,
     overdue: workspace.actions.filter(isOverdue).length,
@@ -287,6 +296,11 @@ export function ActionsPage() {
               <tbody>
                 {actions.map(action => {
                   const person = people.get(action.personId);
+                  const archived = Boolean(
+                    workspace.conversations.find(
+                      item => item.id === action.conversationId
+                    )?.archivedAt
+                  );
                   return (
                     <tr
                       key={action.id}
@@ -297,6 +311,7 @@ export function ActionsPage() {
                           <ActionCheckbox
                             action={action}
                             onToggle={() => toggleAction(action.id)}
+                            disabled={archived}
                           />
                           <span>{action.title}</span>
                         </div>
@@ -343,7 +358,22 @@ export function ActionsPage() {
                         </time>
                       </td>
                       <td>
-                        <ActionStatus action={action} />
+                        <GoalProgress
+                          action={action}
+                          onChange={
+                            archived
+                              ? undefined
+                              : update =>
+                                  setWorkspace(current => ({
+                                    ...current,
+                                    actions: current.actions.map(item =>
+                                      item.id === action.id
+                                        ? withActionProgress(item, update)
+                                        : item
+                                    ),
+                                  }))
+                          }
+                        />
                       </td>
                     </tr>
                   );
@@ -388,7 +418,8 @@ export function ActionsPage() {
       </section>
       <p className="sec-page-note">
         <CheckCircle2 size={15} />
-        Mit einem Häkchen erledigen. Unter «Erledigt» jederzeit wieder öffnen.
+        Mit einem Häkchen erledigen. Fortschritt, Notiz und Unterstützung direkt
+        bearbeiten.
       </p>
     </div>
   );
@@ -699,6 +730,7 @@ function HistoryCard({
         </div>
       </div>
       <div className="sec-history-end">
+        {conversation.archivedAt && <Badge tone="neutral">Archiviert</Badge>}
         <Badge tone={conversation.confirmedAt ? "sage" : "amber"}>
           {conversation.confirmedAt ? "Bestätigt" : "Bestätigung offen"}
         </Badge>
@@ -897,13 +929,17 @@ function PersonDetail({ person }: { person: Person }) {
     .filter(action => !action.done)
     .sort((a, b) => a.due.localeCompare(b.due));
   const active = conversations
-    .filter(conversation => conversation.status === "active")
+    .filter(
+      conversation =>
+        !conversation.archivedAt && conversation.status === "active"
+    )
     .sort((a, b) => dateValue(a.date) - dateValue(b.date))[0];
   const next =
     active ||
     conversations
       .filter(
         conversation =>
+          !conversation.archivedAt &&
           conversation.status === "planned" &&
           conversation.date.slice(0, 10) >= today()
       )
@@ -933,7 +969,7 @@ function PersonDetail({ person }: { person: Person }) {
     setFocusSaved(true);
   };
   const openConversation = () => {
-    if (!next) return;
+    if (!next || next.archivedAt) return;
     if (next.status !== "active")
       updateConversation(next.id, { status: "active" });
     navigate(`/fokus/${encodeURIComponent(next.id)}`);
@@ -985,6 +1021,10 @@ function PersonDetail({ person }: { person: Person }) {
             {person.email}
           </a>
         )}
+        {person.employeeNumber && (
+          <span>Personalnummer: {person.employeeNumber}</span>
+        )}
+        {person.department && <span>Abteilung: {person.department}</span>}
       </div>
       <div
         className="tab-group sec-profile-tabs"
@@ -1145,6 +1185,11 @@ function PersonDetail({ person }: { person: Person }) {
                       <ActionCheckbox
                         action={action}
                         onToggle={() => toggleAction(action.id)}
+                        disabled={Boolean(
+                          workspace.conversations.find(
+                            item => item.id === action.conversationId
+                          )?.archivedAt
+                        )}
                       />
                       <div>
                         <strong>{action.title}</strong>

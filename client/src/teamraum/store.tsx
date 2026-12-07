@@ -16,6 +16,7 @@ import { toast } from "sonner";
 import { startLogin } from "@/const";
 import type { HrCommand } from "@shared/hr";
 import { applyHrCommand } from "@shared/hrLogic";
+import type { SubmissionSummary } from "@shared/reminders";
 export type ActiveModal =
   | {
       kind: "plan";
@@ -45,12 +46,16 @@ type AppState = {
   resetDemo: () => void;
   saveStatus: string;
   syncError: string | null;
+  serverChanged: boolean;
+  submissions: SubmissionSummary[];
   reloadWorkspace: () => Promise<void>;
   auth: ReturnType<typeof useAuth>;
   shareConversation: (id: string) => Promise<void>;
   loading: boolean;
   runHr: (command: HrCommand) => Promise<boolean>;
   hrBusy: boolean;
+  submitToHr: (id: string, version: number) => Promise<boolean>;
+  archiveConversation: (id: string) => Promise<boolean>;
 };
 const AppContext = createContext<AppState | null>(null);
 const DEMO_KEY = "teamraum-demo-v1";
@@ -90,6 +95,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     isDemo ? "Lokal gespeichert" : "Arbeitsbereich wird geladen …"
   );
   const [syncError, setSyncError] = useState<string | null>(null);
+  const [serverChanged, setServerChanged] = useState(false);
   const [loadingRemote, setLoadingRemote] = useState(!isDemo);
   const [hrBusy, setHrBusy] = useState(false);
   const revision = useRef(0),
@@ -106,9 +112,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
     retry: false,
     refetchOnWindowFocus: false,
   });
+  const submissions = trpc.portal.submissions.useQuery(undefined, {
+    enabled: !isDemo && !!auth.user,
+    retry: false,
+    refetchOnWindowFocus: true,
+    refetchInterval: 30000,
+  });
   const save = trpc.workspace.save.useMutation();
   const createShare = trpc.shares.create.useMutation();
   const hrMutation = trpc.hr.command.useMutation();
+  const portalSubmit = trpc.portal.submit.useMutation();
+  const portalArchive = trpc.portal.archive.useMutation();
   const remoteRef = useRef(remote);
   remoteRef.current = remote;
   const hydrate = (data: { data: Workspace | null; revision: number }) => {
@@ -120,6 +134,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     dirty.current = false;
     blocked.current = false;
     setSyncError(null);
+    setServerChanged(false);
     setSaveStatus("Gespeichert");
   };
   useEffect(() => {
@@ -129,6 +144,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     blocked.current = false;
     sharing.current = false;
     setSyncError(null);
+    setServerChanged(false);
     if (isDemo) {
       setLoadingRemote(false);
       return;
@@ -235,6 +251,43 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return () => clearInterval(timer);
   }, [isDemo]);
   useEffect(() => {
+    if (isDemo || !auth.user) return;
+    let checking = false;
+    const gen = generation.current;
+    const check = async () => {
+      if (
+        checking ||
+        document.visibilityState === "hidden" ||
+        !loaded.current ||
+        saving.current ||
+        sharing.current
+      )
+        return;
+      checking = true;
+      try {
+        const result = await remoteRef.current.refetch();
+        if (
+          gen === generation.current &&
+          !result.error &&
+          result.data &&
+          result.data.revision > revision.current
+        )
+          setServerChanged(true);
+        // Never hydrate here: HR/company/goal forms can contain unsaved local text.
+      } finally {
+        checking = false;
+      }
+    };
+    const timer = setInterval(() => void check(), 30000);
+    window.addEventListener("focus", check);
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("focus", check);
+      document.removeEventListener("visibilitychange", check);
+    };
+  }, [isDemo, auth.user?.id]);
+  useEffect(() => {
     const warn = (e: BeforeUnloadEvent) => {
       if (!demoMode.current && (dirty.current || saving.current)) {
         e.preventDefault();
@@ -283,25 +336,32 @@ export function AppProvider({ children }: { children: ReactNode }) {
   };
   const reloadWorkspace = async () => {
     if (demoMode.current || !auth.user) return;
-    if (saving.current) {
+    if (saving.current || sharing.current) {
       toast.info(
         "Bitte warten, bis die laufende Speicherung abgeschlossen ist."
       );
       return;
     }
     const gen = generation.current;
+    sharing.current = true;
     setLoadingRemote(true);
-    const result = await remoteRef.current.refetch();
-    if (gen !== generation.current) return;
-    if (result.data && !result.error) {
-      hydrate(result.data);
-    } else {
-      blocked.current = true;
-      setSyncError(
-        "Der Serverstand konnte nicht geladen werden. Deine Änderungen bleiben in diesem Fenster."
-      );
+    try {
+      const result = await remoteRef.current.refetch();
+      if (gen !== generation.current) return;
+      if (result.data && !result.error) {
+        hydrate(result.data);
+      } else {
+        blocked.current = true;
+        setSyncError(
+          "Der Serverstand konnte nicht geladen werden. Deine Änderungen bleiben in diesem Fenster."
+        );
+      }
+    } finally {
+      if (gen === generation.current) {
+        sharing.current = false;
+        setLoadingRemote(false);
+      }
     }
-    setLoadingRemote(false);
   };
   const resetDemo = () => {
     try {
@@ -322,7 +382,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const toggleAction = (id: string) =>
     setWorkspace(w => ({
       ...w,
-      actions: w.actions.map(a => (a.id === id ? { ...a, done: !a.done } : a)),
+      actions: w.actions.map(a =>
+        a.id === id
+          ? { ...a, done: !a.done, progress: a.done ? "open" : "done" }
+          : a
+      ),
     }));
   const shareConversation = async (id: string) => {
     if (isDemo) {
@@ -420,6 +484,69 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setHrBusy(false);
     }
   };
+  const runPortalWorkspace = async (
+    operation: "submit" | "archive",
+    id: string,
+    version?: number
+  ): Promise<boolean> => {
+    if (demoMode.current) {
+      toast.info(
+        "Zugriffe, HR-Eingang und Archivierung sind im angemeldeten Arbeitsbereich verfügbar."
+      );
+      return false;
+    }
+    if (
+      sharing.current ||
+      saving.current ||
+      !loaded.current ||
+      blocked.current
+    ) {
+      toast.info(
+        "Bitte zuerst den aktuellen Arbeitsbereich vollständig speichern."
+      );
+      return false;
+    }
+    if (dirty.current) await flushRef.current();
+    if (dirty.current || blocked.current || saving.current) return false;
+    const gen = generation.current;
+    sharing.current = true;
+    setHrBusy(true);
+    try {
+      const result =
+        operation === "submit"
+          ? await portalSubmit.mutateAsync({
+              revision: revision.current,
+              conversationId: id,
+              version: version!,
+            })
+          : await portalArchive.mutateAsync({
+              revision: revision.current,
+              conversationId: id,
+            });
+      if (gen !== generation.current) return false;
+      hydrate(result);
+      return true;
+    } catch (error) {
+      if ((error as { data?: { code?: string } }).data?.code === "CONFLICT") {
+        blocked.current = true;
+        setSyncError(
+          "Der Arbeitsbereich wurde geändert. Bitte den Serverstand neu laden."
+        );
+      }
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Der Schritt konnte nicht gespeichert werden."
+      );
+      return false;
+    } finally {
+      sharing.current = false;
+      setHrBusy(false);
+    }
+  };
+  const submitToHr = (id: string, version: number) =>
+    runPortalWorkspace("submit", id, version);
+  const archiveConversation = (id: string) => runPortalWorkspace("archive", id);
   return (
     <AppContext.Provider
       value={{
@@ -438,12 +565,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
         resetDemo,
         saveStatus,
         syncError,
+        serverChanged,
+        submissions: !isDemo && auth.user ? submissions.data || [] : [],
         reloadWorkspace,
         auth,
         shareConversation,
         loading: !isDemo && (auth.loading || loadingRemote),
         runHr,
         hrBusy,
+        submitToHr,
+        archiveConversation,
       }}
     >
       {children}

@@ -36,6 +36,7 @@ function incrementRevision(record: HrRecord) {
 }
 function clearReview(record: HrRecord) {
   delete record.review;
+  delete record.reviewRequestedAt;
   record.status = "draft";
 }
 function validateReady(content: HrContent) {
@@ -129,6 +130,7 @@ export function applyHrCommand(
       record.required = true;
       delete record.review;
       record.status = "review";
+      record.reviewRequestedAt = now;
       break;
     case "reopen":
       requireStatus(record, ["review", "reviewed", "changes_requested"]);
@@ -182,6 +184,7 @@ export function applyHrCommand(
           owner: goal.owner,
           due: goal.due,
           done: existing?.done ?? false,
+          support: existing?.support ?? goal.support,
         };
         if (existing) Object.assign(existing, action);
         else next.actions.push(action);
@@ -250,7 +253,7 @@ export function applyHrReview(
   conversationId: string,
   input: HrReviewInput,
   reviewerName: string,
-  method: "personal_link" | "demo",
+  method: "personal_link" | "demo" | "account",
   now: string = new Date().toISOString()
 ): Workspace {
   const parsed = hrReviewInputSchema.safeParse(input);
@@ -259,7 +262,7 @@ export function applyHrReview(
       "Bitte eine gültige Prüfung und gegebenenfalls einen Änderungswunsch angeben."
     );
   validateActorAndTime(reviewerName, now);
-  if (method !== "personal_link" && method !== "demo")
+  if (method !== "personal_link" && method !== "demo" && method !== "account")
     fail("Die Prüfmethode ist ungültig.");
   const next = structuredClone(workspace);
   const conversation = findConversation(next, conversationId);
