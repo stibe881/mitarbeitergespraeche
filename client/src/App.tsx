@@ -16,6 +16,8 @@ import {
 } from "./teamraum/Secondary";
 import Dialogs from "./teamraum/Dialogs";
 import SharedPage from "./teamraum/SharedPage";
+import HrPage from "./teamraum/HrPage";
+import HrInbox from "./teamraum/HrInbox";
 function WorkspaceRoutes() {
   return (
     <AppProvider>
@@ -27,6 +29,10 @@ function WorkspaceRoutes() {
           <Route path="/vorlagen" component={TemplatesPage} />
           <Route path="/verlauf" component={HistoryPage} />
           <Route path="/einstellungen" component={SettingsPage} />
+          <Route path="/hr-protokolle" component={HrInbox} />
+          <Route path="/hr-protokoll/:id">
+            {params => <HrPage id={params.id} />}
+          </Route>
           <Route path="/team/:id">
             {params => <PersonPage id={params.id} />}
           </Route>

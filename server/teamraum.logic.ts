@@ -1,5 +1,6 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { TRPCError } from "@trpc/server";
+import type { HrContent, HrRecord, HrReview, HrVersion } from "../shared/hr";
 import type {
   Conversation,
   SharedConversation,
@@ -44,6 +45,87 @@ export function requireConversation(
   return conversation;
 }
 
+/** Official HR fields only, including nested objects. Unknown/private fields are never spread. */
+function sharedHrContent(content: HrContent): HrContent {
+  return {
+    companyName: content.companyName,
+    employeeName: content.employeeName,
+    employeeNumber: content.employeeNumber,
+    department: content.department,
+    role: content.role,
+    managerName: content.managerName,
+    conversationDate: content.conversationDate,
+    conversationType: content.conversationType,
+    periodStart: content.periodStart,
+    periodEnd: content.periodEnd,
+    summary: content.summary,
+    achievements: content.achievements,
+    challenges: content.challenges,
+    managerFeedback: content.managerFeedback,
+    employeeFeedback: content.employeeFeedback,
+    development: content.development,
+    employeeStatement: content.employeeStatement,
+    goals: content.goals.map(goal => ({
+      id: goal.id,
+      title: goal.title,
+      successCriteria: goal.successCriteria,
+      owner: goal.owner,
+      due: goal.due,
+      support: goal.support,
+    })),
+  };
+}
+function sharedHrReview(review: HrReview): HrReview {
+  return {
+    draftRevision: review.draftRevision,
+    outcome: review.outcome,
+    statement: review.statement,
+    changeRequest: review.changeRequest,
+    reviewedAt: review.reviewedAt,
+    reviewerName: review.reviewerName,
+    method: review.method,
+  };
+}
+function sharedHrVersion(version: HrVersion): HrVersion {
+  return {
+    version: version.version,
+    content: sharedHrContent(version.content),
+    finalizedAt: version.finalizedAt,
+    finalizedBy: version.finalizedBy,
+    review: sharedHrReview(version.review),
+    correctionReason: version.correctionReason,
+  };
+}
+export function sanitizeSharedHr(source: HrRecord): HrRecord | undefined {
+  const latest = source.versions.at(-1);
+  const publishedDraft = ["review", "reviewed", "changes_requested"].includes(
+    source.status
+  );
+  // No internal draft is published before requestReview. During corrections, the old final
+  // snapshot remains visible instead of the unapproved replacement or its internal reason.
+  if (!publishedDraft && !latest) return undefined;
+  const record: HrRecord = {
+    required: source.required,
+    status: publishedDraft
+      ? source.status
+      : source.status === "submitted"
+        ? "submitted"
+        : "finalized",
+    draft: sharedHrContent(publishedDraft ? source.draft : latest!.content),
+    draftRevision: publishedDraft
+      ? source.draftRevision
+      : latest!.review.draftRevision,
+    versions: source.versions.map(sharedHrVersion),
+    handovers: [], // Recipient, channel, references and internal handover metadata are not shared.
+    correctionReason: publishedDraft
+      ? source.correctionReason
+      : latest!.correctionReason,
+  };
+  const review = publishedDraft ? source.review : latest!.review;
+  if (review) record.review = sharedHrReview(review);
+  return record;
+}
+
 /** Explicit whitelist, not object spreading: private/unknown fields cannot cross this boundary. */
 export function sanitizeSharedConversation(
   data: Workspace,
@@ -82,10 +164,14 @@ export function sanitizeSharedConversation(
   if (source.energy !== undefined) conversation.energy = source.energy;
   if (source.workload !== undefined) conversation.workload = source.workload;
   if (source.blocker !== undefined) conversation.blocker = source.blocker;
-  if (source.confirmedAt !== undefined)
+  if (!source.hr && source.confirmedAt !== undefined)
     conversation.confirmedAt = source.confirmedAt;
   if (source.completedAt !== undefined)
     conversation.completedAt = source.completedAt;
+  if (source.hr) {
+    const hr = sanitizeSharedHr(source.hr);
+    if (hr) conversation.hr = hr;
+  }
   return {
     conversation,
     person: {
@@ -94,6 +180,7 @@ export function sanitizeSharedConversation(
       role: person.role,
       color: person.color,
     },
+    ...(source.hr?.status === "draft" ? { hrReviewPending: true } : {}),
     actions: data.actions
       .filter(
         action =>
@@ -145,6 +232,13 @@ export function confirmEmployeeConversation(
   conversationId: string
 ): void {
   const conversation = requireConversation(data, conversationId);
+  if (conversation.hr) {
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message:
+        "Bitte das HR-Protokoll über die separate Protokollprüfung prüfen. Dies dokumentiert gelesen/besprochen, nicht Einverständnis.",
+    });
+  }
   if (conversation.status !== "completed") {
     throw new TRPCError({
       code: "FORBIDDEN",

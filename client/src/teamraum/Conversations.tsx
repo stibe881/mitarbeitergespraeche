@@ -29,6 +29,8 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import NotFound from "@/pages/NotFound";
+import { hrStatusLabel, hrStatusTone } from "@shared/hr";
+import "./hr.css";
 import { useApp } from "./store";
 import { Avatar, Badge, Button, Empty, PageHeading, SectionTitle } from "./ui";
 import {
@@ -123,7 +125,8 @@ export function ConversationsPage() {
                   {formatDate(c.date, {
                     hour: "2-digit",
                     minute: "2-digit",
-                  })} · {c.duration} Min.
+                  })}{" "}
+                  · {c.duration} Min.
                 </span>
                 <span>
                   <MessageSquare size={14} />
@@ -342,7 +345,7 @@ export function ConversationPage({
                   : "GEMEINSAM VORBEREITEN"}
             </div>
             <h1>
-              {mode === "protocol" ? "Gesprächsprotokoll" : c.type}
+              {mode === "protocol" ? "Gesprächszusammenfassung" : c.type}
               <span className="heading-separator">/</span>
               {p.name}
             </h1>
@@ -360,7 +363,8 @@ export function ConversationPage({
                 {formatDate(c.date, {
                   hour: "2-digit",
                   minute: "2-digit",
-                })} · {c.duration} Min.
+                })}{" "}
+                · {c.duration} Min.
               </span>
               {c.location && <span>{c.location}</span>}
             </div>
@@ -413,6 +417,31 @@ export function ConversationPage({
             className={mode === "protocol" ? "active" : ""}
           >
             <span>3</span>Festhalten & dranbleiben
+          </Link>
+        </div>
+      )}
+      {mode === "protocol" && c.status === "completed" && (
+        <div className="hr-summary-callout">
+          <span className="round-icon sage">
+            <ShieldCheck size={20} />
+          </span>
+          <div>
+            <h3>Ein offizielles Protokoll für HR.</h3>
+            <p>
+              Separater Entwurf, Mitarbeitendenprüfung und unveränderliche
+              finale PDF – ohne private Notizen.
+            </p>
+          </div>
+          {c.hr && (
+            <Badge tone={hrStatusTone[c.hr.status]}>
+              {c.hr.required
+                ? hrStatusLabel[c.hr.status]
+                : "Nicht erforderlich"}
+            </Badge>
+          )}
+          <Link href={`/hr-protokoll/${id}`} className="btn primary">
+            {c.hr ? "HR-Protokoll öffnen" : "HR-Protokoll aufbereiten"}
+            <ArrowRight size={14} />
           </Link>
         </div>
       )}
@@ -511,14 +540,18 @@ export function ConversationPage({
               <ShieldCheck size={18} />
               <div>
                 <strong>
-                  {c.confirmedAt
-                    ? "Von Mitarbeitenden bestätigt"
-                    : "Gemeinsam verbindlich werden"}
+                  {c.hr
+                    ? "HR-Prüfung im offiziellen Protokoll"
+                    : c.confirmedAt
+                      ? "Von Mitarbeitenden bestätigt"
+                      : "Gemeinsam verbindlich werden"}
                 </strong>
                 <p>
-                  {c.confirmedAt
-                    ? `Bestätigt am ${formatDate(c.confirmedAt, { day: "numeric", month: "long", year: "numeric" })}`
-                    : "Teile das Protokoll, damit die beteiligte Person es lesen und bestätigen kann."}
+                  {c.hr
+                    ? "Diese Zusammenfassung bleibt getrennt vom HR-Dokument. Prüfung und Finalisierung erfolgen im offiziellen HR-Protokoll."
+                    : c.confirmedAt
+                      ? `Bestätigt am ${formatDate(c.confirmedAt, { day: "numeric", month: "long", year: "numeric" })}`
+                      : "Teile die Zusammenfassung, damit die beteiligte Person sie lesen und zur Kenntnis nehmen kann."}
                 </p>
               </div>
               {c.confirmedAt && <Check size={20} />}
@@ -536,7 +569,7 @@ export function ConversationPage({
               </p>
               <Button onClick={() => void shareConversation(c.id)}>
                 <Share2 size={15} />
-                Protokoll teilen
+                Zusammenfassung teilen
               </Button>
               <div className="privacy-hint">
                 <LockKeyhole size={13} />

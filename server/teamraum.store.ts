@@ -1,6 +1,9 @@
 import { and, eq, gt, inArray, sql } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
+import { isDeepStrictEqual } from "node:util";
 import { teamraumShares, teamraumWorkspaces } from "../drizzle/schema";
+import type { HrCommand, HrReviewInput } from "../shared/hr";
+import { applyHrCommand, applyHrReview } from "../shared/hrLogic";
 import type { SharedConversation, Workspace } from "../shared/teamraum";
 import { getDb } from "./db";
 import {
@@ -50,6 +53,73 @@ function parseStoredWorkspace(data: unknown): Workspace {
       message: "Workspace konnte nicht geladen werden.",
     });
   return result.data;
+}
+
+function parseInputWorkspace(data: Workspace): Workspace {
+  const result = workspaceSchema.safeParse(data);
+  if (!result.success)
+    throw new TRPCError({
+      code: "BAD_REQUEST",
+      message: "Workspace ist ungültig oder zu gross.",
+    });
+  return result.data;
+}
+
+function forbiddenHrSave(): never {
+  throw new TRPCError({
+    code: "FORBIDDEN",
+    message:
+      "HR-Protokolle und ihre Historie können nur über den separaten HR-Ablauf geändert werden.",
+  });
+}
+
+/** Ordinary saves may edit the workspace, but never seed, replace, erase or reassign HR proof. */
+export function protectHrOnWorkspaceSave(
+  current: Workspace | null,
+  next: Workspace
+): void {
+  const old = new Map(
+    current?.conversations.map(conversation => [
+      conversation.id,
+      conversation,
+    ]) ?? []
+  );
+  const incoming = new Map(
+    next.conversations.map(conversation => [conversation.id, conversation])
+  );
+  for (const conversation of next.conversations) {
+    const previous = old.get(conversation.id);
+    if (conversation.hr && !previous?.hr) forbiddenHrSave();
+  }
+  for (const previous of old.values()) {
+    if (!previous.hr) continue;
+    const conversation = incoming.get(previous.id);
+    // Deletion of any HR record is blocked; in particular final history and handovers survive.
+    if (
+      !conversation ||
+      conversation.personId !== previous.personId ||
+      conversation.status !== "completed" ||
+      !isDeepStrictEqual(previous.hr, conversation.hr) ||
+      previous.confirmedAt !== conversation.confirmedAt
+    )
+      forbiddenHrSave();
+  }
+}
+
+function runHr<T>(run: () => T): T {
+  try {
+    return run();
+  } catch (error) {
+    // Pure HR functions throw only neutral, fixed messages; no supplied content is interpolated.
+    if (error instanceof TRPCError) throw error;
+    throw new TRPCError({
+      code: "BAD_REQUEST",
+      message:
+        error instanceof Error
+          ? error.message
+          : "Die HR-Änderung ist nicht möglich.",
+    });
+  }
 }
 
 function errorCode(error: unknown): unknown {
@@ -130,6 +200,8 @@ export async function saveWorkspace(
   data: Workspace,
   revision: number
 ): Promise<{ revision: number }> {
+  data = parseInputWorkspace(data);
+  if (revision === 0) protectHrOnWorkspaceSave(null, data);
   return safeOperation(async db => {
     // A plain INSERT with the owner's primary key is the atomic initial CAS (0 -> 1).
     // No upsert: it must never overwrite another initial save.
@@ -147,6 +219,7 @@ export async function saveWorkspace(
     return db.transaction(async tx => {
       const current = await lockWorkspace(tx, ownerId);
       if (!current || current.revision !== revision) conflict();
+      protectHrOnWorkspaceSave(current.data, data);
       const newConversations = new Map(
         data.conversations.map(item => [item.id, item])
       );
@@ -175,6 +248,23 @@ export async function saveWorkspace(
       return { revision: nextRevision };
     });
   });
+}
+
+export async function commandHr(
+  ownerId: number,
+  command: HrCommand,
+  revision: number,
+  actorName: string
+): Promise<{ data: Workspace; revision: number }> {
+  return safeOperation(db =>
+    db.transaction(async tx => {
+      const row = await lockWorkspace(tx, ownerId);
+      if (!row || row.revision !== revision) conflict();
+      row.data = runHr(() => applyHrCommand(row.data, command, actorName));
+      const nextRevision = await updateWorkspace(tx, ownerId, row);
+      return { data: row.data, revision: nextRevision };
+    })
+  );
 }
 
 export async function createShare(
@@ -264,6 +354,18 @@ export function addSharedAgenda(
 export function confirmSharedConversation(token: string) {
   return withSharedWorkspace(token, true, (data, conversationId) => {
     confirmEmployeeConversation(data, conversationId);
+    return { success: true } as const;
+  });
+}
+
+export function reviewSharedHr(token: string, input: HrReviewInput) {
+  return withSharedWorkspace(token, true, (data, conversationId) => {
+    const conversation = requireConversation(data, conversationId);
+    const person = data.people.find(item => item.id === conversation.personId)!;
+    const reviewed = runHr(() =>
+      applyHrReview(data, conversationId, input, person.name, "personal_link")
+    );
+    Object.assign(data, reviewed);
     return { success: true } as const;
   });
 }

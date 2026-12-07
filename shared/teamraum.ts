@@ -1,3 +1,5 @@
+import type { HrRecord } from './hr';
+
 export type ConversationType =
   | "Weekly 1-on-1"
   | "Entwicklungsgespräch"
@@ -44,6 +46,7 @@ export type Conversation = {
   blocker?: string;
   confirmedAt?: string;
   completedAt?: string;
+  hr?: HrRecord;
 };
 export type ActionItem = {
   id: string;
@@ -72,6 +75,7 @@ export type SharedConversation = {
   conversation: Conversation;
   person: Pick<Person, "name" | "initials" | "role" | "color">;
   actions: ActionItem[];
+  hrReviewPending?: boolean;
 };
 export const uid = () => crypto.randomUUID();
 export const isOverdue = (action: ActionItem) =>

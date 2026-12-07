@@ -7,3 +7,6 @@ overrides:
 onlyBuiltDependencies:
   - '@tailwindcss/oxide'
   - esbuild
+
+ignoredBuiltDependencies:
+  - core-js

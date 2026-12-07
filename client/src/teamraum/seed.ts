@@ -3,6 +3,7 @@ import type {
   Conversation,
   ConversationType,
 } from "@shared/teamraum";
+import { initialHr } from "@shared/hr";
 const day = (offset: number, hour = 10) => {
   const date = new Date();
   date.setDate(date.getDate() + offset);
@@ -208,7 +209,7 @@ export function createDemo(): Workspace {
     ];
     return c;
   });
-  return {
+  const demo: Workspace = {
     people,
     conversations: [...conversations, ...previous],
     templates: structuredClone(defaultTemplates),
@@ -305,4 +306,40 @@ export function createDemo(): Workspace {
       },
     ],
   };
+  // Explicitly fictional official example: no note or private content is auto-imported.
+  const sample = demo.conversations.find(c => c.id === "past1")!;
+  sample.type = "Entwicklungsgespräch";
+  sample.hr = initialHr(demo, sample, "Stibe Gross (Demo)");
+  Object.assign(sample.hr.draft, {
+    companyName: "Muster AG (Demo)",
+    employeeNumber: "DEMO-002",
+    department: "Produktentwicklung",
+    periodStart: day(-90).slice(0, 10),
+    periodEnd: sample.date.slice(0, 10),
+    summary:
+      "Jonas hat seine technische Verantwortung erweitert. Im nächsten Quartal stehen Wissensweitergabe und eine gezielte Weiterbildung im Mittelpunkt.",
+    achievements:
+      "Komponenten vereinheitlicht und die Zusammenarbeit im Entwicklungsteam gestärkt.",
+    challenges:
+      "Wissensweitergabe braucht geschützte Zeit neben den laufenden Projekten.",
+    managerFeedback:
+      "Die technische Qualität und die transparente Kommunikation sind wertvoll für das Team.",
+    employeeFeedback:
+      "Klare Prioritäten und regelmässiges Feedback unterstützen die Entwicklung.",
+    development:
+      "Eine geeignete Weiterbildung auswählen und einen internen Tech-Talk vorbereiten.",
+    goals: [
+      {
+        id: "ac5",
+        title: "Tech-Talk im Team vorbereiten",
+        successCriteria:
+          "30-minütiger Tech-Talk durchgeführt; Unterlagen und Teamfeedback dokumentiert.",
+        owner: "employee",
+        due: day(30).slice(0, 10),
+        support:
+          "Zwei Stunden geschützte Vorbereitung pro Woche und Feedback der vorgesetzten Person.",
+      },
+    ],
+  });
+  return demo;
 }

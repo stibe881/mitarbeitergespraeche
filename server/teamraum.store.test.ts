@@ -5,6 +5,14 @@ import { getDb } from "./db";
 import * as store from "./teamraum.store";
 import { hashShareToken, INVALID_SHARE_MESSAGE } from "./teamraum.logic";
 import { workspaceFixture } from "./teamraum.test-fixtures";
+import { applyHrCommand } from "../shared/hrLogic";
+import {
+  HR_ACTOR,
+  HR_CONVERSATION,
+  HR_NOW,
+  hrWorkspace,
+  reviewInput,
+} from "./hr.test-fixtures";
 
 vi.mock("./db", () => ({ getDb: vi.fn() }));
 
@@ -399,5 +407,301 @@ describe("grant ownership, expiry and atomic share mutations", () => {
       records.find(record => record.type === "update")?.where?.params
     ).toEqual([73, 4]);
     expect(records.at(-1)?.type).toBe("commit");
+  });
+});
+
+describe("HR-only persistence and immutable proof", () => {
+  it("rejects initial client-seeded HR without any database access or write", async () => {
+    const { records } = scriptedDatabase();
+    await expect(
+      store.saveWorkspace(73, hrWorkspace(), 0)
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    expect(records).toEqual([]);
+    expect(getDb).not.toHaveBeenCalled();
+  });
+
+  it("rejects adding HR to an existing workspace through ordinary save", async () => {
+    const old = workspaceFixture();
+    old.conversations[0].status = "completed";
+    old.conversations[0].date = "2026-12-01";
+    const { records } = scriptedDatabase([[{ data: old, revision: 4 }]]);
+    await expect(
+      store.saveWorkspace(73, hrWorkspace(), 4)
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    expect(records.some(record => record.type === "update")).toBe(false);
+    expect(records.at(-1)?.type).toBe("rollback");
+  });
+
+  it.each([
+    "deleteHr",
+    "draft",
+    "review",
+    "version",
+    "handover",
+    "required",
+    "deleteConversation",
+    "reassign",
+    "reopen",
+    "fakeConfirmation",
+  ] as const)("rejects ordinary save HR tampering: %s", async kind => {
+    const old = hrWorkspace("submitted");
+    const next = structuredClone(old);
+    const conversation = next.conversations[0];
+    if (kind === "deleteHr") delete conversation.hr;
+    if (kind === "draft") conversation.hr!.draft.summary = "Client rewrite";
+    if (kind === "review")
+      conversation.hr!.review!.reviewerName = "Forged person";
+    if (kind === "version")
+      conversation.hr!.versions[0].content.summary = "Client history rewrite";
+    if (kind === "handover")
+      conversation.hr!.handovers[0].recipient = "Forged recipient";
+    if (kind === "required") {
+      conversation.hr!.required = false;
+      conversation.hr!.status = "draft";
+      delete conversation.hr!.review;
+    }
+    if (kind === "deleteConversation") {
+      next.conversations = next.conversations.filter(
+        item => item.id !== HR_CONVERSATION
+      );
+      next.actions = next.actions.filter(
+        item => item.conversationId !== HR_CONVERSATION
+      );
+    }
+    if (kind === "reassign") {
+      conversation.personId = "person-b";
+      next.actions
+        .filter(item => item.conversationId === HR_CONVERSATION)
+        .forEach(item => {
+          item.personId = "person-b";
+        });
+    }
+    if (kind === "reopen") conversation.status = "planned";
+    if (kind === "fakeConfirmation") conversation.confirmedAt = HR_NOW;
+    const { records } = scriptedDatabase([[{ data: old, revision: 4 }]]);
+    await expect(store.saveWorkspace(73, next, 4)).rejects.toMatchObject({
+      code: kind === "required" ? "BAD_REQUEST" : "FORBIDDEN",
+    });
+    expect(
+      records.some(record =>
+        ["insert", "update", "delete"].includes(record.type)
+      )
+    ).toBe(false);
+  });
+
+  it("preserves unchanged server HR while allowing normal note/action changes", async () => {
+    const old = hrWorkspace("submitted");
+    const next = structuredClone(old);
+    next.conversations[0].notes[0].text = "Changed private manager note";
+    next.actions.find(action => action.id === "hr-goal-a")!.done = true;
+    const { records } = scriptedDatabase([[{ data: old, revision: 4 }]]);
+    expect(await store.saveWorkspace(73, next, 4)).toEqual({ revision: 5 });
+    const saved = (
+      records.find(record => record.type === "update")!.values as {
+        data: typeof next;
+      }
+    ).data;
+    expect(saved.conversations[0].hr).toEqual(old.conversations[0].hr);
+  });
+
+  it("runs manager commands under the owner's workspace lock and revision CAS", async () => {
+    const data = workspaceFixture();
+    data.conversations[0].status = "completed";
+    data.conversations[0].date = "2026-12-01";
+    const before = structuredClone(data);
+    const { records } = scriptedDatabase([[{ data, revision: 4 }]]);
+    const result = await store.commandHr(
+      73,
+      { type: "create", conversationId: HR_CONVERSATION },
+      4,
+      HR_ACTOR
+    );
+    expect(result.revision).toBe(5);
+    expect(result.data.conversations[0].hr!.draft.managerName).toBe(HR_ACTOR);
+    expect(result.data.conversations[0].hr!.draft.summary).toBe("");
+    expect(data).toEqual(before);
+    expect(records.find(record => record.type === "select")).toMatchObject({
+      locked: "update",
+      where: { params: [73] },
+    });
+    expect(
+      records.find(record => record.type === "update")?.where?.params
+    ).toEqual([73, 4]);
+    expect(records.at(-1)?.type).toBe("commit");
+  });
+
+  it("rejects stale revisions, absent owners, foreign conversations and failed CAS writes", async () => {
+    for (const rows of [[{ data: hrWorkspace("reviewed"), revision: 5 }], []]) {
+      const { records } = scriptedDatabase([rows]);
+      await expect(
+        store.commandHr(
+          73,
+          { type: "finalize", conversationId: HR_CONVERSATION },
+          4,
+          HR_ACTOR
+        )
+      ).rejects.toMatchObject({ code: "CONFLICT" });
+      expect(records.some(record => record.type === "update")).toBe(false);
+    }
+    const foreign = scriptedDatabase([
+      [{ data: hrWorkspace("reviewed"), revision: 4 }],
+    ]);
+    await expect(
+      store.commandHr(
+        99,
+        { type: "finalize", conversationId: "foreign-conversation" },
+        4,
+        HR_ACTOR
+      )
+    ).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+      message: "Das Gespräch ist nicht verfügbar.",
+    });
+    expect(
+      foreign.records.find(record => record.type === "select")?.where?.params
+    ).toEqual([99]);
+    expect(foreign.records.some(record => record.type === "update")).toBe(
+      false
+    );
+    scriptedDatabase(
+      [[{ data: hrWorkspace("reviewed"), revision: 4 }]],
+      [{ affectedRows: 0 }]
+    );
+    await expect(
+      store.commandHr(
+        73,
+        { type: "finalize", conversationId: HR_CONVERSATION },
+        4,
+        HR_ACTOR
+      )
+    ).rejects.toMatchObject({ code: "CONFLICT" });
+  });
+
+  it("records trust-bound public review in only the token's conversation with lock/expiry recheck and CAS", async () => {
+    const data = hrWorkspace("review");
+    const input = reviewInput(data, "disagreed");
+    const { records } = scriptedDatabase([
+      [{ ownerId: 73 }],
+      [{ data, revision: 4 }],
+      [{ conversationId: HR_CONVERSATION }],
+    ]);
+    expect(await store.reviewSharedHr(token, input)).toEqual({ success: true });
+    const selects = records.filter(record => record.type === "select");
+    expect(selects[1]).toMatchObject({
+      locked: "update",
+      where: { params: [73] },
+    });
+    expect(selects[2].where?.params.slice(0, 2)).toEqual([tokenHash, 73]);
+    expect(selects[2].where?.sql).toContain("`expiresAt` > ?");
+    expect(selects[2].locked).toBe("update");
+    const update = records.find(record => record.type === "update")!;
+    expect(update.where?.params).toEqual([73, 4]);
+    const saved = (update.values as { data: typeof data }).data;
+    expect(saved.conversations[0].hr!.review).toMatchObject({
+      ...input,
+      reviewerName: "Testperson A",
+      method: "personal_link",
+      reviewedAt: expect.any(String),
+    });
+    expect(saved.conversations[1]).toEqual(data.conversations[1]);
+    expect(saved.conversations[0].confirmedAt).toBeUndefined();
+    expect(records.at(-1)?.type).toBe("commit");
+  });
+
+  it("rejects HR reviews through absent, expired or revoked tokens without writes", async () => {
+    const input = reviewInput(hrWorkspace("review"));
+    for (const selections of [
+      [[]],
+      [[{ ownerId: 73 }], [{ data: hrWorkspace("review"), revision: 4 }], []],
+    ]) {
+      const { records } = scriptedDatabase(selections);
+      await expect(store.reviewSharedHr(token, input)).rejects.toMatchObject({
+        code: "NOT_FOUND",
+        message: INVALID_SHARE_MESSAGE,
+      });
+      expect(records.some(record => record.type === "update")).toBe(false);
+      for (const query of records.filter(
+        record => record.table === "teamraum_shares"
+      ))
+        expect(query.where?.sql).toContain("`expiresAt` > ?");
+    }
+  });
+
+  it("rejects foreign-conversation reviews, internal drafts and stale review inputs without writes", async () => {
+    for (const [data, grantId, input] of [
+      [
+        hrWorkspace("review"),
+        "conversation-b",
+        reviewInput(hrWorkspace("review")),
+      ],
+      [
+        hrWorkspace("draft"),
+        HR_CONVERSATION,
+        reviewInput(hrWorkspace("draft")),
+      ],
+      [
+        hrWorkspace("review"),
+        HR_CONVERSATION,
+        { ...reviewInput(hrWorkspace("review")), draftRevision: 1 },
+      ],
+    ] as const) {
+      const { records } = scriptedDatabase([
+        [{ ownerId: 73 }],
+        [{ data, revision: 4 }],
+        [{ conversationId: grantId }],
+      ]);
+      await expect(store.reviewSharedHr(token, input)).rejects.toMatchObject({
+        code: "BAD_REQUEST",
+      });
+      expect(records.some(record => record.type === "update")).toBe(false);
+      expect(records.at(-1)?.type).toBe("rollback");
+    }
+  });
+
+  it("forbids bypassing HR review through shares.confirm", async () => {
+    const { records } = scriptedDatabase([
+      [{ ownerId: 73 }],
+      [{ data: hrWorkspace("review"), revision: 4 }],
+      [{ conversationId: HR_CONVERSATION }],
+    ]);
+    await expect(store.confirmSharedConversation(token)).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
+    expect(records.some(record => record.type === "update")).toBe(false);
+  });
+
+  it("sanitizes correction drafts to old official snapshots without handover recipients or references", async () => {
+    const submitted = hrWorkspace("submitted");
+    const correction = applyHrCommand(
+      submitted,
+      {
+        type: "correct",
+        conversationId: HR_CONVERSATION,
+        reason: "INTERNAL-REASON",
+      },
+      HR_ACTOR,
+      HR_NOW
+    );
+    correction.conversations[0].hr!.draft.summary = "UNPUBLISHED-SECRET";
+    const { records } = scriptedDatabase([
+      [{ ownerId: 73 }],
+      [{ data: correction, revision: 4 }],
+      [{ conversationId: HR_CONVERSATION }],
+    ]);
+    const shared = await store.getSharedConversation(token);
+    expect(shared.hrReviewPending).toBe(true);
+    expect(shared.conversation.hr!.draft).toEqual(
+      submitted.conversations[0].hr!.versions[0].content
+    );
+    expect(shared.conversation.hr!.handovers).toEqual([]);
+    for (const secret of [
+      "HR intern",
+      "HR-PRIVATE-REFERENCE",
+      "UNPUBLISHED-SECRET",
+      "INTERNAL-REASON",
+      "TOP-SECRET",
+    ])
+      expect(JSON.stringify(shared)).not.toContain(secret);
+    expect(records.some(record => record.type === "update")).toBe(false);
   });
 });

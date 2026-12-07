@@ -35,6 +35,7 @@ const navigation = [
   { href: "/massnahmen", label: "Massnahmen", icon: CheckCheck },
   { href: "/vorlagen", label: "Vorlagen", icon: FileText },
   { href: "/verlauf", label: "Gesprächsverlauf", icon: ClockIcon },
+  { href: "/hr-protokolle", label: "HR-Protokolle", icon: ShieldCheck },
 ];
 function ClockIcon({ size = 18 }: { size?: number }) {
   return (
@@ -71,6 +72,12 @@ export default function Shell({ children }: { children: ReactNode }) {
     [help, setHelp] = useState(false),
     [reloadOpen, setReloadOpen] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
+  const hrPending = w.conversations.filter(
+    c =>
+      c.status === "completed" &&
+      c.hr?.required !== false &&
+      c.hr?.status !== "submitted"
+  ).length;
   const overdue = w.actions.filter(
     a => !a.done && a.due < new Date().toLocaleDateString("sv-SE")
   );
@@ -137,6 +144,9 @@ export default function Shell({ children }: { children: ReactNode }) {
               <span>{n.label}</span>
               {n.href === "/massnahmen" && overdue.length > 0 && (
                 <span className="nav-count">{overdue.length}</span>
+              )}
+              {n.href === "/hr-protokolle" && hrPending > 0 && (
+                <span className="nav-count">{hrPending}</span>
               )}
               {active?.href === n.href && <span className="nav-active-dot" />}
             </Link>

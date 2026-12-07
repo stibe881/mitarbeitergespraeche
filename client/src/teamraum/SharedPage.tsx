@@ -14,6 +14,7 @@ import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import { Avatar, Badge, Button, Empty } from "./ui";
 import { formatDate } from "@shared/teamraum";
+import HrSharedReview from "./HrSharedReview";
 export default function SharedPage({ token }: { token: string }) {
   const [text, setText] = useState(""),
     [priority, setPriority] = useState<"normal" | "high">("normal");
@@ -247,7 +248,14 @@ export default function SharedPage({ token }: { token: string }) {
                     <p className="muted">Noch keine Massnahmen festgehalten.</p>
                   )}
                 </section>
-                {completed && (
+                {c.hr && <HrSharedReview conversation={c} token={token} />}
+                {query.data.hrReviewPending && !c.hr && (
+                  <div className="info-box">
+                    Das offizielle HR-Protokoll ist noch in Vorbereitung. Du
+                    erhältst den Entwurf zur Prüfung, sobald er freigegeben ist.
+                  </div>
+                )}
+                {completed && !c.hr && !query.data.hrReviewPending && (
                   <section className="shared-confirm panel">
                     <ShieldCheck size={26} />
                     <div>

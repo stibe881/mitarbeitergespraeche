@@ -14,6 +14,8 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 import { startLogin } from "@/const";
+import type { HrCommand } from "@shared/hr";
+import { applyHrCommand } from "@shared/hrLogic";
 export type ActiveModal =
   | {
       kind: "plan";
@@ -47,6 +49,8 @@ type AppState = {
   auth: ReturnType<typeof useAuth>;
   shareConversation: (id: string) => Promise<void>;
   loading: boolean;
+  runHr: (command: HrCommand) => Promise<boolean>;
+  hrBusy: boolean;
 };
 const AppContext = createContext<AppState | null>(null);
 const DEMO_KEY = "teamraum-demo-v1";
@@ -87,6 +91,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   );
   const [syncError, setSyncError] = useState<string | null>(null);
   const [loadingRemote, setLoadingRemote] = useState(!isDemo);
+  const [hrBusy, setHrBusy] = useState(false);
   const revision = useRef(0),
     saving = useRef(false),
     dirty = useRef(false),
@@ -103,6 +108,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   });
   const save = trpc.workspace.save.useMutation();
   const createShare = trpc.shares.create.useMutation();
+  const hrMutation = trpc.hr.command.useMutation();
   const remoteRef = useRef(remote);
   remoteRef.current = remote;
   const hydrate = (data: { data: Workspace | null; revision: number }) => {
@@ -351,6 +357,69 @@ export function AppProvider({ children }: { children: ReactNode }) {
       sharing.current = false;
     }
   };
+  const runHr = async (command: HrCommand): Promise<boolean> => {
+    if (sharing.current || saving.current) {
+      toast.info(
+        "Bitte kurz warten, bis die aktuelle Speicherung abgeschlossen ist."
+      );
+      return false;
+    }
+    if (demoMode.current) {
+      try {
+        const next = applyHrCommand(current.current, command, "Stibe Gross");
+        current.current = next;
+        setWorkspaceState(next);
+        try {
+          localStorage.setItem(DEMO_KEY, JSON.stringify(next));
+        } catch {}
+        dirty.current = false;
+        setSaveStatus("Lokal gespeichert");
+        return true;
+      } catch (error) {
+        toast.error(
+          error instanceof Error
+            ? error.message
+            : "HR-Schritt konnte nicht ausgeführt werden."
+        );
+        return false;
+      }
+    }
+    if (!auth.user || !loaded.current || blocked.current) {
+      toast.error("Bitte zuerst den aktuellen Arbeitsbereich laden.");
+      return false;
+    }
+    if (dirty.current) await flushRef.current();
+    if (dirty.current || blocked.current || saving.current) {
+      toast.error("Bitte zuerst alle Änderungen erfolgreich speichern.");
+      return false;
+    }
+    const gen = generation.current;
+    sharing.current = true;
+    setHrBusy(true);
+    try {
+      const result = await hrMutation.mutateAsync({
+        revision: revision.current,
+        command,
+      });
+      if (gen !== generation.current) return false;
+      hydrate(result);
+      return true;
+    } catch (error) {
+      if ((error as { data?: { code?: string } }).data?.code === "CONFLICT") {
+        blocked.current = true;
+        setSyncError(
+          "Das Protokoll wurde zwischenzeitlich geändert. Bitte den aktuellen Serverstand laden, bevor du fortfährst."
+        );
+      }
+      toast.error(
+        error instanceof Error ? error.message : "HR-Schritt fehlgeschlagen."
+      );
+      return false;
+    } finally {
+      sharing.current = false;
+      setHrBusy(false);
+    }
+  };
   return (
     <AppContext.Provider
       value={{
@@ -373,6 +442,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         auth,
         shareConversation,
         loading: !isDemo && (auth.loading || loadingRemote),
+        runHr,
+        hrBusy,
       }}
     >
       {children}

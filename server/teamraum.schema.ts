@@ -1,4 +1,9 @@
 import { z } from "zod";
+import {
+  hrCommandSchema,
+  hrRecordSchema,
+  hrReviewInputSchema,
+} from "../shared/hrSchema";
 import type {
   ActionItem,
   AgendaItem,
@@ -112,6 +117,7 @@ export const conversationSchema = z
     blocker: z.string().max(2000).optional(),
     confirmedAt: instant.optional(),
     completedAt: instant.optional(),
+    hr: hrRecordSchema.optional(),
   })
   .strict() satisfies z.ZodType<Conversation>;
 
@@ -203,4 +209,11 @@ export const addAgendaInputSchema = z
   .strict();
 export const setActionInputSchema = z
   .object({ token: tokenSchema, actionId: idSchema, done: z.boolean() })
+  .strict();
+
+export const hrCommandInputSchema = z
+  .object({ revision: revisionSchema, command: hrCommandSchema })
+  .strict();
+export const reviewHrInputSchema = z
+  .object({ token: tokenSchema, review: hrReviewInputSchema })
   .strict();

@@ -4,6 +4,7 @@ import type { TrpcContext } from "./_core/context";
 import * as store from "./teamraum.store";
 import { workspaceFixture } from "./teamraum.test-fixtures";
 import { sanitizeSharedConversation } from "./teamraum.logic";
+import { hrWorkspace, reviewInput } from "./hr.test-fixtures";
 
 vi.mock("./teamraum.store", () => ({
   getWorkspace: vi.fn(),
@@ -14,6 +15,8 @@ vi.mock("./teamraum.store", () => ({
   addSharedAgenda: vi.fn(),
   confirmSharedConversation: vi.fn(),
   setSharedAction: vi.fn(),
+  commandHr: vi.fn(),
+  reviewSharedHr: vi.fn(),
 }));
 
 function context(ownerId: number | null): TrpcContext {
@@ -180,3 +183,88 @@ describe("anonymous bounded capability procedures", () => {
       expect(method).not.toHaveBeenCalled();
   });
 });
+
+describe("dedicated HR API permissions and trusted metadata", () => {
+  it("requires real login for hr.command and derives owner/name from ctx.user", async () => {
+    const input = {
+      revision: 4,
+      command: { type: "create", conversationId: "conversation-a" },
+    } as const;
+    await expect(
+      appRouter.createCaller(context(null)).hr.command(input)
+    ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+    expect(store.commandHr).not.toHaveBeenCalled();
+    const data = hrWorkspace();
+    vi.mocked(store.commandHr).mockResolvedValue({ data, revision: 5 });
+    expect(await appRouter.createCaller(context(73)).hr.command(input)).toEqual(
+      { data, revision: 5 }
+    );
+    expect(store.commandHr).toHaveBeenCalledWith(
+      73,
+      input.command,
+      4,
+      "Test User"
+    );
+  });
+
+  it("permits anonymous token review with no client-selected person, method, time or conversation", async () => {
+    const token = "a".repeat(43);
+    const review = reviewInput(hrWorkspace("review"), "disagreed");
+    vi.mocked(store.reviewSharedHr).mockResolvedValue({ success: true });
+    expect(
+      await appRouter
+        .createCaller(context(null))
+        .shares.reviewHr({ token, review })
+    ).toEqual({ success: true });
+    expect(store.reviewSharedHr).toHaveBeenCalledWith(token, review);
+  });
+
+  it("rejects manager ownership/actor escalation and employee token permission escalation before storage", async () => {
+    const owner = appRouter.createCaller(context(73));
+    const employee = appRouter.createCaller(context(null));
+    const token = "a".repeat(43);
+    const review = reviewInput(hrWorkspace("review"));
+    const command = { type: "create", conversationId: "conversation-a" };
+    const invalid = [
+      owner.hr.command({ revision: 4, command, actorName: "Forged" } as never),
+      owner.hr.command({
+        revision: 4,
+        command: { ...command, finalizedBy: "Forged" },
+      } as never),
+      owner.hr.command({ revision: 4, command, ownerId: 99 } as never),
+      owner.hr.command({ revision: -1, command } as never),
+      employee.shares.reviewHr({ token: "invalid", review }),
+      employee.shares.reviewHr({
+        token,
+        review,
+        conversationId: "conversation-b",
+      } as never),
+      employee.shares.reviewHr({
+        token,
+        review: { ...review, reviewerName: "Forged" },
+      } as never),
+      employee.shares.reviewHr({
+        token,
+        review: { ...review, method: "demo" },
+      } as never),
+      employee.shares.reviewHr({
+        token,
+        review: { ...review, reviewedAt: HR_TIME },
+      } as never),
+      employee.shares.reviewHr({
+        token,
+        review: { ...review, outcome: "changes_requested", changeRequest: " " },
+      }),
+      employee.shares.reviewHr({
+        token,
+        review: { ...review, statement: "x".repeat(10_001) },
+      }),
+    ];
+    for (const call of invalid)
+      await expect(call).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    expect(store.commandHr).not.toHaveBeenCalled();
+    expect(store.reviewSharedHr).not.toHaveBeenCalled();
+  });
+});
+
+const HR_TIME = "2026-12-07T09:00:00.000Z";

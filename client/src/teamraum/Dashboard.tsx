@@ -471,6 +471,29 @@ export default function Dashboard() {
           </div>
         </div>
       </section>
+      {w.conversations.some(c => c.status === "completed") && (
+        <div className="hr-cockpit-callout">
+          <ShieldIcon />
+          <span>
+            <strong>
+              {
+                w.conversations.filter(
+                  c =>
+                    c.status === "completed" &&
+                    c.hr?.required !== false &&
+                    c.hr?.status !== "submitted"
+                ).length
+              }{" "}
+              HR-Protokolle
+            </strong>{" "}
+            warten noch auf Abschluss oder dokumentierte Übergabe.
+          </span>
+          <Link href="/hr-protokolle">
+            Nachbereitung öffnen
+            <ArrowRight size={13} />
+          </Link>
+        </div>
+      )}
       <div className="dashboard-footer">
         <span>
           <span className="logo-mini">t.</span>Weniger Administration. Mehr
@@ -482,5 +505,20 @@ export default function Dashboard() {
         </span>
       </div>
     </div>
+  );
+}
+function ShieldIcon() {
+  return (
+    <svg
+      width="15"
+      height="15"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+    >
+      <path d="M12 3l8 3v6c0 5-8 9-8 9s-8-4-8-9V6z" />
+      <path d="M8 12l3 3 5-6" />
+    </svg>
   );
 }

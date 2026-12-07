@@ -5,6 +5,8 @@ import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import {
   addAgendaInputSchema,
   conversationInputSchema,
+  hrCommandInputSchema,
+  reviewHrInputSchema,
   saveWorkspaceSchema,
   setActionInputSchema,
   tokenInputSchema,
@@ -31,6 +33,18 @@ export const appRouter = router({
         teamraum.saveWorkspace(ctx.user.id, input.data, input.revision)
       ),
   }),
+  hr: router({
+    command: protectedProcedure
+      .input(hrCommandInputSchema)
+      .mutation(({ ctx, input }) =>
+        teamraum.commandHr(
+          ctx.user.id,
+          input.command,
+          input.revision,
+          ctx.user.name ?? "Vorgesetzte Person"
+        )
+      ),
+  }),
   shares: router({
     create: protectedProcedure
       .input(conversationInputSchema)
@@ -48,6 +62,11 @@ export const appRouter = router({
     confirm: publicProcedure
       .input(tokenInputSchema)
       .mutation(({ input }) => teamraum.confirmSharedConversation(input.token)),
+    reviewHr: publicProcedure
+      .input(reviewHrInputSchema)
+      .mutation(({ input }) =>
+        teamraum.reviewSharedHr(input.token, input.review)
+      ),
     setAction: publicProcedure
       .input(setActionInputSchema)
       .mutation(({ input }) =>
