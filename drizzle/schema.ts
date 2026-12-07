@@ -1,4 +1,15 @@
-import { int, mysqlEnum, mysqlTable, text, timestamp, varchar } from "drizzle-orm/mysql-core";
+import {
+  char,
+  index,
+  int,
+  json,
+  mysqlEnum,
+  mysqlTable,
+  text,
+  timestamp,
+  varchar,
+} from "drizzle-orm/mysql-core";
+import type { Workspace } from "../shared/teamraum";
 
 /**
  * Core user table backing auth flow.
@@ -25,4 +36,30 @@ export const users = mysqlTable("users", {
 export type User = typeof users.$inferSelect;
 export type InsertUser = typeof users.$inferInsert;
 
-// TODO: Add your tables here
+/** Private JSON prototype storage: every query is scoped to the authenticated owner. */
+export const teamraumWorkspaces = mysqlTable("teamraum_workspaces", {
+  ownerId: int("ownerId")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  data: json("data").$type<Workspace>().notNull(),
+  revision: int("revision").notNull().default(1),
+});
+
+/** Bearer capabilities only; the raw random token must never be persisted. */
+export const teamraumShares = mysqlTable(
+  "teamraum_shares",
+  {
+    tokenHash: char("tokenHash", { length: 64 }).primaryKey(),
+    ownerId: int("ownerId")
+      .notNull()
+      .references(() => teamraumWorkspaces.ownerId, { onDelete: "cascade" }),
+    conversationId: varchar("conversationId", { length: 128 }).notNull(),
+    expiresAt: timestamp("expiresAt", { mode: "date" }).notNull(),
+  },
+  table => [
+    index("teamraum_shares_owner_conversation_idx").on(
+      table.ownerId,
+      table.conversationId
+    ),
+  ]
+);

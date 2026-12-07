@@ -1,48 +1,68 @@
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import NotFound from "@/pages/NotFound";
 import { Route, Switch } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
-import Home from "./pages/Home";
-
-// NOTE: About pages
-// - When the app has many pages, lazy-load them instead of importing each one above:
-//   `const Foo = lazy(() => import("./pages/Foo"))`, and wrap `<Switch>` in `<Suspense>`
-// - A page imported above is fetched on every load, and Preview requests each source file
-//   separately, so the number of requests grows with the number of pages
-
-function Router() {
-  // make sure to consider if you need authentication for certain routes
+import NotFound from "./pages/NotFound";
+import { AppProvider } from "./teamraum/store";
+import Shell, { SettingsPage } from "./teamraum/Shell";
+import Dashboard from "./teamraum/Dashboard";
+import { ConversationsPage, ConversationPage } from "./teamraum/Conversations";
+import {
+  ActionsPage,
+  TemplatesPage,
+  HistoryPage,
+  PersonPage,
+} from "./teamraum/Secondary";
+import Dialogs from "./teamraum/Dialogs";
+import SharedPage from "./teamraum/SharedPage";
+function WorkspaceRoutes() {
   return (
-    <Switch>
-      <Route path={"/"} component={Home} />
-      <Route path={"/404"} component={NotFound} />
-      {/* Final fallback route */}
-      <Route component={NotFound} />
-    </Switch>
+    <AppProvider>
+      <Shell>
+        <Switch>
+          <Route path="/" component={Dashboard} />
+          <Route path="/gespraeche" component={ConversationsPage} />
+          <Route path="/massnahmen" component={ActionsPage} />
+          <Route path="/vorlagen" component={TemplatesPage} />
+          <Route path="/verlauf" component={HistoryPage} />
+          <Route path="/einstellungen" component={SettingsPage} />
+          <Route path="/team/:id">
+            {params => <PersonPage id={params.id} />}
+          </Route>
+          <Route path="/gespraech/:id">
+            {params => <ConversationPage id={params.id} />}
+          </Route>
+          <Route path="/fokus/:id">
+            {params => <ConversationPage id={params.id} mode="focus" />}
+          </Route>
+          <Route path="/protokoll/:id">
+            {params => <ConversationPage id={params.id} mode="protocol" />}
+          </Route>
+          <Route component={NotFound} />
+        </Switch>
+      </Shell>
+      <Dialogs />
+    </AppProvider>
   );
 }
-
-// NOTE: About Theme
-// - First choose a default theme according to your design style (dark or light bg), than change color palette in index.css
-//   to keep consistent foreground/background color across components
-// - If you want to make theme switchable, pass `switchable` ThemeProvider and use `useTheme` hook
-
-function App() {
+export default function App() {
   return (
     <ErrorBoundary>
-      <ThemeProvider
-        defaultTheme="light"
-        // switchable
-      >
+      <ThemeProvider defaultTheme="light">
         <TooltipProvider>
-          <Toaster />
-          <Router />
+          <Toaster position="bottom-right" />
+          <Switch>
+            <Route path="/geteilt/:token">
+              {params => <SharedPage token={params.token} />}
+            </Route>
+            <Route path="/404" component={NotFound} />
+            <Route>
+              <WorkspaceRoutes />
+            </Route>
+          </Switch>
         </TooltipProvider>
       </ThemeProvider>
     </ErrorBoundary>
   );
 }
-
-export default App;

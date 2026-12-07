@@ -1,0 +1,121 @@
+import type { Workspace } from "../shared/teamraum";
+
+export function workspaceFixture(): Workspace {
+  return {
+    people: [
+      {
+        id: "person-a",
+        name: "Testperson A",
+        initials: "TA",
+        role: "Entwicklung",
+        color: "blue",
+        email: "private-a@example.invalid",
+        focus: "private-focus-a",
+        lastMeeting: "2026-12-01",
+      },
+      {
+        id: "person-b",
+        name: "Testperson B",
+        initials: "TB",
+        role: "Design",
+        color: "green",
+        email: "private-b@example.invalid",
+        focus: "private-focus-b",
+        lastMeeting: null,
+      },
+    ],
+    conversations: [
+      {
+        id: "conversation-a",
+        personId: "person-a",
+        type: "Weekly 1-on-1",
+        title: "Testgespräch A",
+        date: "2026-12-10",
+        duration: 30,
+        location: "Raum A",
+        status: "planned",
+        agenda: [
+          {
+            id: "agenda-a",
+            text: "Gemeinsames Thema",
+            author: "manager",
+            priority: "normal",
+            done: false,
+          },
+        ],
+        notes: [
+          {
+            id: "note-private",
+            text: "TOP-SECRET-PRIVATE-NOTE",
+            visibility: "private",
+            tag: "hr",
+            createdAt: "2026-12-01T10:00:00.000Z",
+          },
+          {
+            id: "note-shared",
+            text: "Freigegebene Notiz",
+            visibility: "shared",
+            tag: "feedback",
+            createdAt: "2026-12-01T10:00:00.000Z",
+          },
+        ],
+        preparationDeadline: "2026-12-09",
+        energy: 3,
+        workload: "Passend",
+        blocker: "Keine",
+      },
+      {
+        id: "conversation-b",
+        personId: "person-b",
+        type: "Jahresgespräch",
+        title: "Other-conversation-secret",
+        date: "2026-12-11",
+        duration: 60,
+        location: "Raum B",
+        status: "completed",
+        agenda: [],
+        notes: [],
+        completedAt: "2026-12-01T10:00:00.000Z",
+      },
+    ],
+    actions: [
+      {
+        id: "action-employee-a",
+        personId: "person-a",
+        conversationId: "conversation-a",
+        title: "Eigene Massnahme",
+        owner: "employee",
+        due: "2026-12-20",
+        done: false,
+      },
+      {
+        id: "action-manager-a",
+        personId: "person-a",
+        conversationId: "conversation-a",
+        title: "Massnahme Führungskraft",
+        owner: "manager",
+        due: "2026-12-20",
+        done: false,
+      },
+      {
+        id: "action-employee-b",
+        personId: "person-b",
+        conversationId: "conversation-b",
+        title: "Other-action-secret",
+        owner: "employee",
+        due: "2026-12-20",
+        done: false,
+      },
+    ],
+    templates: [
+      {
+        id: "template-a",
+        name: "Weekly 1-on-1",
+        description: "Vorlage",
+        duration: 30,
+        topics: ["Rückblick"],
+        color: "blue",
+      },
+    ],
+  };
+}

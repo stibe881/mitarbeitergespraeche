@@ -1,0 +1,1068 @@
+import { useEffect, useState, type FormEvent } from "react";
+import { Link, useLocation } from "wouter";
+import {
+  ArrowLeft,
+  ArrowRight,
+  CalendarDays,
+  Check,
+  ChevronDown,
+  ChevronUp,
+  ClipboardList,
+  Clock3,
+  FileText,
+  Flag,
+  LockKeyhole,
+  MessageSquare,
+  MoreHorizontal,
+  Play,
+  Plus,
+  Search,
+  Send,
+  Share2,
+  ShieldCheck,
+  Smile,
+  Sparkles,
+  Tag,
+  Trash2,
+  Users,
+  X,
+} from "lucide-react";
+import { toast } from "sonner";
+import NotFound from "@/pages/NotFound";
+import { useApp } from "./store";
+import { Avatar, Badge, Button, Empty, PageHeading, SectionTitle } from "./ui";
+import {
+  formatDate,
+  uid,
+  isOverdue,
+  type Conversation,
+  type Note,
+} from "@shared/teamraum";
+export function ConversationsPage() {
+  const { workspace: w, openPlan } = useApp();
+  const [filter, setFilter] = useState("planned"),
+    [search, setSearch] = useState("");
+  const conversations = w.conversations
+    .filter(c =>
+      filter === "completed"
+        ? c.status === "completed"
+        : c.status !== "completed"
+    )
+    .filter(c =>
+      `${c.title} ${w.people.find(p => p.id === c.personId)?.name}`
+        .toLowerCase()
+        .includes(search.toLowerCase())
+    )
+    .sort((a, b) =>
+      filter === "completed"
+        ? b.date.localeCompare(a.date)
+        : a.date.localeCompare(b.date)
+    );
+  return (
+    <div className="page-enter">
+      <PageHeading
+        eyebrow="ZEIT FÜR AUSTAUSCH"
+        title="Gespräche"
+        description="Gut vorbereitet. Ganz im Moment. Gemeinsam weiter."
+        action={
+          <Button onClick={() => openPlan()}>
+            <Plus size={16} />
+            Gespräch planen
+          </Button>
+        }
+      />
+      <div className="list-toolbar">
+        <div className="tab-group">
+          <button
+            className={filter === "planned" ? "active" : ""}
+            onClick={() => setFilter("planned")}
+          >
+            Anstehend
+            <span>
+              {w.conversations.filter(c => c.status !== "completed").length}
+            </span>
+          </button>
+          <button
+            className={filter === "completed" ? "active" : ""}
+            onClick={() => setFilter("completed")}
+          >
+            Abgeschlossen
+          </button>
+        </div>
+        <label className="search-input">
+          <Search size={16} />
+          <input
+            placeholder="Gespräche durchsuchen …"
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+          />
+        </label>
+      </div>
+      <div className="conversation-list">
+        {conversations.map(c => {
+          const p = w.people.find(p => p.id === c.personId);
+          if (!p) return null;
+          const today =
+            c.date.slice(0, 10) === new Date().toLocaleDateString("sv-SE");
+          return (
+            <article className="panel conversation-row" key={c.id}>
+              <div className={`date-block ${today ? "today" : ""}`}>
+                <span>{formatDate(c.date, { month: "short" })}</span>
+                <strong>{formatDate(c.date, { day: "2-digit" })}</strong>
+              </div>
+              <Avatar person={p} size="lg" />
+              <div className="conversation-person">
+                <Link href={`/team/${p.id}`}>
+                  <h3>{p.name}</h3>
+                </Link>
+                <p>{c.type}</p>
+              </div>
+              <div className="conversation-details">
+                <span>
+                  <Clock3 size={14} />
+                  {formatDate(c.date, {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })} · {c.duration} Min.
+                </span>
+                <span>
+                  <MessageSquare size={14} />
+                  {c.agenda.length} Agendapunkte
+                </span>
+              </div>
+              <Badge
+                tone={
+                  c.status === "completed"
+                    ? "sage"
+                    : c.status === "active"
+                      ? "blue"
+                      : "neutral"
+                }
+              >
+                {c.status === "completed"
+                  ? "Abgeschlossen"
+                  : c.status === "active"
+                    ? "Läuft"
+                    : today
+                      ? "Heute"
+                      : "Geplant"}
+              </Badge>
+              <Link
+                className="btn secondary"
+                href={
+                  c.status === "completed"
+                    ? `/protokoll/${c.id}`
+                    : `/gespraech/${c.id}`
+                }
+              >
+                {c.status === "completed" ? "Protokoll ansehen" : "Vorbereiten"}
+                <ArrowRight size={15} />
+              </Link>
+            </article>
+          );
+        })}
+        {conversations.length === 0 && (
+          <div className="panel">
+            <Empty
+              title="Raum für das nächste Gespräch"
+              text="Hier findest du deine geplanten und abgeschlossenen Gespräche."
+              action={
+                <Button onClick={() => openPlan()}>
+                  <Plus size={15} />
+                  Gespräch planen
+                </Button>
+              }
+            />
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+export function ConversationPage({
+  id,
+  mode = "prepare",
+}: {
+  id: string;
+  mode?: "prepare" | "focus" | "protocol";
+}) {
+  const {
+    workspace: w,
+    setWorkspace,
+    updateConversation,
+    openPlan,
+    openAction,
+    toggleAction,
+    shareConversation,
+    saveStatus,
+    isDemo,
+  } = useApp();
+  const [, navigate] = useLocation();
+  const c = w.conversations.find(c => c.id === id);
+  const p = w.people.find(p => p.id === c?.personId);
+  const [agendaText, setAgendaText] = useState(""),
+    [noteText, setNoteText] = useState(""),
+    [visibility, setVisibility] = useState<"shared" | "private">("shared"),
+    [tag, setTag] = useState<Note["tag"]>("feedback"),
+    [tagFilter, setTagFilter] = useState("all"),
+    [checkin, setCheckin] = useState(false),
+    [addingAuthor, setAddingAuthor] = useState<"manager" | "employee">(
+      "manager"
+    );
+  useEffect(() => {
+    if (mode === "focus" && c?.status === "planned")
+      updateConversation(id, { status: "active" });
+  }, [id, mode]);
+  if (!c || !p) return <NotFound />;
+  const currentActions = w.actions.filter(a => a.conversationId === c.id);
+  const openActions = w.actions.filter(
+    a => a.personId === p.id && !a.done && a.conversationId !== c.id
+  );
+  const previous = w.conversations
+    .filter(
+      m =>
+        m.personId === p.id &&
+        m.status === "completed" &&
+        m.id !== c.id &&
+        m.date < c.date
+    )
+    .sort((a, b) => b.date.localeCompare(a.date))[0];
+  const addAgenda = (e: FormEvent) => {
+    e.preventDefault();
+    if (!agendaText.trim()) return;
+    updateConversation(c.id, {
+      agenda: [
+        ...c.agenda,
+        {
+          id: uid(),
+          text: agendaText.trim(),
+          author: addingAuthor,
+          priority: "normal",
+          done: false,
+        },
+      ],
+    });
+    setAgendaText("");
+    toast.success("Thema zur Agenda hinzugefügt");
+  };
+  const addNote = () => {
+    if (!noteText.trim()) return;
+    updateConversation(c.id, {
+      notes: [
+        ...c.notes,
+        {
+          id: uid(),
+          text: noteText.trim(),
+          visibility,
+          tag,
+          createdAt: new Date().toISOString(),
+        },
+      ],
+    });
+    setNoteText("");
+    toast.success(
+      visibility === "private"
+        ? "Private Notiz gespeichert"
+        : "Geteilte Notiz gespeichert"
+    );
+  };
+  const finish = () => {
+    if (noteText.trim()) {
+      toast.info("Bitte die aktuelle Notiz zuerst speichern.");
+      return;
+    }
+    const now = new Date().toISOString();
+    setWorkspace(w => ({
+      ...w,
+      conversations: w.conversations.map(m =>
+        m.id === id ? { ...m, status: "completed", completedAt: now } : m
+      ),
+      people: w.people.map(person =>
+        person.id === p.id
+          ? { ...person, lastMeeting: c.date.slice(0, 10) }
+          : person
+      ),
+    }));
+    navigate(`/protokoll/${id}`);
+    toast.success("Gespräch abgeschlossen. Euer Protokoll ist bereit.");
+  };
+  const moveAgenda = (index: number, delta: number) => {
+    const agenda = [...c.agenda];
+    [agenda[index], agenda[index + delta]] = [
+      agenda[index + delta],
+      agenda[index],
+    ];
+    updateConversation(c.id, { agenda });
+  };
+  const addCarry = (actionId: string) => {
+    const a = w.actions.find(a => a.id === actionId)!;
+    if (c.agenda.some(item => item.text === `Wiedervorlage: ${a.title}`)) {
+      toast.info("Bereits in der Agenda");
+      return;
+    }
+    updateConversation(c.id, {
+      agenda: [
+        ...c.agenda,
+        {
+          id: uid(),
+          text: `Wiedervorlage: ${a.title}`,
+          author: "manager",
+          priority: "high",
+          done: false,
+        },
+      ],
+    });
+    toast.success("Als Wiedervorlage in die Agenda übernommen");
+  };
+  const notes = c.notes.filter(n => tagFilter === "all" || n.tag === tagFilter);
+  const readOnly = mode === "protocol" || c.status === "completed";
+  return (
+    <div
+      className={`conversation-page page-enter ${mode === "focus" ? "focus-view" : ""}`}
+    >
+      <div className="conversation-breadcrumb">
+        <Link href="/gespraeche">
+          <ArrowLeft size={15} />
+          {mode === "focus" ? "Fokus verlassen" : "Alle Gespräche"}
+        </Link>
+        <span>
+          <ShieldCheck size={13} />
+          {isDemo ? "Demo · nur lokal" : saveStatus}
+        </span>
+      </div>
+      <div className="conversation-heading">
+        <div className="conversation-heading-person">
+          <Avatar person={p} size="lg" />
+          <div>
+            <div className="eyebrow">
+              {mode === "protocol"
+                ? "GEMEINSAM FESTGEHALTEN"
+                : mode === "focus"
+                  ? "RAUM FÜR EIN GUTES GESPRÄCH"
+                  : "GEMEINSAM VORBEREITEN"}
+            </div>
+            <h1>
+              {mode === "protocol" ? "Gesprächsprotokoll" : c.type}
+              <span className="heading-separator">/</span>
+              {p.name}
+            </h1>
+            <div className="conversation-subline">
+              <span>
+                <CalendarDays size={14} />
+                {formatDate(c.date, {
+                  weekday: "short",
+                  day: "numeric",
+                  month: "long",
+                })}
+              </span>
+              <span>
+                <Clock3 size={14} />
+                {formatDate(c.date, {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })} · {c.duration} Min.
+              </span>
+              {c.location && <span>{c.location}</span>}
+            </div>
+          </div>
+        </div>
+        <div className="conversation-heading-actions">
+          {!readOnly && mode === "prepare" && (
+            <>
+              <Button
+                variant="secondary"
+                onClick={() => openPlan(p.id, undefined, c.id)}
+              >
+                Termin ändern
+              </Button>
+              <Link className="btn primary" href={`/fokus/${id}`}>
+                <Play size={14} fill="currentColor" />
+                Gespräch starten
+              </Link>
+            </>
+          )}
+          {mode === "focus" && !readOnly && (
+            <Button onClick={finish}>
+              <Check size={16} />
+              Gespräch abschliessen
+            </Button>
+          )}
+          {readOnly && (
+            <Button onClick={() => void shareConversation(c.id)}>
+              <Share2 size={15} />
+              Protokoll teilen
+            </Button>
+          )}
+        </div>
+      </div>
+      {mode !== "focus" && (
+        <div className="conversation-steps">
+          <Link
+            href={`/gespraech/${id}`}
+            className={mode === "prepare" && !readOnly ? "active" : ""}
+          >
+            <span>1</span>Vorbereiten
+          </Link>
+          <div />
+          <Link href={readOnly ? `/protokoll/${id}` : `/fokus/${id}`}>
+            <span>2</span>Gespräch führen
+          </Link>
+          <div />
+          <Link
+            href={`/protokoll/${id}`}
+            className={mode === "protocol" ? "active" : ""}
+          >
+            <span>3</span>Festhalten & dranbleiben
+          </Link>
+        </div>
+      )}
+      {mode === "protocol" ? (
+        <div className="protocol-layout">
+          <article className="panel protocol-document">
+            <div className="protocol-document-head">
+              <div className="protocol-mark">
+                <MessageSquare size={20} />
+                <span>teamraum</span>
+              </div>
+              <Badge tone={c.status === "completed" ? "sage" : "neutral"}>
+                {c.status === "completed" ? "Abgeschlossen" : "Entwurf"}
+              </Badge>
+            </div>
+            <div className="eyebrow">{c.type.toUpperCase()}</div>
+            <h2>Was wir gemeinsam mitnehmen.</h2>
+            <p className="protocol-participants">
+              {p.name} & vorgesetzte Person ·{" "}
+              {formatDate(c.date, {
+                day: "numeric",
+                month: "long",
+                year: "numeric",
+              })}
+            </p>
+            <section>
+              <h3>Unsere Themen</h3>
+              {c.agenda.length ? (
+                c.agenda.map(a => (
+                  <div key={a.id} className="protocol-agenda">
+                    <Check size={15} />
+                    {a.text}
+                  </div>
+                ))
+              ) : (
+                <p className="muted">Keine Agendapunkte erfasst.</p>
+              )}
+            </section>
+            <section>
+              <h3>Notizen & Erkenntnisse</h3>
+              {c.notes.filter(n => n.visibility === "shared").length ? (
+                c.notes
+                  .filter(n => n.visibility === "shared")
+                  .map(n => (
+                    <div className="protocol-note" key={n.id}>
+                      <span className="tag-chip">#{n.tag}</span>
+                      <p>{n.text}</p>
+                    </div>
+                  ))
+              ) : (
+                <p className="muted">
+                  Noch keine geteilten Notizen festgehalten.
+                </p>
+              )}
+            </section>
+            <section>
+              <h3>Verbindliche nächste Schritte</h3>
+              {currentActions.length ? (
+                currentActions.map(a => (
+                  <div className="protocol-action" key={a.id}>
+                    <button
+                      className={`task-check ${a.done ? "checked" : ""}`}
+                      onClick={() => toggleAction(a.id)}
+                      aria-label={`${a.title} ${a.done ? "wieder öffnen" : "erledigen"}`}
+                    >
+                      {a.done && <Check size={12} />}
+                    </button>
+                    <div>
+                      <strong>{a.title}</strong>
+                      <p>
+                        {a.owner === "manager" ? "Vorgesetzte Person" : p.name}{" "}
+                        · bis{" "}
+                        {formatDate(a.due, { day: "numeric", month: "long" })}
+                      </p>
+                    </div>
+                    <Badge
+                      tone={
+                        a.done ? "sage" : isOverdue(a) ? "amber" : "neutral"
+                      }
+                    >
+                      {a.done
+                        ? "Erledigt"
+                        : isOverdue(a)
+                          ? "Überfällig"
+                          : "Offen"}
+                    </Badge>
+                  </div>
+                ))
+              ) : (
+                <p className="muted">
+                  Keine Massnahmen für dieses Gespräch erfasst.
+                </p>
+              )}
+            </section>
+            <div className="protocol-confirmation">
+              <ShieldCheck size={18} />
+              <div>
+                <strong>
+                  {c.confirmedAt
+                    ? "Von Mitarbeitenden bestätigt"
+                    : "Gemeinsam verbindlich werden"}
+                </strong>
+                <p>
+                  {c.confirmedAt
+                    ? `Bestätigt am ${formatDate(c.confirmedAt, { day: "numeric", month: "long", year: "numeric" })}`
+                    : "Teile das Protokoll, damit die beteiligte Person es lesen und bestätigen kann."}
+                </p>
+              </div>
+              {c.confirmedAt && <Check size={20} />}
+            </div>
+          </article>
+          <aside className="protocol-sidebar">
+            <div className="panel side-card">
+              <div className="round-icon sage">
+                <Share2 size={19} />
+              </div>
+              <h3>Das Wichtigste bleibt.</h3>
+              <p>
+                Ein gemeinsames Verständnis für das, was besprochen wurde – und
+                was jetzt folgt.
+              </p>
+              <Button onClick={() => void shareConversation(c.id)}>
+                <Share2 size={15} />
+                Protokoll teilen
+              </Button>
+              <div className="privacy-hint">
+                <LockKeyhole size={13} />
+                Private Notizen sind nicht enthalten.
+              </div>
+            </div>
+            {c.notes.some(n => n.visibility === "private") && (
+              <div className="panel side-card private-summary">
+                <h3>
+                  <LockKeyhole size={15} />
+                  Nur für dich
+                </h3>
+                <p>
+                  {c.notes.filter(n => n.visibility === "private").length}{" "}
+                  private Notiz(en) bleiben vertraulich. Sie werden weder im
+                  Protokoll noch beim Export geteilt.
+                </p>
+              </div>
+            )}
+            <Button variant="secondary" onClick={() => openPlan(p.id)}>
+              <Plus size={15} />
+              Nächstes Gespräch planen
+            </Button>
+          </aside>
+        </div>
+      ) : (
+        <div className={`work-layout ${mode === "focus" ? "is-focus" : ""}`}>
+          <div className="agenda-column">
+            <section className="panel agenda-panel">
+              <div className="panel-heading">
+                <div>
+                  <h2>Unsere Agenda</h2>
+                  <p>
+                    {c.agenda.filter(a => a.done).length} von {c.agenda.length}{" "}
+                    Themen besprochen
+                  </p>
+                </div>
+                <span className="round-icon sage">
+                  <ClipboardList size={19} />
+                </span>
+              </div>
+              <div className="agenda-progress">
+                <span
+                  style={{
+                    width: `${c.agenda.length ? (c.agenda.filter(a => a.done).length / c.agenda.length) * 100 : 0}%`,
+                  }}
+                />
+              </div>
+              <div className="agenda-items">
+                {c.agenda.map((a, i) => (
+                  <div
+                    key={a.id}
+                    className={`agenda-item ${a.done ? "done" : ""}`}
+                  >
+                    <button
+                      className={`task-check ${a.done ? "checked" : ""}`}
+                      aria-label={`${a.text} ${a.done ? "wieder öffnen" : "abhaken"}`}
+                      disabled={readOnly}
+                      onClick={() =>
+                        updateConversation(c.id, {
+                          agenda: c.agenda.map(item =>
+                            item.id === a.id
+                              ? { ...item, done: !item.done }
+                              : item
+                          ),
+                        })
+                      }
+                    >
+                      {a.done && <Check size={12} />}
+                    </button>
+                    <div className="agenda-copy">
+                      <span>{a.text}</span>
+                      <small>
+                        {a.author === "employee" ? p.name : "Von dir"}
+                        {a.priority === "high" && (
+                          <span className="priority-label">
+                            <Flag size={10} />
+                            Priorität
+                          </span>
+                        )}
+                      </small>
+                    </div>
+                    {!readOnly && (
+                      <div className="agenda-controls">
+                        <button
+                          className={`icon-button priority ${a.priority === "high" ? "flagged" : ""}`}
+                          aria-label="Priorität ändern"
+                          onClick={() =>
+                            updateConversation(c.id, {
+                              agenda: c.agenda.map(item =>
+                                item.id === a.id
+                                  ? {
+                                      ...item,
+                                      priority:
+                                        item.priority === "high"
+                                          ? "normal"
+                                          : "high",
+                                    }
+                                  : item
+                              ),
+                            })
+                          }
+                        >
+                          <Flag size={13} />
+                        </button>
+                        <button
+                          className="icon-button"
+                          aria-label="Thema nach oben"
+                          disabled={i === 0}
+                          onClick={() => moveAgenda(i, -1)}
+                        >
+                          <ChevronUp size={14} />
+                        </button>
+                        <button
+                          className="icon-button"
+                          aria-label="Thema nach unten"
+                          disabled={i === c.agenda.length - 1}
+                          onClick={() => moveAgenda(i, 1)}
+                        >
+                          <ChevronDown size={14} />
+                        </button>
+                        <button
+                          className="icon-button"
+                          aria-label="Agendapunkt entfernen"
+                          onClick={() =>
+                            updateConversation(c.id, {
+                              agenda: c.agenda.filter(item => item.id !== a.id),
+                            })
+                          }
+                        >
+                          <X size={13} />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+              {!readOnly && (
+                <form className="add-agenda" onSubmit={addAgenda}>
+                  <div>
+                    <Plus size={16} />
+                    <input
+                      maxLength={500}
+                      placeholder="Thema hinzufügen …"
+                      aria-label="Neuer Agendapunkt"
+                      value={agendaText}
+                      onChange={e => setAgendaText(e.target.value)}
+                    />
+                    <button
+                      type="submit"
+                      className="icon-button"
+                      aria-label="Thema hinzufügen"
+                      disabled={!agendaText.trim()}
+                    >
+                      <ArrowRight size={16} />
+                    </button>
+                  </div>
+                  <span>Mit Enter hinzufügen</span>
+                </form>
+              )}
+              <div className="agenda-footer">
+                <Users size={13} />
+                Gemeinsame Agenda
+                {c.preparationDeadline && (
+                  <span>
+                    · Vorbereiten bis{" "}
+                    {formatDate(c.preparationDeadline, {
+                      day: "numeric",
+                      month: "short",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
+                  </span>
+                )}
+                {!readOnly && (
+                  <button
+                    className="text-link"
+                    onClick={() => void shareConversation(c.id)}
+                  >
+                    Teilen
+                    <Share2 size={12} />
+                  </button>
+                )}
+              </div>
+            </section>
+            {mode === "prepare" && (
+              <section className="panel context-panel">
+                <div className="panel-heading">
+                  <div>
+                    <h2>Den Faden wieder aufnehmen</h2>
+                    <p>Was aus dem letzten Gespräch mitkommt.</p>
+                  </div>
+                  <span className="round-icon amber">
+                    <Sparkles size={18} />
+                  </span>
+                </div>
+                <div className="focus-topic">
+                  <span className="eyebrow">AKTUELLER SCHWERPUNKT</span>
+                  <p>{p.focus || "Noch kein Schwerpunkt festgehalten."}</p>
+                </div>
+                {previous && (
+                  <div className="previous-context">
+                    <div>
+                      <h3>Letztes Gespräch</h3>
+                      <Link
+                        className="text-link"
+                        href={`/protokoll/${previous.id}`}
+                      >
+                        {formatDate(previous.date)}
+                        <ArrowRight size={13} />
+                      </Link>
+                    </div>
+                    {previous.notes
+                      .filter(n => n.visibility === "shared")
+                      .slice(0, 2)
+                      .map(n => (
+                        <p key={n.id}>{n.text}</p>
+                      ))}
+                  </div>
+                )}
+                <div className="carry-actions">
+                  <h3>
+                    Offene Massnahmen <span>{openActions.length}</span>
+                  </h3>
+                  {openActions.map(a => (
+                    <div key={a.id}>
+                      <div>
+                        <span>{a.title}</span>
+                        <small className={isOverdue(a) ? "overdue-text" : ""}>
+                          {a.owner === "manager" ? "Du" : p.name.split(" ")[0]}{" "}
+                          · {formatDate(a.due)}
+                        </small>
+                      </div>
+                      <button
+                        className="carry-button"
+                        title="In die Agenda übernehmen"
+                        aria-label={`${a.title} in die Agenda übernehmen`}
+                        onClick={() => addCarry(a.id)}
+                      >
+                        <Plus size={15} />
+                      </button>
+                    </div>
+                  ))}
+                  {openActions.length === 0 && (
+                    <p className="muted">
+                      Keine offenen Punkte aus früheren Gesprächen.
+                    </p>
+                  )}
+                </div>
+              </section>
+            )}
+            {mode === "focus" && (
+              <section className="panel checkin-panel">
+                <button
+                  onClick={() => setCheckin(!checkin)}
+                  className="checkin-toggle"
+                >
+                  <Smile size={19} />
+                  <div>
+                    <strong>Wie kommst du heute an?</strong>
+                    <span>Ein kurzer Check-in. Ganz ohne Bewertung.</span>
+                  </div>
+                  <ChevronDown size={17} />
+                </button>
+                {checkin && (
+                  <div className="checkin-fields">
+                    <label className="field">
+                      Energielevel
+                      <div className="energy-levels">
+                        {[1, 2, 3, 4, 5].map(n => (
+                          <button
+                            key={n}
+                            className={c.energy === n ? "active" : ""}
+                            onClick={() =>
+                              updateConversation(c.id, { energy: n })
+                            }
+                          >
+                            {n}
+                          </button>
+                        ))}
+                      </div>
+                      <small>1 = wenig Energie · 5 = voller Energie</small>
+                    </label>
+                    <label className="field">
+                      Aktuelle Auslastung
+                      <select
+                        value={c.workload || ""}
+                        onChange={e =>
+                          updateConversation(c.id, { workload: e.target.value })
+                        }
+                      >
+                        <option value="">Optional auswählen</option>
+                        <option>Gut im Gleichgewicht</option>
+                        <option>Viel zu tun</option>
+                        <option>Zu wenig Freiraum</option>
+                        <option>Kapazität für Neues</option>
+                      </select>
+                    </label>
+                    <label className="field">
+                      Gibt es einen Blocker?
+                      <input
+                        maxLength={1000}
+                        placeholder="Was steht gerade im Weg?"
+                        value={c.blocker || ""}
+                        onChange={e =>
+                          updateConversation(c.id, { blocker: e.target.value })
+                        }
+                      />
+                    </label>
+                  </div>
+                )}
+              </section>
+            )}
+          </div>
+          <div className="notes-column">
+            <section className="panel notes-panel">
+              <div className="panel-heading">
+                <div>
+                  <h2>
+                    {mode === "prepare"
+                      ? "Gedanken vor dem Gespräch"
+                      : "Notizen & Erkenntnisse"}
+                  </h2>
+                  <p>Festhalten, was wichtig ist. Nicht jedes Wort.</p>
+                </div>
+                <span className="round-icon purple">
+                  <FileText size={19} />
+                </span>
+              </div>
+              {!readOnly && (
+                <div className="note-composer">
+                  <div className="visibility-switch">
+                    <button
+                      className={visibility === "shared" ? "active" : ""}
+                      onClick={() => setVisibility("shared")}
+                    >
+                      <Users size={13} />
+                      Geteilt
+                    </button>
+                    <button
+                      className={visibility === "private" ? "active" : ""}
+                      onClick={() => setVisibility("private")}
+                    >
+                      <LockKeyhole size={13} />
+                      Nur für mich
+                    </button>
+                  </div>
+                  <textarea
+                    maxLength={10000}
+                    aria-label={
+                      visibility === "private"
+                        ? "Private Notiz"
+                        : "Geteilte Notiz"
+                    }
+                    placeholder={
+                      visibility === "private"
+                        ? "Deine persönlichen Gedanken. Nur für dich sichtbar."
+                        : "Ein Gedanke, ein Feedback, ein nächster Schritt …"
+                    }
+                    value={noteText}
+                    onChange={e => setNoteText(e.target.value)}
+                    onKeyDown={e => {
+                      if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+                        e.preventDefault();
+                        addNote();
+                      }
+                    }}
+                  />
+                  <div className="note-composer-bottom">
+                    <select
+                      aria-label="Notiz-Tag"
+                      value={tag}
+                      onChange={e => setTag(e.target.value as Note["tag"])}
+                    >
+                      {["feedback", "entwicklung", "massnahme", "hr"].map(t => (
+                        <option key={t} value={t}>
+                          #{t}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      className="save-note"
+                      onClick={addNote}
+                      disabled={!noteText.trim()}
+                    >
+                      Notiz speichern
+                      <ArrowRight size={14} />
+                    </button>
+                  </div>
+                  <div className="note-hint">
+                    {visibility === "private" ? (
+                      <>
+                        <LockKeyhole size={11} />
+                        Wird nicht geteilt und erscheint nicht im Protokoll.
+                      </>
+                    ) : (
+                      <>
+                        <Users size={11} />
+                        In Agenda-Freigabe und Protokoll sichtbar.
+                      </>
+                    )}
+                    <span>⌘ / Ctrl + Enter</span>
+                  </div>
+                </div>
+              )}
+              <div className="note-filters">
+                <button
+                  className={tagFilter === "all" ? "active" : ""}
+                  onClick={() => setTagFilter("all")}
+                >
+                  Alle Notizen <span>{c.notes.length}</span>
+                </button>
+                {["feedback", "entwicklung", "massnahme", "hr"].map(t => (
+                  <button
+                    className={tagFilter === t ? "active" : ""}
+                    key={t}
+                    onClick={() => setTagFilter(t)}
+                  >
+                    #{t}
+                  </button>
+                ))}
+              </div>
+              <div className="saved-notes">
+                {notes.map(n => (
+                  <article
+                    key={n.id}
+                    className={`saved-note ${n.visibility === "private" ? "private" : ""}`}
+                  >
+                    <div>
+                      <span className="tag-chip">#{n.tag}</span>
+                      <span className="note-visibility">
+                        {n.visibility === "private" ? (
+                          <>
+                            <LockKeyhole size={11} />
+                            Nur für mich
+                          </>
+                        ) : (
+                          <>
+                            <Users size={11} />
+                            Geteilt
+                          </>
+                        )}
+                      </span>
+                      {!readOnly && (
+                        <button
+                          className="icon-button"
+                          aria-label="Notiz löschen"
+                          onClick={() =>
+                            updateConversation(c.id, {
+                              notes: c.notes.filter(note => note.id !== n.id),
+                            })
+                          }
+                        >
+                          <Trash2 size={13} />
+                        </button>
+                      )}
+                    </div>
+                    <p>{n.text}</p>
+                  </article>
+                ))}
+                {notes.length === 0 && (
+                  <div className="notes-empty">
+                    <MessageSquare size={25} />
+                    <p>
+                      {tagFilter === "all"
+                        ? "Hier entsteht, was bleibt."
+                        : "Noch keine Notizen mit diesem Tag."}
+                    </p>
+                    <span>
+                      {tagFilter === "all"
+                        ? "Deine Notizen haben hier ihren Platz."
+                        : "Wähle einen anderen Filter."}
+                    </span>
+                  </div>
+                )}
+              </div>
+            </section>
+            <section className="panel live-actions">
+              <div className="panel-heading">
+                <div>
+                  <h2>Verbindliche nächste Schritte</h2>
+                  <p>Klar, konkret und gemeinsam getragen.</p>
+                </div>
+                <span className="count-chip">{currentActions.length}</span>
+              </div>
+              {currentActions.map(a => (
+                <div className="live-action-item" key={a.id}>
+                  <button
+                    className={`task-check ${a.done ? "checked" : ""}`}
+                    onClick={() => toggleAction(a.id)}
+                    aria-label={`${a.title} ${a.done ? "wieder öffnen" : "erledigen"}`}
+                  >
+                    {a.done && <Check size={12} />}
+                  </button>
+                  <div>
+                    <strong className={a.done ? "completed-text" : ""}>
+                      {a.title}
+                    </strong>
+                    <p>
+                      {a.owner === "manager" ? "Du" : p.name.split(" ")[0]} ·
+                      bis{" "}
+                      <span className={isOverdue(a) ? "overdue-text" : ""}>
+                        {formatDate(a.due)}
+                      </span>
+                    </p>
+                  </div>
+                </div>
+              ))}
+              {!readOnly && (
+                <button
+                  className="add-action-button"
+                  onClick={() => openAction(c.id, p.id)}
+                >
+                  <Plus size={16} />
+                  Massnahme festhalten
+                </button>
+              )}
+              {currentActions.length === 0 && readOnly && (
+                <p className="muted padding-20">
+                  Noch keine Massnahmen erfasst.
+                </p>
+              )}
+            </section>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

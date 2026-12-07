@@ -22,6 +22,11 @@ async function startServer() {
   // tRPC API
   app.use(
     "/api/trpc",
+    (_req, res, next) => {
+      res.set("Cache-Control", "private, no-store");
+      res.set("Referrer-Policy", "no-referrer");
+      next();
+    },
     createExpressMiddleware({
       router: appRouter,
       createContext,

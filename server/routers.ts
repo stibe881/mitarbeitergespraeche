@@ -1,28 +1,64 @@
 import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
-import { publicProcedure, router } from "./_core/trpc";
+import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
+import {
+  addAgendaInputSchema,
+  conversationInputSchema,
+  saveWorkspaceSchema,
+  setActionInputSchema,
+  tokenInputSchema,
+} from "./teamraum.schema";
+import * as teamraum from "./teamraum.store";
 
 export const appRouter = router({
-    // if you need to use socket.io, read and register route in server/_core/index.ts, all api should start with '/api/' so that the gateway can route correctly
   system: systemRouter,
   auth: router({
     me: publicProcedure.query(opts => opts.ctx.user),
     logout: publicProcedure.mutation(({ ctx }) => {
       const cookieOptions = getSessionCookieOptions(ctx.req);
       ctx.res.clearCookie(COOKIE_NAME, { ...cookieOptions, maxAge: -1 });
-      return {
-        success: true,
-      } as const;
+      return { success: true } as const;
     }),
   }),
-
-  // TODO: add feature routers here, e.g.
-  // todo: router({
-  //   list: protectedProcedure.query(({ ctx }) =>
-  //     db.getUserTodos(ctx.user.id)
-  //   ),
-  // }),
+  workspace: router({
+    get: protectedProcedure.query(({ ctx }) =>
+      teamraum.getWorkspace(ctx.user.id)
+    ),
+    save: protectedProcedure
+      .input(saveWorkspaceSchema)
+      .mutation(({ ctx, input }) =>
+        teamraum.saveWorkspace(ctx.user.id, input.data, input.revision)
+      ),
+  }),
+  shares: router({
+    create: protectedProcedure
+      .input(conversationInputSchema)
+      .mutation(({ ctx, input }) =>
+        teamraum.createShare(ctx.user.id, input.conversationId)
+      ),
+    get: publicProcedure
+      .input(tokenInputSchema)
+      .query(({ input }) => teamraum.getSharedConversation(input.token)),
+    addAgenda: publicProcedure
+      .input(addAgendaInputSchema)
+      .mutation(({ input }) =>
+        teamraum.addSharedAgenda(input.token, input.text, input.priority)
+      ),
+    confirm: publicProcedure
+      .input(tokenInputSchema)
+      .mutation(({ input }) => teamraum.confirmSharedConversation(input.token)),
+    setAction: publicProcedure
+      .input(setActionInputSchema)
+      .mutation(({ input }) =>
+        teamraum.setSharedAction(input.token, input.actionId, input.done)
+      ),
+    revoke: protectedProcedure
+      .input(conversationInputSchema)
+      .mutation(({ ctx, input }) =>
+        teamraum.revokeShares(ctx.user.id, input.conversationId)
+      ),
+  }),
 });
 
 export type AppRouter = typeof appRouter;
