@@ -6,7 +6,7 @@
 - [x] Durchführung: Ein-Seiten-Fokusansicht mit Agenda links und schnellen Notizen rechts, Filter für #massnahme, #feedback, #entwicklung und #hr. Live-Massnahmen mit Aufgabe, verantwortlicher Person (Vorgesetzte oder Mitarbeitende) und Fälligkeitsdatum. Optionaler Energie-/Auslastungs-/Blocker-Check.
 - [x] Nachbereitung: Strukturiertes Protokoll per Klick aus geteilten Notizen und Massnahmen. Teilen und Bestätigen. Teamweite und personenbezogene Aufgabenübersicht für offene, erledigte und überfällige Massnahmen; chronologischer Verlauf pro Person.
 - [x] Berechtigungen: Echte Anmeldung für persistente Daten, getrennte Arbeitsbereiche, private Notizen nur für Vorgesetzte. Mitarbeitenden-Freigaben enthalten ausschliesslich geteilte Agenda, Notizen und Massnahmen; keine Terminänderung. Fiktive lokale Demo klar kennzeichnen.
-- [ ] Lieferung: TypeScript, automatisierte Checks und HTTP-Bereitschaft prüfen. Eine unabhängige, lesende Durchsicht für die verbundenen Anwendungsbereiche. Funktionsstand als Checkpoint sichern.
+- [x] Lieferung: TypeScript, automatisierte Checks und HTTP-Bereitschaft prüfen. Eine unabhängige, lesende Durchsicht für die verbundenen Anwendungsbereiche. Funktionsstand als Checkpoint sichern.
 
 ## Prototyp-Grenzen
 
@@ -15,3 +15,5 @@ Mitarbeitende greifen über zufällige, 14 Tage gültige Freigabelinks auf genau
 Datenmodell: Workspace mit Teammitgliedern, Gesprächen (Agenda, getrennte Notizen, Check-in), zugeordneten Massnahmen und Vorlagen. Persistenz über ownergebundenen JSON-Workspace mit atomarer Revision; Freigaben als gehashte, ablaufende Capabilities.
 
 Prüfung: TypeScript erfolgreich, 60 automatisierte Tests erfolgreich, Produktionsbuild erfolgreich, HTTP-Health und Routenmanifest erreichbar. Unabhängiges Read-only-Review durchgeführt; bestätigte Integrations- und Kontrastbefunde korrigiert. Keine Browser-/Live-OAuth-End-to-End-Prüfung.
+
+Funktionsstand als Checkpoint `63be53bb5af4d29e3e0a98965b76d50a98aa4285` gesichert. Veröffentlichung nicht ausgelöst.
