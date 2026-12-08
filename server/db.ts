@@ -2,12 +2,10 @@ import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import mysql from "mysql2/promise";
 import { InsertUser, users } from "../drizzle/schema";
-import { ENV } from './_core/env';
 
-// The managed database closes a connection after about 340 seconds without
-// traffic, and TCP keep-alive does not prevent it. Keep this pool when changing
-// the file: it closes idle connections first, so a request after a quiet period
-// does not pick up a connection the server already dropped.
+// Hosted databases close connections that stay idle for a few minutes, and TCP
+// keep-alive does not prevent it. The pool closes idle connections first, so a
+// request after a quiet period does not pick up one the server already dropped.
 const IDLE_TIMEOUT_MS = 240_000;
 const CONNECTION_LOST_CODES = new Set(["PROTOCOL_CONNECTION_LOST", "ECONNRESET", "EPIPE"]);
 
@@ -99,9 +97,6 @@ export async function upsertUser(user: InsertUser): Promise<void> {
     if (user.role !== undefined) {
       values.role = user.role;
       updateSet.role = user.role;
-    } else if (user.openId === ENV.ownerOpenId) {
-      values.role = 'admin';
-      updateSet.role = 'admin';
     }
 
     if (!values.lastSignedIn) {

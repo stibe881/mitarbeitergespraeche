@@ -38,7 +38,7 @@ function context(
             email: "signed@example.invalid",
             openId: `signed-${id}`,
             role,
-            loginMethod: "manus",
+            loginMethod: "microsoft",
             createdAt: new Date(),
             updatedAt: new Date(),
             lastSignedIn: new Date(),

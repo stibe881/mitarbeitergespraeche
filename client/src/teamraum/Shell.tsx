@@ -419,7 +419,7 @@ export default function Shell({ children }: { children: ReactNode }) {
                 Melde dich an, um deinen persönlichen Arbeitsbereich zu öffnen.
               </p>
               <Button onClick={startLogin}>
-                Sicher anmelden
+                Mit Microsoft anmelden
                 <LogIn size={16} />
               </Button>
               <Button variant="ghost" onClick={() => setDemo(true)}>

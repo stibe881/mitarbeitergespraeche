@@ -2,6 +2,8 @@ import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Route, Switch, useLocation } from "wouter";
 import { useEffect } from "react";
+import { toast } from "sonner";
+import { loginFailure } from "./const";
 import { useAuth } from "./_core/hooks/useAuth";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
@@ -74,6 +76,7 @@ export default function App() {
         <TooltipProvider>
           <Toaster position="bottom-right" />
           <InvitationResume />
+          <LoginFailureNotice />
           <Switch>
             <Route path="/geteilt/:token">
               {params => <SharedPage token={params.token} />}
@@ -107,5 +110,13 @@ function InvitationResume() {
       }
     } catch {}
   }, [auth.user?.id, location]);
+  return null;
+}
+
+function LoginFailureNotice() {
+  useEffect(() => {
+    const message = loginFailure();
+    if (message) toast.error(message, { duration: 12_000 });
+  }, []);
   return null;
 }

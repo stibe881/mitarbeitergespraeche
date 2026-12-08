@@ -32,7 +32,7 @@ function context(ownerId: number | null): TrpcContext {
             name: "Test User",
             email: null,
             role: "user",
-            loginMethod: "manus",
+            loginMethod: "microsoft",
             createdAt: new Date(),
             updatedAt: new Date(),
             lastSignedIn: new Date(),

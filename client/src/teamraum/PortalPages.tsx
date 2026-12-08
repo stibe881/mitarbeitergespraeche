@@ -254,13 +254,13 @@ function LoginState({ invitation }: { invitation?: string }) {
   return (
     <PortalState title="Dein persönlicher Zugang.">
       <p>
-        Melde dich mit deinem echten Manus-Konto an. Sichtbar sind nur die
+        Melde dich mit deinem Microsoft-Geschäftskonto an. Sichtbar sind nur die
         Bereiche, die deiner Anmeldung ausdrücklich zugewiesen und freigegeben
         wurden.
       </p>
       <Button onClick={() => login(invitation)}>
         <LogIn size={16} />
-        Mit Manus anmelden
+        Mit Microsoft anmelden
         <ArrowRight size={15} />
       </Button>
     </PortalState>

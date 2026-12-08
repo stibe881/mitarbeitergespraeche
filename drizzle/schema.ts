@@ -1,8 +1,8 @@
 import {
   char,
+  customType,
   index,
   int,
-  json,
   mysqlEnum,
   mysqlTable,
   text,
@@ -10,6 +10,24 @@ import {
   varchar,
 } from "drizzle-orm/mysql-core";
 import type { Workspace } from "../shared/teamraum";
+
+/**
+ * JSON column that reads the same on MySQL and MariaDB. MariaDB stores JSON as
+ * text, and depending on the server version the driver hands it back as a string.
+ */
+const json = <T>(name: string) =>
+  customType<{ data: T; driverData: unknown }>({
+    dataType: () => "json",
+    toDriver: value => JSON.stringify(value),
+    fromDriver: value => {
+      if (typeof value !== "string") return value as T;
+      try {
+        return JSON.parse(value) as T;
+      } catch {
+        return value as T;
+      }
+    },
+  })(name);
 
 /**
  * Core user table backing auth flow.
@@ -22,7 +40,7 @@ export const users = mysqlTable("users", {
    * Use this for relations between tables.
    */
   id: int("id").autoincrement().primaryKey(),
-  /** Manus OAuth identifier (openId) returned from the OAuth callback. Unique per user. */
+  /** Stable identity from sign-in: the Microsoft Entra object id (`oid`). Unique per user. */
   openId: varchar("openId", { length: 64 }).notNull().unique(),
   name: text("name"),
   email: varchar("email", { length: 320 }),
@@ -41,7 +59,7 @@ export const teamraumWorkspaces = mysqlTable("teamraum_workspaces", {
   ownerId: int("ownerId")
     .primaryKey()
     .references(() => users.id, { onDelete: "cascade" }),
-  data: json("data").$type<Workspace>().notNull(),
+  data: json<Workspace>("data").notNull(),
   revision: int("revision").notNull().default(1),
 });
 
@@ -108,9 +126,7 @@ export const teamraumSubmissions = mysqlTable(
     conversationId: varchar("conversationId", { length: 128 }).notNull(),
     versionNumber: int("versionNumber").notNull(),
     snapshotKey: varchar("snapshotKey", { length: 200 }).notNull().unique(),
-    version: json("version")
-      .$type<import("../shared/hr").HrVersion>()
-      .notNull(),
+    version: json<import("../shared/hr").HrVersion>("version").notNull(),
     employeeName: varchar("employeeName", { length: 200 }).notNull(),
     status: mysqlEnum("status", ["pending", "received", "needs_changes"])
       .notNull()
