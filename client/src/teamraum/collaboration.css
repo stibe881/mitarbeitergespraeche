@@ -32,7 +32,7 @@
 }
 .collab-section p {
   color: #6a7964;
-  font-size: 12px;
+  font-size: var(--fs-12, 12px);
   line-height: 1.8;
 }
 .collab-section-heading {
@@ -54,11 +54,11 @@
   margin-bottom: 18px;
 }
 .collab-company-layout .field {
-  font-size: 11px;
+  font-size: var(--fs-11, 11px);
   line-height: 1.7;
 }
 .collab-company-layout .field input {
-  font-size: 12px;
+  font-size: var(--fs-12, 12px);
 }
 .collab-logo-row {
   display: flex;
@@ -76,10 +76,10 @@
   flex: 1;
 }
 .collab-logo-row strong {
-  font-size: 12px;
+  font-size: var(--fs-12, 12px);
 }
 .collab-logo-row .btn {
-  font-size: 10px;
+  font-size: var(--fs-10, 10px);
 }
 .collab-logo-placeholder {
   display: flex;
@@ -107,12 +107,12 @@
   gap: 16px;
 }
 .collab-rule-list strong {
-  font-size: 12px;
+  font-size: var(--fs-12, 12px);
   font-weight: 600;
 }
 .collab-rule-list small {
   display: block;
-  font-size: 10px;
+  font-size: var(--fs-10, 10px);
   line-height: 1.7;
   color: #7a8870;
   margin-top: 3px;
@@ -128,7 +128,7 @@
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  font-size: 12px;
+  font-size: var(--fs-12, 12px);
   line-height: 1.7;
   margin: 16px 0 20px;
   color: #4f6245;
@@ -138,7 +138,7 @@
   gap: 8px;
   align-items: center;
   color: #527445;
-  font-size: 11px;
+  font-size: var(--fs-11, 11px);
   background: none;
   border: 0;
   padding: 0;
@@ -148,7 +148,7 @@
   text-decoration: underline;
 }
 .collab-muted {
-  font-size: 11px !important;
+  font-size: var(--fs-11, 11px) !important;
   line-height: 1.8;
   color: #7c8872 !important;
 }
@@ -167,11 +167,11 @@
   border-bottom: 1px solid #edf0e8;
 }
 .collab-person-fields strong {
-  font-size: 12px;
+  font-size: var(--fs-12, 12px);
 }
 .collab-person-fields strong small {
   display: block;
-  font-size: 10px;
+  font-size: var(--fs-10, 10px);
   font-weight: 400;
   color: #839178;
   margin-top: 4px;
@@ -179,7 +179,7 @@
 .collab-aside-note {
   padding: 18px;
   color: #748169;
-  font-size: 12px;
+  font-size: var(--fs-12, 12px);
   line-height: 1.8;
 }
 .collab-aside-note strong {
@@ -189,7 +189,7 @@
   font-weight: 500;
 }
 .collab-aside-note a {
-  font-size: 11px;
+  font-size: var(--fs-11, 11px);
   color: #527445;
   display: flex;
   align-items: center;
@@ -216,7 +216,7 @@
 }
 .collab-step-stats button > span:nth-child(2) {
   flex: 1;
-  font-size: 11px;
+  font-size: var(--fs-11, 11px);
 }
 .collab-step-stats strong {
   display: block;
@@ -260,26 +260,26 @@
   min-width: 0;
 }
 .collab-next-row strong {
-  font-size: 12px;
+  font-size: var(--fs-12, 12px);
   color: #3c5333;
   font-weight: 600;
 }
 .collab-next-row p {
-  font-size: 11px;
+  font-size: var(--fs-11, 11px);
   margin: 5px 0;
   color: #7a8770;
   line-height: 1.6;
   overflow-wrap: anywhere;
 }
 .collab-next-row small {
-  font-size: 10px;
+  font-size: var(--fs-10, 10px);
   color: #99a18e;
 }
 .collab-footnote {
   display: flex;
   gap: 8px;
   align-items: center;
-  font-size: 10px;
+  font-size: var(--fs-10, 10px);
   color: #849179;
   line-height: 1.7;
   margin: 0;
@@ -301,7 +301,7 @@
   color: #3d5634;
 }
 .collab-privacy-principles p {
-  font-size: 11px;
+  font-size: var(--fs-11, 11px);
   line-height: 1.8;
   color: #7b8871;
   margin: 0;
@@ -317,18 +317,18 @@
   flex: 1;
 }
 .collab-retention-row strong {
-  font-size: 12px;
+  font-size: var(--fs-12, 12px);
   color: #47603a;
 }
 .collab-retention-row p {
-  font-size: 11px;
+  font-size: var(--fs-11, 11px);
   margin: 5px 0 0;
 }
 .collab-archive {
   border-top: 1px solid #e7ecde;
   padding-top: 18px;
   margin-top: 20px;
-  font-size: 12px;
+  font-size: var(--fs-12, 12px);
   color: #567347;
 }
 .collab-archive summary {
@@ -340,7 +340,7 @@
   justify-content: space-between;
   gap: 14px;
   padding: 14px 0;
-  font-size: 11px;
+  font-size: var(--fs-11, 11px);
   border-bottom: 1px solid #edf0e8;
 }
 .collab-audit-table {
@@ -353,7 +353,7 @@
       1fr
     );
   gap: 16px;
-  font-size: 11px;
+  font-size: var(--fs-11, 11px);
   border-bottom: 1px solid #eef1e9;
   padding: 15px 0;
   align-items: center;
@@ -361,13 +361,13 @@
   color: #6f8063;
 }
 .collab-audit-table strong {
-  font-size: 11px;
+  font-size: var(--fs-11, 11px);
   font-weight: 500;
   color: #3f5936;
 }
 .collab-audit-table small {
   overflow-wrap: anywhere;
-  font-size: 10px;
+  font-size: var(--fs-10, 10px);
   color: #8b977e;
 }
 .collab-pagination {
@@ -376,7 +376,7 @@
   justify-content: flex-end;
   align-items: center;
   margin-top: 22px;
-  font-size: 11px;
+  font-size: var(--fs-11, 11px);
   color: #7b8a70;
 }
 .collab-submission-card {
@@ -387,12 +387,12 @@
   margin: 0 0 18px;
 }
 .collab-submission-card h3 {
-  font-size: 13px;
+  font-size: var(--fs-13, 13px);
   margin: 0 0 9px;
   color: #3c5931;
 }
 .collab-submission-card p {
-  font-size: 11px;
+  font-size: var(--fs-11, 11px);
   line-height: 1.8;
   color: #748567;
 }
@@ -403,7 +403,7 @@
   padding: 12px 0 0;
   margin-top: 12px;
   border-top: 1px solid #e2e9d9;
-  font-size: 11px;
+  font-size: var(--fs-11, 11px);
   color: #6c825c;
 }
 .collab-cockpit-link {
@@ -427,13 +427,13 @@
   margin: 0 0 4px;
 }
 .collab-cockpit-link p {
-  font-size: 11px;
+  font-size: var(--fs-11, 11px);
   line-height: 1.7;
   margin: 0;
   color: #829174;
 }
 .collab-inline-note {
-  font-size: 11px;
+  font-size: var(--fs-11, 11px);
   color: #718365;
   line-height: 1.8;
 }
@@ -444,7 +444,7 @@
   margin-top: 14px;
 }
 .collab-role-links a {
-  font-size: 11px;
+  font-size: var(--fs-11, 11px);
   padding: 7px 10px;
   border: 1px solid #dce5d3;
   border-radius: 6px;
@@ -456,7 +456,7 @@
   background: #f5f5f1;
   color: #818676;
   border-radius: 8px;
-  font-size: 12px;
+  font-size: var(--fs-12, 12px);
   margin-bottom: 20px;
 }
 @media (max-width: 1100px) {
@@ -568,7 +568,7 @@
     padding: 18px;
   }
   .collab-audit-table > div {
-    font-size: 10px;
+    font-size: var(--fs-10, 10px);
   }
   .collab-step-stats button > span:nth-child(2) {
     display: flex;
@@ -603,7 +603,7 @@
   display: block;
   margin-top: 5px;
   color: #718365;
-  font-size: 11px;
+  font-size: var(--fs-11, 11px);
   line-height: 1.45;
 }
 .collab-sync-update {
@@ -615,7 +615,7 @@
   background: #eff5e8;
   border-bottom: 1px solid #d5e0c9;
   color: #486538;
-  font-size: 12px;
+  font-size: var(--fs-12, 12px);
 }
 .collab-sync-update p {
   flex: 1 1 240px;

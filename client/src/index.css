@@ -48,7 +48,7 @@ body {
   margin: 0;
   background: var(--background);
   color: var(--foreground);
-  font-size: 13px;
+  font-size: var(--fs-13, 13px);
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
 }
@@ -77,7 +77,7 @@ h2 {
   letter-spacing: -0.4px;
 }
 h3 {
-  font-size: 14px;
+  font-size: var(--fs-14, 14px);
   font-weight: 700;
   letter-spacing: -0.25px;
 }
@@ -133,7 +133,7 @@ input[type="checkbox"] {
 }
 kbd {
   font-family: inherit;
-  font-size: 10px;
+  font-size: var(--fs-10, 10px);
   line-height: 1.4;
   border: 1px solid #e7eae8;
   border-radius: 4px;
@@ -213,7 +213,7 @@ button:disabled:hover {
   height: 32px;
   border-radius: 7px;
   font-family: Manrope, sans-serif;
-  font-size: 14px;
+  font-size: var(--fs-14, 14px);
   font-weight: 750;
   position: relative;
 }
@@ -232,12 +232,12 @@ button:disabled:hover {
   line-height: 1.45;
 }
 .workspace-switch strong {
-  font-size: 10.5px;
+  font-size: var(--fs-10-5, 10.5px);
   font-weight: 650;
   display: block;
 }
 .workspace-switch > div > span {
-  font-size: 9px;
+  font-size: var(--fs-9, 9px);
   color: var(--muted);
 }
 .workspace-switch > svg {
@@ -246,7 +246,7 @@ button:disabled:hover {
 .nav-label {
   padding: 0 12px;
   margin-bottom: 11px;
-  font-size: 9px;
+  font-size: var(--fs-9, 9px);
   font-weight: 650;
   letter-spacing: 1.5px;
   color: #9aa19c;
@@ -264,7 +264,7 @@ button:disabled:hover {
   gap: 11px;
   border-radius: 7px;
   color: #747c77;
-  font-size: 12px;
+  font-size: var(--fs-12, 12px);
   font-weight: 500;
   line-height: 1.5;
   text-align: left;
@@ -284,7 +284,7 @@ button:disabled:hover {
 }
 .nav-count {
   margin-left: auto;
-  font-size: 9px;
+  font-size: var(--fs-9, 9px);
   border-radius: 4px;
   background: #f8edda;
   color: #a87b3e;
@@ -328,12 +328,12 @@ button:disabled:hover {
 }
 .sidebar-note > strong {
   font-family: Manrope, sans-serif;
-  font-size: 11px;
+  font-size: var(--fs-11, 11px);
   line-height: 1.8;
   font-weight: 650;
 }
 .sidebar-note > p {
-  font-size: 10px;
+  font-size: var(--fs-10, 10px);
   color: #8b9286;
   margin: 5px 0 12px;
 }
@@ -341,7 +341,7 @@ button:disabled:hover {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 9px;
+  font-size: var(--fs-9, 9px);
   font-weight: 600;
   color: #668268;
   border-top: 1px solid #e3e7d9;
@@ -366,7 +366,7 @@ button:disabled:hover {
   color: #82745c;
   border: 3px solid #faf7f0;
   border-radius: 50%;
-  font-size: 10px;
+  font-size: var(--fs-10, 10px);
   font-weight: 650;
 }
 .sidebar-profile > div {
@@ -378,11 +378,11 @@ button:disabled:hover {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-size: 11px;
+  font-size: var(--fs-11, 11px);
   font-weight: 650;
 }
 .sidebar-profile > div > span {
-  font-size: 9px;
+  font-size: var(--fs-9, 9px);
   color: #9aa09b;
 }
 .main-shell {
@@ -401,7 +401,7 @@ button:disabled:hover {
   display: flex;
   align-items: center;
   gap: 13px;
-  font-size: 11px;
+  font-size: var(--fs-11, 11px);
 }
 .breadcrumb-root {
   color: #8e9690;
@@ -421,7 +421,7 @@ button:disabled:hover {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 9px;
+  font-size: var(--fs-9, 9px);
   color: #969f97;
 }
 .topbar-search {
@@ -431,7 +431,7 @@ button:disabled:hover {
   color: #929b94;
 }
 .topbar-search > kbd {
-  font-size: 9px;
+  font-size: var(--fs-9, 9px);
 }
 .topbar-divider {
   width: 1px;
@@ -445,7 +445,7 @@ button:disabled:hover {
   width: 31px;
   color: #786c58;
   font-weight: 650;
-  font-size: 10px;
+  font-size: var(--fs-10, 10px);
   border: 3px solid #f6f2eb;
 }
 .icon-button {
@@ -503,12 +503,12 @@ button:disabled:hover {
   flex: 1;
 }
 .notification-popover strong {
-  font-size: 11px;
+  font-size: var(--fs-11, 11px);
   display: block;
   font-weight: 550;
 }
 .notification-popover small {
-  font-size: 10px;
+  font-size: var(--fs-10, 10px);
   color: var(--muted);
 }
 .mode-banner {
@@ -520,7 +520,7 @@ button:disabled:hover {
   gap: 10px;
   background: #f0f3ed;
   border-bottom: 1px solid #e6ebe0;
-  font-size: 9px;
+  font-size: var(--fs-9, 9px);
   color: #7c8978;
 }
 .mode-banner > span {
@@ -536,7 +536,7 @@ button:disabled:hover {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 9px;
+  font-size: var(--fs-9, 9px);
   font-weight: 600;
   color: #536f51;
   white-space: nowrap;
@@ -559,7 +559,7 @@ button:disabled:hover {
   display: none;
 }
 .eyebrow {
-  font-size: 9px;
+  font-size: var(--fs-9, 9px);
   font-weight: 650;
   letter-spacing: 1.7px;
   line-height: 1.6;
@@ -590,7 +590,7 @@ button:disabled:hover {
   color: #93a67d;
 }
 .dashboard-greeting p {
-  font-size: 12px;
+  font-size: var(--fs-12, 12px);
   color: #939b95;
   margin-top: 8px;
 }
@@ -604,7 +604,7 @@ button:disabled:hover {
   display: flex;
   gap: 7px;
   align-items: center;
-  font-size: 10px;
+  font-size: var(--fs-10, 10px);
   color: #9ba39e;
 }
 .btn {
@@ -614,7 +614,7 @@ button:disabled:hover {
   justify-content: center;
   border-radius: 7px;
   padding: 10px 15px;
-  font-size: 11px;
+  font-size: var(--fs-11, 11px);
   font-weight: 550;
   white-space: nowrap;
   line-height: 1.6;
@@ -674,7 +674,7 @@ button:disabled:hover {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 10px;
+  font-size: var(--fs-10, 10px);
   color: #858f87;
   gap: 8px;
 }
@@ -737,7 +737,7 @@ button:disabled:hover {
 }
 .stat-value > span {
   font-family: "DM Sans", sans-serif;
-  font-size: 10px;
+  font-size: var(--fs-10, 10px);
   color: #9ca39d;
   font-weight: 400;
   letter-spacing: 0;
@@ -747,7 +747,7 @@ button:disabled:hover {
   gap: 6px;
   align-items: center;
   color: #a0a89f;
-  font-size: 9px;
+  font-size: var(--fs-9, 9px);
   padding-top: 9px;
   border-top: 1px solid #f1f3ef;
   min-height: 24px;
@@ -775,7 +775,7 @@ button:disabled:hover {
   border-radius: 50%;
 }
 .today-chip {
-  font-size: 8px;
+  font-size: var(--fs-8, 8px);
   line-height: 1.3;
   color: #7e976e;
   background: #f0f5e9;
@@ -799,10 +799,10 @@ button:disabled:hover {
   margin-bottom: 17px;
 }
 .section-title h2 {
-  font-size: 15px;
+  font-size: var(--fs-15, 15px);
 }
 .section-title p {
-  font-size: 10px;
+  font-size: var(--fs-10, 10px);
   color: #99a099;
   margin-top: 4px;
 }
@@ -810,7 +810,7 @@ button:disabled:hover {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  font-size: 10px;
+  font-size: var(--fs-10, 10px);
   color: #74846e;
   font-weight: 500;
 }
@@ -839,7 +839,7 @@ button:disabled:hover {
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 10px;
+  font-size: var(--fs-10, 10px);
   font-weight: 500;
   color: #7f897f;
 }
@@ -848,14 +848,14 @@ button:disabled:hover {
 }
 .meeting-time > span {
   color: #a1a89f;
-  font-size: 9px;
+  font-size: var(--fs-9, 9px);
   font-weight: 400;
 }
 .badge {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 8px;
+  font-size: var(--fs-8, 8px);
   font-weight: 500;
   line-height: 1.6;
   border-radius: 5px;
@@ -882,34 +882,34 @@ button:disabled:hover {
   width: 33px;
   height: 33px;
   border-radius: 50%;
-  font-size: 10px;
+  font-size: var(--fs-10, 10px);
   font-weight: 550;
   letter-spacing: 0;
 }
 .avatar.sm {
   width: 26px;
   height: 26px;
-  font-size: 8px;
+  font-size: var(--fs-8, 8px);
 }
 .avatar.lg {
   width: 41px;
   height: 41px;
-  font-size: 12px;
+  font-size: var(--fs-12, 12px);
 }
 .meeting-person h3 {
-  font-size: 12px;
+  font-size: var(--fs-12, 12px);
   font-weight: 750;
   margin-bottom: 3px;
 }
 .meeting-person p {
-  font-size: 9px;
+  font-size: var(--fs-9, 9px);
   color: #9da59e;
 }
 .meeting-meta {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 8px;
+  font-size: var(--fs-8, 8px);
   color: #9da69b;
   padding: 16px 0 14px;
 }
@@ -935,7 +935,7 @@ button:disabled:hover {
   padding-top: 13px;
 }
 .meeting-buttons .btn {
-  font-size: 9px;
+  font-size: var(--fs-9, 9px);
   min-height: 31px;
   padding: 7px 10px;
   border-radius: 6px;
@@ -954,7 +954,7 @@ button:disabled:hover {
   gap: 7px;
 }
 .attention-title h2 {
-  font-size: 13px;
+  font-size: var(--fs-13, 13px);
 }
 .attention-dot {
   width: 5px;
@@ -971,16 +971,16 @@ button:disabled:hover {
   background: #f0f2ee;
   color: #879582;
   border-radius: 5px;
-  font-size: 9px;
+  font-size: var(--fs-9, 9px);
 }
 .attention-title > .count-chip {
   margin-left: auto;
   background: #ede7d5;
   color: #a18b5d;
-  font-size: 8px;
+  font-size: var(--fs-8, 8px);
 }
 .attention-panel > .muted {
-  font-size: 9px;
+  font-size: var(--fs-9, 9px);
   margin: 6px 0 9px;
 }
 .muted {
@@ -1032,13 +1032,13 @@ button:disabled:hover {
   min-width: 0;
 }
 .attention-item > div > a {
-  font-size: 9px;
+  font-size: var(--fs-9, 9px);
   font-weight: 500;
   line-height: 1.4;
   display: block;
 }
 .attention-item p {
-  font-size: 8px;
+  font-size: var(--fs-8, 8px);
   color: #9aa18d;
   margin-top: 4px;
   display: flex;
@@ -1060,7 +1060,7 @@ button:disabled:hover {
   border-top: 1px solid #e3e7d8;
   padding: 11px 0;
   color: #7f906c;
-  font-size: 9px;
+  font-size: var(--fs-9, 9px);
 }
 .attention-clear {
   display: flex;
@@ -1068,13 +1068,13 @@ button:disabled:hover {
   gap: 9px;
   color: #8b9b7a;
   padding: 35px 0;
-  font-size: 10px;
+  font-size: var(--fs-10, 10px);
 }
 .team-section .section-title {
   margin-bottom: 15px;
 }
 .team-section .section-title .btn {
-  font-size: 10px;
+  font-size: var(--fs-10, 10px);
   padding: 7px 11px;
   min-height: 31px;
 }
@@ -1097,7 +1097,7 @@ button:disabled:hover {
   gap: 6px;
 }
 .tab-group > button {
-  font-size: 10px;
+  font-size: var(--fs-10, 10px);
   color: #949d94;
   display: flex;
   align-items: center;
@@ -1123,7 +1123,7 @@ button:disabled:hover {
   min-width: 15px;
   height: 14px;
   background: #e7eddf;
-  font-size: 8px;
+  font-size: var(--fs-8, 8px);
   color: #829b71;
   border-radius: 3px;
 }
@@ -1147,7 +1147,7 @@ button:disabled:hover {
   min-width: 0;
   flex: 1;
   width: 140px;
-  font-size: 10px;
+  font-size: var(--fs-10, 10px);
   padding: 0;
   box-shadow: none;
 }
@@ -1155,7 +1155,7 @@ button:disabled:hover {
   color: #abb2a8;
 }
 .search-input > kbd {
-  font-size: 8px;
+  font-size: var(--fs-8, 8px);
   padding: 1px 3px;
   color: #b3b9af;
 }
@@ -1168,7 +1168,7 @@ button:disabled:hover {
   text-align: left;
 }
 .team-table th {
-  font-size: 8px;
+  font-size: var(--fs-8, 8px);
   color: #a1a89e;
   font-weight: 500;
   letter-spacing: 0.65px;
@@ -1204,12 +1204,12 @@ button:disabled:hover {
 }
 .person-cell strong {
   display: block;
-  font-size: 10px;
+  font-size: var(--fs-10, 10px);
   font-weight: 550;
 }
 .person-cell > div > span {
   display: block;
-  font-size: 9px;
+  font-size: var(--fs-9, 9px);
   color: #a1a79e;
   line-height: 1.5;
   margin-top: 2px;
@@ -1224,10 +1224,10 @@ button:disabled:hover {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 9px;
+  font-size: var(--fs-9, 9px);
 }
 .next-meeting small {
-  font-size: 8px;
+  font-size: var(--fs-8, 8px);
   color: #a1a89c;
 }
 .today-label {
@@ -1248,12 +1248,12 @@ button:disabled:hover {
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 8px;
+  font-size: var(--fs-8, 8px);
   color: #a0ae92;
   white-space: nowrap;
 }
 .last-meeting {
-  font-size: 9px;
+  font-size: var(--fs-9, 9px);
   color: #a4aba0;
   white-space: nowrap;
 }
@@ -1268,7 +1268,7 @@ button:disabled:hover {
   align-items: center;
   justify-content: space-between;
   padding: 11px 21px;
-  font-size: 8px;
+  font-size: var(--fs-8, 8px);
   color: #a5ad9e;
   background: #fdfefb;
 }
@@ -1282,7 +1282,7 @@ button:disabled:hover {
   align-items: center;
   justify-content: space-between;
   margin-top: 23px;
-  font-size: 8px;
+  font-size: var(--fs-8, 8px);
   color: #a9b19f;
 }
 .dashboard-footer > span {
@@ -1292,7 +1292,7 @@ button:disabled:hover {
 }
 .logo-mini {
   font-family: Manrope, sans-serif;
-  font-size: 14px;
+  font-size: var(--fs-14, 14px);
   font-weight: 800;
   color: #94a28a;
 }
@@ -1304,7 +1304,7 @@ button:disabled:hover {
   margin-bottom: 28px;
 }
 .page-heading > div > p {
-  font-size: 12px;
+  font-size: var(--fs-12, 12px);
   color: #949d95;
   margin-top: 9px;
 }
@@ -1342,7 +1342,7 @@ button:disabled:hover {
   line-height: 1.3;
 }
 .date-block > span {
-  font-size: 8px;
+  font-size: var(--fs-8, 8px);
   text-transform: uppercase;
   color: #96a38e;
   letter-spacing: 0.8px;
@@ -1361,10 +1361,10 @@ button:disabled:hover {
   flex: 1;
 }
 .conversation-person h3 {
-  font-size: 13px;
+  font-size: var(--fs-13, 13px);
 }
 .conversation-person > p {
-  font-size: 10px;
+  font-size: var(--fs-10, 10px);
   color: #96a08f;
   margin-top: 3px;
 }
@@ -1372,7 +1372,7 @@ button:disabled:hover {
   display: flex;
   flex-direction: column;
   gap: 5px;
-  font-size: 10px;
+  font-size: var(--fs-10, 10px);
   color: #99a292;
   min-width: 130px;
 }
@@ -1399,10 +1399,10 @@ button:disabled:hover {
   margin-bottom: 15px;
 }
 .empty-state h3 {
-  font-size: 15px;
+  font-size: var(--fs-15, 15px);
 }
 .empty-state p {
-  font-size: 12px;
+  font-size: var(--fs-12, 12px);
   color: #96a08e;
   max-width: 380px;
   margin: 8px auto 17px;
@@ -1457,7 +1457,7 @@ button:disabled:hover {
   line-height: 1.4;
 }
 .modal-title p {
-  font-size: 11px;
+  font-size: var(--fs-11, 11px);
   color: #96a08f;
   margin-top: 8px;
   line-height: 1.7;
@@ -1474,7 +1474,7 @@ button:disabled:hover {
   display: flex;
   flex-direction: column;
   gap: 7px;
-  font-size: 11px;
+  font-size: var(--fs-11, 11px);
   font-weight: 500;
   min-width: 0;
   position: relative;
@@ -1484,7 +1484,7 @@ button:disabled:hover {
   right: 0;
   top: 0;
   color: #a1a99a;
-  font-size: 10px;
+  font-size: var(--fs-10, 10px);
   font-weight: 400;
 }
 .field > input,
@@ -1498,7 +1498,7 @@ button:disabled:hover {
   padding: 10px 12px;
   min-height: 40px;
   width: 100%;
-  font-size: 12px;
+  font-size: var(--fs-12, 12px);
   font-weight: 400;
   color: #596852;
 }
@@ -1517,7 +1517,7 @@ button:disabled:hover {
   display: flex;
   gap: 9px;
   align-items: flex-start;
-  font-size: 10px;
+  font-size: var(--fs-10, 10px);
   background: #f5f7f1;
   color: #8b9880;
   border: 1px solid #e8edde;
@@ -1539,7 +1539,7 @@ button:disabled:hover {
   margin-top: 6px;
 }
 .modal-actions > .btn {
-  font-size: 11px;
+  font-size: var(--fs-11, 11px);
 }
 .share-security {
   display: flex;
@@ -1551,11 +1551,11 @@ button:disabled:hover {
   padding: 17px;
 }
 .share-security strong {
-  font-size: 12px;
+  font-size: var(--fs-12, 12px);
   color: #687c59;
 }
 .share-security p {
-  font-size: 11px;
+  font-size: var(--fs-11, 11px);
   color: #94a186;
   margin-top: 6px;
   line-height: 1.8;
@@ -1573,13 +1573,13 @@ button:disabled:hover {
 }
 .copy-field > input {
   padding-right: 44px;
-  font-size: 10px;
+  font-size: var(--fs-10, 10px);
 }
 .global-search {
   padding: 11px 12px;
 }
 .global-search > input {
-  font-size: 12px;
+  font-size: var(--fs-12, 12px);
 }
 .global-results {
   display: flex;
@@ -1599,11 +1599,11 @@ button:disabled:hover {
 }
 .global-results strong {
   display: block;
-  font-size: 12px;
+  font-size: var(--fs-12, 12px);
   font-weight: 550;
 }
 .global-results small {
-  font-size: 10px;
+  font-size: var(--fs-10, 10px);
   color: #96a08e;
 }
 .global-results > button > svg {
@@ -1611,10 +1611,10 @@ button:disabled:hover {
 }
 .help-content h3 {
   margin-top: 15px;
-  font-size: 12px;
+  font-size: var(--fs-12, 12px);
 }
 .help-content p {
-  font-size: 11px;
+  font-size: var(--fs-11, 11px);
   line-height: 1.9;
   color: #8b9880;
   margin-top: 6px;
@@ -1626,12 +1626,12 @@ button:disabled:hover {
   margin-top: 22px;
   border-top: 1px solid #e8eddf;
   padding-top: 18px;
-  font-size: 11px;
+  font-size: var(--fs-11, 11px);
   color: #98a28f;
 }
 .keyboard-help kbd {
   text-align: center;
-  font-size: 10px;
+  font-size: var(--fs-10, 10px);
 }
 .conversation-breadcrumb {
   display: flex;
@@ -1639,7 +1639,7 @@ button:disabled:hover {
   align-items: center;
   margin-bottom: 24px;
   color: #9eaa97;
-  font-size: 10px;
+  font-size: var(--fs-10, 10px);
 }
 .conversation-breadcrumb > a {
   display: flex;
@@ -1650,7 +1650,7 @@ button:disabled:hover {
   display: flex;
   gap: 6px;
   align-items: center;
-  font-size: 9px;
+  font-size: var(--fs-9, 9px);
 }
 .conversation-heading {
   display: flex;
@@ -1668,14 +1668,14 @@ button:disabled:hover {
 .conversation-heading-person .avatar {
   width: 49px;
   height: 49px;
-  font-size: 13px;
+  font-size: var(--fs-13, 13px);
 }
 .conversation-heading h1 {
   font-size: 22px;
   letter-spacing: -0.7px;
 }
 .conversation-heading .eyebrow {
-  font-size: 8px;
+  font-size: var(--fs-8, 8px);
   margin-bottom: 6px;
 }
 .heading-separator {
@@ -1687,7 +1687,7 @@ button:disabled:hover {
   display: flex;
   flex-wrap: wrap;
   gap: 14px;
-  font-size: 10px;
+  font-size: var(--fs-10, 10px);
   color: #9aa591;
   margin-top: 8px;
 }
@@ -1716,7 +1716,7 @@ button:disabled:hover {
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: 10px;
+  font-size: var(--fs-10, 10px);
   color: #a1ac95;
   white-space: nowrap;
 }
@@ -1727,7 +1727,7 @@ button:disabled:hover {
   border: 1px solid #dce5d2;
   display: grid;
   place-items: center;
-  font-size: 8px;
+  font-size: var(--fs-8, 8px);
 }
 .conversation-steps > a.active {
   color: #6d875b;
@@ -1764,10 +1764,10 @@ button:disabled:hover {
   gap: 12px;
 }
 .panel-heading h2 {
-  font-size: 14px;
+  font-size: var(--fs-14, 14px);
 }
 .panel-heading p {
-  font-size: 10px;
+  font-size: var(--fs-10, 10px);
   color: #9ca792;
   margin-top: 5px;
 }
@@ -1813,7 +1813,7 @@ button:disabled:hover {
 }
 .agenda-copy > span {
   display: block;
-  font-size: 11px;
+  font-size: var(--fs-11, 11px);
   line-height: 1.7;
   color: #6b7b5e;
 }
@@ -1822,7 +1822,7 @@ button:disabled:hover {
   align-items: center;
   gap: 10px;
   color: #b0baa4;
-  font-size: 9px;
+  font-size: var(--fs-9, 9px);
   margin-top: 4px;
 }
 .agenda-item.done .agenda-copy > span {
@@ -1874,7 +1874,7 @@ button:disabled:hover {
   color: #a3b38d;
 }
 .add-agenda input {
-  font-size: 11px;
+  font-size: var(--fs-11, 11px);
   border: 0;
   background: transparent;
   padding: 2px 0;
@@ -1886,7 +1886,7 @@ button:disabled:hover {
   display: block;
   margin-top: 5px;
   text-align: right;
-  font-size: 8px;
+  font-size: var(--fs-8, 8px);
   color: #b3bfa2;
 }
 .agenda-footer {
@@ -1894,7 +1894,7 @@ button:disabled:hover {
   gap: 5px;
   align-items: center;
   flex-wrap: wrap;
-  font-size: 8px;
+  font-size: var(--fs-8, 8px);
   color: #a0ae90;
   background: #fafcf6;
   border-top: 1px solid #edf2e4;
@@ -1902,7 +1902,7 @@ button:disabled:hover {
 }
 .agenda-footer > .text-link {
   margin-left: auto;
-  font-size: 9px;
+  font-size: var(--fs-9, 9px);
 }
 .focus-topic {
   padding: 14px 22px;
@@ -1911,13 +1911,13 @@ button:disabled:hover {
   border-bottom: 1px solid #f0f3e9;
 }
 .focus-topic .eyebrow {
-  font-size: 8px;
+  font-size: var(--fs-8, 8px);
   letter-spacing: 1px;
   color: #a0ae8c;
   margin-bottom: 5px;
 }
 .focus-topic p {
-  font-size: 11px;
+  font-size: var(--fs-11, 11px);
   color: #81936d;
 }
 .previous-context {
@@ -1930,25 +1930,25 @@ button:disabled:hover {
   justify-content: space-between;
 }
 .previous-context h3 {
-  font-size: 11px;
+  font-size: var(--fs-11, 11px);
 }
 .previous-context > p {
   margin-top: 10px;
   color: #9caa8b;
-  font-size: 11px;
+  font-size: var(--fs-11, 11px);
   line-height: 1.9;
 }
 .carry-actions {
   padding: 18px 22px;
 }
 .carry-actions > h3 {
-  font-size: 11px;
+  font-size: var(--fs-11, 11px);
   margin-bottom: 10px;
 }
 .carry-actions > h3 > span {
   font-weight: 400;
   color: #a5b295;
-  font-size: 9px;
+  font-size: var(--fs-9, 9px);
   margin-left: 7px;
 }
 .carry-actions > div {
@@ -1962,18 +1962,18 @@ button:disabled:hover {
   flex: 1;
 }
 .carry-actions > div > div > span {
-  font-size: 10px;
+  font-size: var(--fs-10, 10px);
   display: block;
   color: #8a9b78;
 }
 .carry-actions small {
   display: block;
-  font-size: 9px;
+  font-size: var(--fs-9, 9px);
   color: #b0bc9d;
   margin-top: 4px;
 }
 .carry-actions > .muted {
-  font-size: 11px;
+  font-size: var(--fs-11, 11px);
 }
 .carry-button {
   width: 25px;
@@ -1999,7 +1999,7 @@ button:disabled:hover {
   display: flex;
   gap: 5px;
   align-items: center;
-  font-size: 9px;
+  font-size: var(--fs-9, 9px);
   padding: 5px 9px;
   border-radius: 5px;
   color: #a4b191;
@@ -2018,7 +2018,7 @@ button:disabled:hover {
   display: block;
   padding: 13px;
   border-radius: 8px 8px 0 0;
-  font-size: 11px;
+  font-size: var(--fs-11, 11px);
   line-height: 1.9;
   background: #fdfefb;
   color: #7d906a;
@@ -2038,7 +2038,7 @@ button:disabled:hover {
   gap: 8px;
 }
 .note-composer-bottom > select {
-  font-size: 9px;
+  font-size: var(--fs-9, 9px);
   color: #8ca371;
   border: 1px solid #e2ebd4;
   border-radius: 4px;
@@ -2049,7 +2049,7 @@ button:disabled:hover {
   display: flex;
   gap: 7px;
   align-items: center;
-  font-size: 9px;
+  font-size: var(--fs-9, 9px);
   color: #809869;
 }
 .note-hint {
@@ -2057,7 +2057,7 @@ button:disabled:hover {
   align-items: center;
   gap: 4px;
   flex-wrap: wrap;
-  font-size: 8px;
+  font-size: var(--fs-8, 8px);
   color: #b0be9c;
   margin-top: 7px;
 }
@@ -2072,7 +2072,7 @@ button:disabled:hover {
   overflow: auto;
 }
 .note-filters > button {
-  font-size: 8px;
+  font-size: var(--fs-8, 8px);
   color: #b0bf9a;
   white-space: nowrap;
 }
@@ -2081,7 +2081,7 @@ button:disabled:hover {
   font-weight: 600;
 }
 .note-filters span {
-  font-size: 7px;
+  font-size: var(--fs-7, 7px);
   border-radius: 3px;
   background: #edf5e1;
   padding: 1px 4px;
@@ -2106,7 +2106,7 @@ button:disabled:hover {
   margin-left: auto;
 }
 .tag-chip {
-  font-size: 8px;
+  font-size: var(--fs-8, 8px);
   font-weight: 500;
   background: #f1f5e9;
   color: #92aa72;
@@ -2120,10 +2120,10 @@ button:disabled:hover {
   align-items: center;
   gap: 4px;
   color: #b4c2a1;
-  font-size: 8px;
+  font-size: var(--fs-8, 8px);
 }
 .saved-note p {
-  font-size: 11px;
+  font-size: var(--fs-11, 11px);
   color: #8ea476;
   line-height: 1.9;
   white-space: pre-wrap;
@@ -2157,12 +2157,12 @@ button:disabled:hover {
   stroke-width: 1.3;
 }
 .notes-empty > p {
-  font-size: 11px;
+  font-size: var(--fs-11, 11px);
   color: #abbc96;
   margin-top: 9px;
 }
 .notes-empty > span {
-  font-size: 9px;
+  font-size: var(--fs-9, 9px);
   color: #c1cdae;
 }
 .live-action-item {
@@ -2176,12 +2176,12 @@ button:disabled:hover {
   flex: 1;
 }
 .live-action-item strong {
-  font-size: 10px;
+  font-size: var(--fs-10, 10px);
   font-weight: 500;
   color: #8a9f74;
 }
 .live-action-item p {
-  font-size: 9px;
+  font-size: var(--fs-9, 9px);
   color: #b1c19a;
   margin-top: 5px;
 }
@@ -2197,7 +2197,7 @@ button:disabled:hover {
   border-top: 1px solid #edf3e5;
   background: #fcfdf9;
   color: #8aa56d;
-  font-size: 10px;
+  font-size: var(--fs-10, 10px);
   width: 100%;
   padding: 13px;
 }
@@ -2218,13 +2218,13 @@ button:disabled:hover {
 }
 .checkin-toggle strong {
   display: block;
-  font-size: 11px;
+  font-size: var(--fs-11, 11px);
   font-weight: 500;
   color: #839b69;
 }
 .checkin-toggle span {
   display: block;
-  font-size: 9px;
+  font-size: var(--fs-9, 9px);
   color: #b1c199;
   margin-top: 4px;
 }
@@ -2251,7 +2251,7 @@ button:disabled:hover {
   border-color: #d6e5c3;
 }
 .checkin-fields small {
-  font-size: 9px;
+  font-size: var(--fs-9, 9px);
   color: #b8c7a3;
 }
 .focus-view .conversation-heading {
@@ -2286,12 +2286,12 @@ button:disabled:hover {
 }
 .protocol-mark > span {
   font-family: Manrope, sans-serif;
-  font-size: 15px;
+  font-size: var(--fs-15, 15px);
   letter-spacing: -0.8px;
   font-weight: 750;
 }
 .protocol-document > .eyebrow {
-  font-size: 8px;
+  font-size: var(--fs-8, 8px);
   margin-bottom: 8px;
   color: #a3b48f;
 }
@@ -2300,7 +2300,7 @@ button:disabled:hover {
   letter-spacing: -0.8px;
 }
 .protocol-participants {
-  font-size: 11px;
+  font-size: var(--fs-11, 11px);
   color: #b0bf9c;
   margin-top: 10px;
   margin-bottom: 26px;
@@ -2310,14 +2310,14 @@ button:disabled:hover {
   border-top: 1px solid #eaf1e1;
 }
 .protocol-document > section > h3 {
-  font-size: 12px;
+  font-size: var(--fs-12, 12px);
   margin-bottom: 16px;
 }
 .protocol-agenda {
   display: flex;
   gap: 8px;
   align-items: center;
-  font-size: 11px;
+  font-size: var(--fs-11, 11px);
   color: #8fa775;
   padding: 6px 0;
 }
@@ -2331,7 +2331,7 @@ button:disabled:hover {
 .protocol-note > p {
   white-space: pre-wrap;
   line-height: 1.9;
-  font-size: 11px;
+  font-size: var(--fs-11, 11px);
   color: #8da772;
   margin-top: 7px;
   overflow-wrap: anywhere;
@@ -2350,12 +2350,12 @@ button:disabled:hover {
   flex: 1;
 }
 .protocol-action strong {
-  font-size: 11px;
+  font-size: var(--fs-11, 11px);
   font-weight: 500;
   color: #87a06b;
 }
 .protocol-action p {
-  font-size: 9px;
+  font-size: var(--fs-9, 9px);
   color: #b1c39a;
   margin-top: 5px;
 }
@@ -2373,12 +2373,12 @@ button:disabled:hover {
   flex: 1;
 }
 .protocol-confirmation strong {
-  font-size: 11px;
+  font-size: var(--fs-11, 11px);
   color: #90ab74;
   font-weight: 500;
 }
 .protocol-confirmation p {
-  font-size: 10px;
+  font-size: var(--fs-10, 10px);
   line-height: 1.8;
   color: #adc198;
   margin-top: 5px;
@@ -2392,11 +2392,11 @@ button:disabled:hover {
   padding: 23px;
 }
 .side-card > h3 {
-  font-size: 15px;
+  font-size: var(--fs-15, 15px);
   margin-top: 14px;
 }
 .side-card > p {
-  font-size: 11px;
+  font-size: var(--fs-11, 11px);
   color: #a1b38e;
   line-height: 1.9;
   margin-top: 9px;
@@ -2409,7 +2409,7 @@ button:disabled:hover {
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 8px;
+  font-size: var(--fs-8, 8px);
   color: #b1c39b;
   margin-top: 11px;
 }
@@ -2418,11 +2418,11 @@ button:disabled:hover {
   align-items: center;
   gap: 6px;
   margin-top: 0;
-  font-size: 12px;
+  font-size: var(--fs-12, 12px);
   color: #a59ab7;
 }
 .private-summary > p {
-  font-size: 10px;
+  font-size: var(--fs-10, 10px);
   color: #b8acc8;
 }
 .settings-page {
@@ -2436,7 +2436,7 @@ button:disabled:hover {
   display: flex;
   gap: 9px;
   align-items: center;
-  font-size: 15px;
+  font-size: var(--fs-15, 15px);
   margin-bottom: 20px;
 }
 .settings-row {
@@ -2448,11 +2448,11 @@ button:disabled:hover {
   border-top: 1px solid #ebf0e2;
 }
 .settings-row strong {
-  font-size: 12px;
+  font-size: var(--fs-12, 12px);
   font-weight: 550;
 }
 .settings-row p {
-  font-size: 11px;
+  font-size: var(--fs-11, 11px);
   color: #a6b793;
   line-height: 1.8;
   margin-top: 5px;
@@ -2478,11 +2478,11 @@ button:disabled:hover {
   margin-top: 2px;
 }
 .privacy-rows strong {
-  font-size: 12px;
+  font-size: var(--fs-12, 12px);
   font-weight: 550;
 }
 .privacy-rows p {
-  font-size: 11px;
+  font-size: var(--fs-11, 11px);
   line-height: 1.9;
   color: #a4b591;
   max-width: 620px;
@@ -2508,7 +2508,7 @@ button:disabled:hover {
   font-size: 18px;
 }
 .app-loading p {
-  font-size: 12px;
+  font-size: var(--fs-12, 12px);
   color: #a0b18e;
   margin-top: 9px;
 }
@@ -2528,7 +2528,7 @@ button:disabled:hover {
 }
 .login-required p {
   color: #a1b18e;
-  font-size: 12px;
+  font-size: var(--fs-12, 12px);
 }
 .sync-error {
   margin: 20px 35px 0;
@@ -2543,10 +2543,10 @@ button:disabled:hover {
 }
 .sync-error > p {
   flex: 1;
-  font-size: 11px;
+  font-size: var(--fs-11, 11px);
 }
 .sync-error .btn {
-  font-size: 10px;
+  font-size: var(--fs-10, 10px);
 }
 .padding-20 {
   padding: 20px;
@@ -2572,7 +2572,7 @@ button:disabled:hover {
   align-items: center;
   gap: 7px;
   color: #9ab380;
-  font-size: 11px;
+  font-size: var(--fs-11, 11px);
 }
 .shared-content {
   max-width: 780px;
@@ -2585,20 +2585,20 @@ button:disabled:hover {
 }
 .shared-intro > .eyebrow {
   justify-content: center;
-  font-size: 9px;
+  font-size: var(--fs-9, 9px);
   margin-bottom: 17px;
 }
 .shared-intro > .avatar {
   width: 53px;
   height: 53px;
-  font-size: 15px;
+  font-size: var(--fs-15, 15px);
   margin-bottom: 17px;
 }
 .shared-intro > h1 {
   font-size: 27px;
 }
 .shared-intro > p {
-  font-size: 12px;
+  font-size: var(--fs-12, 12px);
   color: #a3b88c;
   margin-top: 10px;
 }
@@ -2607,7 +2607,7 @@ button:disabled:hover {
   justify-content: center;
   gap: 20px;
   color: #a0b587;
-  font-size: 10px;
+  font-size: var(--fs-10, 10px);
   margin-top: 18px;
 }
 .shared-meeting-meta > span {
@@ -2621,7 +2621,7 @@ button:disabled:hover {
 }
 .shared-section > h2 {
   margin-bottom: 18px;
-  font-size: 15px;
+  font-size: var(--fs-15, 15px);
 }
 .shared-agenda-item {
   display: flex;
@@ -2631,13 +2631,13 @@ button:disabled:hover {
   border-top: 1px solid #eef4e5;
 }
 .shared-agenda-item strong {
-  font-size: 11px;
+  font-size: var(--fs-11, 11px);
   font-weight: 500;
   color: #8ca775;
 }
 .shared-agenda-item small {
   display: block;
-  font-size: 9px;
+  font-size: var(--fs-9, 9px);
   color: #b7c9a5;
   margin-top: 3px;
 }
@@ -2655,7 +2655,7 @@ button:disabled:hover {
   display: flex;
   gap: 6px;
   align-items: center;
-  font-size: 10px;
+  font-size: var(--fs-10, 10px);
   color: #a5bc8d;
 }
 .shared-confirm {
@@ -2670,10 +2670,10 @@ button:disabled:hover {
   flex: 1;
 }
 .shared-confirm h3 {
-  font-size: 13px;
+  font-size: var(--fs-13, 13px);
 }
 .shared-confirm p {
-  font-size: 10px;
+  font-size: var(--fs-10, 10px);
   color: #a5bd8d;
   margin-top: 6px;
   line-height: 1.8;
@@ -2684,7 +2684,7 @@ button:disabled:hover {
   gap: 8px;
   text-align: center;
   color: #afc29b;
-  font-size: 9px;
+  font-size: var(--fs-9, 9px);
   line-height: 1.9;
   margin: 28px auto 0;
   max-width: 590px;
@@ -2696,7 +2696,7 @@ button:disabled:hover {
   text-align: center;
   border-top: 1px solid #e7f0dd;
   padding: 20px;
-  font-size: 10px;
+  font-size: var(--fs-10, 10px);
   color: #aec29a;
 }
 .page-enter {
@@ -2760,10 +2760,10 @@ button:disabled:hover {
     padding: 20px 22px;
   }
   .stat-label {
-    font-size: 12px;
+    font-size: var(--fs-12, 12px);
   }
   .stat-footer {
-    font-size: 10px;
+    font-size: var(--fs-10, 10px);
   }
   .stat-value {
     font-size: 36px;
@@ -2773,40 +2773,40 @@ button:disabled:hover {
     padding-bottom: 16px;
   }
   .person-cell strong {
-    font-size: 12px;
+    font-size: var(--fs-12, 12px);
   }
   .person-cell > div > span {
-    font-size: 10px;
+    font-size: var(--fs-10, 10px);
   }
   .next-meeting > div {
-    font-size: 11px;
+    font-size: var(--fs-11, 11px);
   }
   .next-meeting small {
-    font-size: 10px;
+    font-size: var(--fs-10, 10px);
   }
   .badge {
-    font-size: 9px;
+    font-size: var(--fs-9, 9px);
   }
   .meeting-card {
     padding: 20px;
   }
   .meeting-person h3 {
-    font-size: 14px;
+    font-size: var(--fs-14, 14px);
   }
   .meeting-person p {
-    font-size: 11px;
+    font-size: var(--fs-11, 11px);
   }
   .meeting-time {
-    font-size: 11px;
+    font-size: var(--fs-11, 11px);
   }
   .attention-item > div > a {
-    font-size: 11px;
+    font-size: var(--fs-11, 11px);
   }
   .attention-item p {
-    font-size: 9px;
+    font-size: var(--fs-9, 9px);
   }
   .meeting-meta {
-    font-size: 9px;
+    font-size: var(--fs-9, 9px);
   }
   .section-title h2 {
     font-size: 17px;
@@ -2834,7 +2834,7 @@ button:disabled:hover {
     display: none;
   }
   .greeting-actions .date-pill {
-    font-size: 9px;
+    font-size: var(--fs-9, 9px);
   }
   .dashboard-greeting h1 {
     font-size: 28px;
@@ -2846,10 +2846,10 @@ button:disabled:hover {
     padding: 14px;
   }
   .stat-label {
-    font-size: 9px;
+    font-size: var(--fs-9, 9px);
   }
   .stat-value > span {
-    font-size: 9px;
+    font-size: var(--fs-9, 9px);
   }
   .dashboard-middle {
     grid-template-columns: minmax(0, 1fr) 260px;
@@ -2862,21 +2862,21 @@ button:disabled:hover {
     gap: 8px;
   }
   .meeting-person h3 {
-    font-size: 11px;
+    font-size: var(--fs-11, 11px);
   }
   .meeting-person .avatar.lg {
     width: 34px;
     height: 34px;
-    font-size: 10px;
+    font-size: var(--fs-10, 10px);
   }
   .meeting-time {
-    font-size: 9px;
+    font-size: var(--fs-9, 9px);
   }
   .meeting-top {
     margin-bottom: 16px;
   }
   .meeting-time > span {
-    font-size: 8px;
+    font-size: var(--fs-8, 8px);
   }
   .meeting-meta .prepared {
     display: none;
@@ -2889,7 +2889,7 @@ button:disabled:hover {
     padding-right: 14px;
   }
   .table-toolbar .tab-group > button {
-    font-size: 9px;
+    font-size: var(--fs-9, 9px);
     padding: 7px 8px;
   }
   .table-toolbar .search-input {
@@ -2934,7 +2934,7 @@ button:disabled:hover {
     min-width: 115px;
   }
   .conversation-row > .btn {
-    font-size: 9px;
+    font-size: var(--fs-9, 9px);
     padding: 8px;
   }
   .conversation-row > .avatar.lg {
@@ -2964,17 +2964,17 @@ button:disabled:hover {
     padding: 9px 6px;
   }
   .workspace-switch > div > span {
-    font-size: 8px;
+    font-size: var(--fs-8, 8px);
   }
   .workspace-switch strong {
-    font-size: 9px;
+    font-size: var(--fs-9, 9px);
   }
   .workspace-avatar {
     height: 28px;
     width: 28px;
   }
   .nav-item {
-    font-size: 11px;
+    font-size: var(--fs-11, 11px);
     gap: 9px;
     padding: 10px;
   }
@@ -2984,13 +2984,13 @@ button:disabled:hover {
   .profile-avatar {
     width: 29px;
     height: 29px;
-    font-size: 9px;
+    font-size: var(--fs-9, 9px);
   }
   .sidebar-note {
     padding: 13px 11px;
   }
   .sidebar-note > strong {
-    font-size: 10px;
+    font-size: var(--fs-10, 10px);
   }
   .dashboard-middle {
     grid-template-columns: minmax(0, 1fr);
@@ -3007,10 +3007,10 @@ button:disabled:hover {
   .meeting-person .avatar.lg {
     width: 40px;
     height: 40px;
-    font-size: 12px;
+    font-size: var(--fs-12, 12px);
   }
   .meeting-person h3 {
-    font-size: 12px;
+    font-size: var(--fs-12, 12px);
   }
   .meeting-meta .prepared {
     display: flex;
@@ -3031,19 +3031,19 @@ button:disabled:hover {
     gap: 5px;
   }
   .stat-value > span {
-    font-size: 8px;
+    font-size: var(--fs-8, 8px);
   }
   .stat-footer {
-    font-size: 8px;
+    font-size: var(--fs-8, 8px);
   }
   .stat-footer .today-chip {
-    font-size: 7px;
+    font-size: var(--fs-7, 7px);
   }
   .greeting-actions .date-pill {
     display: none;
   }
   .greeting-actions .btn {
-    font-size: 10px;
+    font-size: var(--fs-10, 10px);
     padding: 9px 11px;
   }
   .dashboard-greeting {
@@ -3053,7 +3053,7 @@ button:disabled:hover {
     font-size: 26px;
   }
   .dashboard-greeting p {
-    font-size: 11px;
+    font-size: var(--fs-11, 11px);
   }
   .team-table th:nth-child(4),
   .team-table td:nth-child(4) {
@@ -3075,7 +3075,7 @@ button:disabled:hover {
   }
   .team-table th {
     padding-top: 15px;
-    font-size: 7px;
+    font-size: var(--fs-7, 7px);
   }
   .task-badges {
     flex-direction: column;
@@ -3088,10 +3088,10 @@ button:disabled:hover {
     padding: 17px;
   }
   .panel-heading h2 {
-    font-size: 12px;
+    font-size: var(--fs-12, 12px);
   }
   .panel-heading p {
-    font-size: 9px;
+    font-size: var(--fs-9, 9px);
   }
   .agenda-items {
     padding-left: 17px;
@@ -3105,16 +3105,16 @@ button:disabled:hover {
     width: 20px;
   }
   .agenda-copy > span {
-    font-size: 10px;
+    font-size: var(--fs-10, 10px);
   }
   .agenda-item {
     gap: 8px;
   }
   .agenda-copy > small {
-    font-size: 8px;
+    font-size: var(--fs-8, 8px);
   }
   .agenda-copy .priority-label {
-    font-size: 7px;
+    font-size: var(--fs-7, 7px);
   }
   .note-composer,
   .saved-notes {
@@ -3127,7 +3127,7 @@ button:disabled:hover {
     gap: 9px;
   }
   .note-filters button {
-    font-size: 7px;
+    font-size: var(--fs-7, 7px);
   }
   .note-composer-bottom {
     padding: 8px;
@@ -3136,10 +3136,10 @@ button:disabled:hover {
     display: none;
   }
   .note-composer-bottom .save-note {
-    font-size: 8px;
+    font-size: var(--fs-8, 8px);
   }
   .note-composer-bottom > select {
-    font-size: 8px;
+    font-size: var(--fs-8, 8px);
   }
   .agenda-footer {
     padding-left: 17px;
@@ -3160,14 +3160,14 @@ button:disabled:hover {
     display: none;
   }
   .conversation-details {
-    font-size: 9px;
+    font-size: var(--fs-9, 9px);
     min-width: 100px;
   }
   .conversation-person h3 {
-    font-size: 12px;
+    font-size: var(--fs-12, 12px);
   }
   .conversation-person > p {
-    font-size: 9px;
+    font-size: var(--fs-9, 9px);
   }
 }
 @media (max-width: 760px) {
@@ -3193,14 +3193,14 @@ button:disabled:hover {
     font-size: 24px;
   }
   .sidebar .nav-item {
-    font-size: 12px;
+    font-size: var(--fs-12, 12px);
     padding: 12px;
   }
   .sidebar .workspace-switch strong {
-    font-size: 11px;
+    font-size: var(--fs-11, 11px);
   }
   .sidebar .workspace-switch > div > span {
-    font-size: 9px;
+    font-size: var(--fs-9, 9px);
   }
   .sidebar .workspace-switch {
     padding: 12px;
@@ -3229,7 +3229,7 @@ button:disabled:hover {
     display: none;
   }
   .topbar-left > strong {
-    font-size: 11px;
+    font-size: var(--fs-11, 11px);
   }
   .topbar-actions {
     gap: 14px;
@@ -3242,11 +3242,11 @@ button:disabled:hover {
   }
   .mode-banner {
     padding: 8px 20px;
-    font-size: 8px;
+    font-size: var(--fs-8, 8px);
     gap: 8px;
   }
   .mode-banner > button {
-    font-size: 8px;
+    font-size: var(--fs-8, 8px);
   }
   .mode-banner > span {
     gap: 5px;
@@ -3262,14 +3262,14 @@ button:disabled:hover {
     font-size: 26px;
   }
   .dashboard-greeting .eyebrow {
-    font-size: 8px;
+    font-size: var(--fs-8, 8px);
     letter-spacing: 1.3px;
   }
   .dashboard-greeting p {
-    font-size: 10px;
+    font-size: var(--fs-10, 10px);
   }
   .greeting-actions > .btn {
-    font-size: 9px;
+    font-size: var(--fs-9, 9px);
     gap: 5px;
     min-height: 33px;
     padding: 8px 10px;
@@ -3286,7 +3286,7 @@ button:disabled:hover {
     padding: 14px 15px;
   }
   .stat-label {
-    font-size: 10px;
+    font-size: var(--fs-10, 10px);
     align-items: center;
   }
   .stat-icon {
@@ -3298,10 +3298,10 @@ button:disabled:hover {
     gap: 8px;
   }
   .stat-value > span {
-    font-size: 9px;
+    font-size: var(--fs-9, 9px);
   }
   .stat-footer {
-    font-size: 8px;
+    font-size: var(--fs-8, 8px);
     padding-top: 8px;
   }
   .dashboard-middle {
@@ -3314,34 +3314,34 @@ button:disabled:hover {
     margin-bottom: 17px;
   }
   .meeting-person h3 {
-    font-size: 11px;
+    font-size: var(--fs-11, 11px);
   }
   .meeting-person p {
-    font-size: 8px;
+    font-size: var(--fs-8, 8px);
   }
   .meeting-person .avatar.lg {
     width: 35px;
     height: 35px;
-    font-size: 10px;
+    font-size: var(--fs-10, 10px);
   }
   .meeting-meta {
-    font-size: 8px;
+    font-size: var(--fs-8, 8px);
   }
   .meeting-meta .prepared {
     display: none;
   }
   .section-title h2 {
-    font-size: 14px;
+    font-size: var(--fs-14, 14px);
   }
   .section-title p {
-    font-size: 9px;
+    font-size: var(--fs-9, 9px);
   }
   .text-link {
-    font-size: 9px;
+    font-size: var(--fs-9, 9px);
     gap: 5px;
   }
   .team-section .section-title .btn {
-    font-size: 9px;
+    font-size: var(--fs-9, 9px);
     padding: 7px 8px;
   }
   .table-toolbar {
@@ -3351,17 +3351,17 @@ button:disabled:hover {
     gap: 4px;
   }
   .table-toolbar .tab-group > button {
-    font-size: 8px;
+    font-size: var(--fs-8, 8px);
     padding: 6px 7px;
     gap: 5px;
   }
   .table-toolbar .tab-group > button > span {
-    font-size: 7px;
+    font-size: var(--fs-7, 7px);
     min-width: 13px;
     height: 13px;
   }
   .team-table th {
-    font-size: 7px;
+    font-size: var(--fs-7, 7px);
     letter-spacing: 0.25px;
     padding: 13px 10px;
   }
@@ -3375,27 +3375,27 @@ button:disabled:hover {
   .person-cell .avatar {
     width: 28px;
     height: 28px;
-    font-size: 9px;
+    font-size: var(--fs-9, 9px);
   }
   .person-cell strong {
-    font-size: 10px;
+    font-size: var(--fs-10, 10px);
   }
   .person-cell > div > span {
-    font-size: 8px;
+    font-size: var(--fs-8, 8px);
   }
   .team-table td:first-child,
   .team-table th:first-child {
     padding-left: 14px;
   }
   .next-meeting > div {
-    font-size: 9px;
+    font-size: var(--fs-9, 9px);
     gap: 5px;
   }
   .next-meeting small {
-    font-size: 8px;
+    font-size: var(--fs-8, 8px);
   }
   .badge {
-    font-size: 7px;
+    font-size: var(--fs-7, 7px);
     padding: 2px 5px;
     gap: 4px;
   }
@@ -3411,7 +3411,7 @@ button:disabled:hover {
     padding-right: 10px;
   }
   .table-bottom {
-    font-size: 7px;
+    font-size: var(--fs-7, 7px);
     padding: 10px 14px;
   }
   .table-bottom > span:last-child {
@@ -3419,7 +3419,7 @@ button:disabled:hover {
   }
   .dashboard-footer {
     margin-top: 19px;
-    font-size: 8px;
+    font-size: var(--fs-8, 8px);
   }
   .dashboard-footer > span:last-child {
     display: none;
@@ -3432,12 +3432,12 @@ button:disabled:hover {
     font-size: 25px;
   }
   .page-heading > div > p {
-    font-size: 10px;
+    font-size: var(--fs-10, 10px);
     max-width: 230px;
     line-height: 1.8;
   }
   .page-heading > .btn {
-    font-size: 9px;
+    font-size: var(--fs-9, 9px);
     padding: 8px 10px;
     margin-top: 23px;
   }
@@ -3487,14 +3487,14 @@ button:disabled:hover {
   .conversation-heading-person .avatar {
     width: 40px;
     height: 40px;
-    font-size: 11px;
+    font-size: var(--fs-11, 11px);
     margin-top: 7px;
   }
   .conversation-heading .eyebrow {
-    font-size: 7px;
+    font-size: var(--fs-7, 7px);
   }
   .conversation-subline {
-    font-size: 9px;
+    font-size: var(--fs-9, 9px);
     gap: 10px;
     margin-top: 5px;
   }
@@ -3504,7 +3504,7 @@ button:disabled:hover {
     margin-left: 52px;
   }
   .conversation-heading-actions .btn {
-    font-size: 10px;
+    font-size: var(--fs-10, 10px);
   }
   .conversation-breadcrumb {
     margin-bottom: 18px;
@@ -3515,13 +3515,13 @@ button:disabled:hover {
     margin-bottom: 20px;
   }
   .conversation-steps > a {
-    font-size: 8px;
+    font-size: var(--fs-8, 8px);
     gap: 5px;
   }
   .conversation-steps > a > span {
     width: 17px;
     height: 17px;
-    font-size: 7px;
+    font-size: var(--fs-7, 7px);
   }
   .conversation-steps > div {
     width: 15px;
@@ -3534,20 +3534,20 @@ button:disabled:hover {
     padding: 18px 20px;
   }
   .panel-heading h2 {
-    font-size: 14px;
+    font-size: var(--fs-14, 14px);
   }
   .panel-heading p {
-    font-size: 10px;
+    font-size: var(--fs-10, 10px);
   }
   .agenda-items {
     padding-left: 20px;
     padding-right: 20px;
   }
   .agenda-copy > span {
-    font-size: 12px;
+    font-size: var(--fs-12, 12px);
   }
   .agenda-copy > small {
-    font-size: 9px;
+    font-size: var(--fs-9, 9px);
   }
   .agenda-controls {
     max-width: none;
@@ -3573,7 +3573,7 @@ button:disabled:hover {
   }
   .note-composer > textarea {
     min-height: 110px;
-    font-size: 12px;
+    font-size: var(--fs-12, 12px);
   }
   .note-filters {
     padding-left: 20px;
@@ -3581,11 +3581,11 @@ button:disabled:hover {
     gap: 14px;
   }
   .note-filters > button {
-    font-size: 8px;
+    font-size: var(--fs-8, 8px);
   }
   .note-composer-bottom .save-note,
   .note-composer-bottom > select {
-    font-size: 9px;
+    font-size: var(--fs-9, 9px);
   }
   .note-composer-bottom {
     padding: 10px;
@@ -3594,7 +3594,7 @@ button:disabled:hover {
     padding: 32px 12px;
   }
   .saved-note > p {
-    font-size: 12px;
+    font-size: var(--fs-12, 12px);
   }
   .protocol-document {
     padding: 24px;
@@ -3616,11 +3616,11 @@ button:disabled:hover {
     gap: 15px;
   }
   .settings-row .btn {
-    font-size: 9px;
+    font-size: var(--fs-9, 9px);
     padding: 8px 10px;
   }
   .settings-row p {
-    font-size: 10px;
+    font-size: var(--fs-10, 10px);
   }
   .modal {
     padding: 23px 20px;
@@ -3631,10 +3631,10 @@ button:disabled:hover {
     font-size: 19px;
   }
   .modal-title p {
-    font-size: 11px;
+    font-size: var(--fs-11, 11px);
   }
   .field {
-    font-size: 11px;
+    font-size: var(--fs-11, 11px);
   }
   .field > input,
   .field > select,
@@ -3653,14 +3653,14 @@ button:disabled:hover {
     gap: 8px;
   }
   .modal-actions .btn {
-    font-size: 10px;
+    font-size: var(--fs-10, 10px);
     padding: 9px 11px;
   }
   .share-security {
     padding: 13px;
   }
   .share-security p {
-    font-size: 10px;
+    font-size: var(--fs-10, 10px);
   }
   .sync-error {
     margin: 15px 20px 0;
@@ -3685,7 +3685,7 @@ button:disabled:hover {
     height: 29px;
   }
   .shared-topbar > span {
-    font-size: 8px;
+    font-size: var(--fs-8, 8px);
     gap: 4px;
   }
   .shared-content {
@@ -3698,7 +3698,7 @@ button:disabled:hover {
     padding: 20px;
   }
   .shared-section h2 {
-    font-size: 14px;
+    font-size: var(--fs-14, 14px);
   }
   .shared-agenda-form > div {
     flex-wrap: wrap;
@@ -3715,7 +3715,7 @@ button:disabled:hover {
   }
   .shared-meeting-meta {
     gap: 13px;
-    font-size: 9px;
+    font-size: var(--fs-9, 9px);
   }
   .notification-popover {
     right: -45px;
@@ -3734,14 +3734,14 @@ button:disabled:hover {
     font-size: 23px;
   }
   .dashboard-greeting .eyebrow {
-    font-size: 7px;
+    font-size: var(--fs-7, 7px);
     letter-spacing: 1px;
   }
   .dashboard-greeting p {
-    font-size: 9px;
+    font-size: var(--fs-9, 9px);
   }
   .greeting-actions > .btn {
-    font-size: 8px;
+    font-size: var(--fs-8, 8px);
     padding: 7px 8px;
   }
   .stats-grid {
@@ -3751,7 +3751,7 @@ button:disabled:hover {
     padding: 12px;
   }
   .stat-label {
-    font-size: 9px;
+    font-size: var(--fs-9, 9px);
   }
   .stat-value {
     font-size: 27px;
@@ -3763,29 +3763,29 @@ button:disabled:hover {
     padding: 12px;
   }
   .meeting-time {
-    font-size: 8px;
+    font-size: var(--fs-8, 8px);
     gap: 3px;
   }
   .meeting-top .badge {
-    font-size: 6px;
+    font-size: var(--fs-6, 6px);
   }
   .meeting-person h3 {
-    font-size: 10px;
+    font-size: var(--fs-10, 10px);
   }
   .meeting-person .avatar.lg {
     height: 30px;
     width: 30px;
-    font-size: 9px;
+    font-size: var(--fs-9, 9px);
   }
   .meeting-person {
     gap: 7px;
   }
   .meeting-buttons .btn {
-    font-size: 8px;
+    font-size: var(--fs-8, 8px);
     padding: 6px 8px;
   }
   .table-toolbar .tab-group > button {
-    font-size: 7px;
+    font-size: var(--fs-7, 7px);
     padding: 6px;
   }
   .team-table th:nth-child(3),
@@ -3793,13 +3793,13 @@ button:disabled:hover {
     display: none;
   }
   .mode-banner strong {
-    font-size: 7px;
+    font-size: var(--fs-7, 7px);
   }
   .mode-banner > button {
-    font-size: 7px;
+    font-size: var(--fs-7, 7px);
   }
   .section-title .text-link {
-    font-size: 8px;
+    font-size: var(--fs-8, 8px);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -3896,7 +3896,7 @@ button:disabled:hover {
 }
 .protocol-document > section > .muted,
 .shared-section > .muted {
-  font-size: 11px;
+  font-size: var(--fs-11, 11px);
   color: #8b9881;
 }
 .checkin-toggle strong,
@@ -3916,10 +3916,10 @@ button:disabled:hover {
   color: #8c9d7c;
 }
 .person-cell strong {
-  font-size: 11px;
+  font-size: var(--fs-11, 11px);
 }
 .person-cell > div > span {
-  font-size: 9px;
+  font-size: var(--fs-9, 9px);
 }
 .stat-label {
   color: #788579;
@@ -3936,49 +3936,49 @@ button:disabled:hover {
     padding-bottom: 14px;
   }
   .person-cell strong {
-    font-size: 12px;
+    font-size: var(--fs-12, 12px);
   }
   .person-cell > div > span {
-    font-size: 10px;
+    font-size: var(--fs-10, 10px);
   }
   .next-meeting > div {
-    font-size: 10px;
+    font-size: var(--fs-10, 10px);
   }
   .next-meeting small {
-    font-size: 9px;
+    font-size: var(--fs-9, 9px);
   }
   .last-meeting {
-    font-size: 10px;
+    font-size: var(--fs-10, 10px);
   }
   .meeting-person h3 {
-    font-size: 13px;
+    font-size: var(--fs-13, 13px);
   }
   .meeting-person p {
-    font-size: 10px;
+    font-size: var(--fs-10, 10px);
   }
   .meeting-time {
-    font-size: 11px;
+    font-size: var(--fs-11, 11px);
   }
   .meeting-time > span {
-    font-size: 10px;
+    font-size: var(--fs-10, 10px);
   }
   .attention-item > div > a {
-    font-size: 10px;
+    font-size: var(--fs-10, 10px);
   }
   .attention-item p {
-    font-size: 9px;
+    font-size: var(--fs-9, 9px);
   }
   .meeting-meta {
-    font-size: 9px;
+    font-size: var(--fs-9, 9px);
   }
   .meeting-buttons .btn {
-    font-size: 10px;
+    font-size: var(--fs-10, 10px);
   }
   .badge {
-    font-size: 9px;
+    font-size: var(--fs-9, 9px);
   }
   .nav-item {
-    font-size: 12px;
+    font-size: var(--fs-12, 12px);
   }
 }
 @media (max-width: 760px) {
@@ -3987,16 +3987,16 @@ button:disabled:hover {
     font-size: 16px;
   }
   .saved-note p {
-    font-size: 12px;
+    font-size: var(--fs-12, 12px);
   }
   .agenda-copy > span {
-    font-size: 12px;
+    font-size: var(--fs-12, 12px);
   }
 }
 
 /* Hoher Textkontrast auf den ruhigen, hellen Oberflächen. */
 .badge {
-  font-size: 10px;
+  font-size: var(--fs-10, 10px);
 }
 .badge.neutral {
   color: #626e62;
@@ -4039,14 +4039,14 @@ button:disabled:hover {
   color: #73816d;
 }
 .team-table th {
-  font-size: 9px;
+  font-size: var(--fs-9, 9px);
   color: #788371;
 }
 .meeting-meta {
-  font-size: 10px;
+  font-size: var(--fs-10, 10px);
 }
 .meeting-person p {
-  font-size: 11px;
+  font-size: var(--fs-11, 11px);
 }
 .attention-item > div > a {
   color: #596650;
@@ -4110,7 +4110,7 @@ button:disabled:hover {
   color: #88749c;
 }
 .table-toolbar .tab-group > button {
-  font-size: 10px;
+  font-size: var(--fs-10, 10px);
 }
 .task-badges {
   gap: 5px;
@@ -4123,72 +4123,72 @@ button:disabled:hover {
   color: #6e8062;
 }
 .table-bottom {
-  font-size: 9px;
+  font-size: var(--fs-9, 9px);
 }
 .sec-note-list article p {
   color: #718165;
 }
 .topbar-left,
 .nav-item {
-  font-size: 12px;
+  font-size: var(--fs-12, 12px);
 }
 .breadcrumb-root {
   color: #828e7c;
 }
 .shared-section > .muted {
-  font-size: 12px;
+  font-size: var(--fs-12, 12px);
 }
 .shared-agenda-item strong {
-  font-size: 12px;
+  font-size: var(--fs-12, 12px);
 }
 .protocol-note > p {
-  font-size: 12px;
+  font-size: var(--fs-12, 12px);
 }
 .protocol-agenda {
-  font-size: 12px;
+  font-size: var(--fs-12, 12px);
 }
 .protocol-action strong {
-  font-size: 12px;
+  font-size: var(--fs-12, 12px);
 }
 .shared-confirm p {
-  font-size: 11px;
+  font-size: var(--fs-11, 11px);
 }
 .conversation-breadcrumb {
-  font-size: 11px;
+  font-size: var(--fs-11, 11px);
 }
 @media (min-width: 1201px) {
   .stat-label {
-    font-size: 11px;
+    font-size: var(--fs-11, 11px);
   }
   .stat-footer {
-    font-size: 10px;
+    font-size: var(--fs-10, 10px);
   }
   .stat-value > span {
-    font-size: 11px;
+    font-size: var(--fs-11, 11px);
   }
   .meeting-person h3 {
-    font-size: 14px;
+    font-size: var(--fs-14, 14px);
   }
   .attention-title h2 {
-    font-size: 14px;
+    font-size: var(--fs-14, 14px);
   }
   .attention-panel > .muted {
-    font-size: 10px;
+    font-size: var(--fs-10, 10px);
   }
   .attention-item > div > a {
-    font-size: 11px;
+    font-size: var(--fs-11, 11px);
   }
   .attention-item p {
-    font-size: 10px;
+    font-size: var(--fs-10, 10px);
   }
   .attention-footer {
-    font-size: 10px;
+    font-size: var(--fs-10, 10px);
   }
   .section-title p {
-    font-size: 11px;
+    font-size: var(--fs-11, 11px);
   }
   .meeting-buttons .btn {
-    font-size: 11px;
+    font-size: var(--fs-11, 11px);
   }
   .attention-item {
     padding: 11px 0;
@@ -4196,24 +4196,24 @@ button:disabled:hover {
 }
 @media (max-width: 760px) {
   .badge {
-    font-size: 8px;
+    font-size: var(--fs-8, 8px);
   }
   .table-toolbar .tab-group > button {
-    font-size: 8px;
+    font-size: var(--fs-8, 8px);
   }
   .team-table th {
-    font-size: 7px;
+    font-size: var(--fs-7, 7px);
   }
   .meeting-person p {
-    font-size: 9px;
+    font-size: var(--fs-9, 9px);
   }
   .meeting-meta {
-    font-size: 8px;
+    font-size: var(--fs-8, 8px);
   }
   .table-bottom {
-    font-size: 8px;
+    font-size: var(--fs-8, 8px);
   }
   .shared-section .badge {
-    font-size: 9px;
+    font-size: var(--fs-9, 9px);
   }
 }
