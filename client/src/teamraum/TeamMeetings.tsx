@@ -281,6 +281,10 @@ export function TeamMeetingsPage() {
                 <span>
                   <Clock3 size={14} />
                   {formatDate(m.date, {
+                    weekday: "short",
+                    day: "numeric",
+                    month: "short",
+                    year: "numeric",
                     hour: "2-digit",
                     minute: "2-digit",
                   })}{" "}
@@ -288,7 +292,8 @@ export function TeamMeetingsPage() {
                 </span>
                 <span>
                   <MessageSquare size={14} />
-                  {m.agenda.length} Agendapunkte
+                  {m.agenda.length}{" "}
+                  {m.agenda.length === 1 ? "Agendapunkt" : "Agendapunkte"}
                   {proposals > 0 && ` (${proposals} aus dem Team)`}
                 </span>
               </div>

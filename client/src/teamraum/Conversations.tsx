@@ -147,6 +147,10 @@ export function ConversationsPage() {
                 <span>
                   <Clock3 size={14} />
                   {formatDate(c.date, {
+                    weekday: "short",
+                    day: "numeric",
+                    month: "short",
+                    year: "numeric",
                     hour: "2-digit",
                     minute: "2-digit",
                   })}{" "}
@@ -154,7 +158,8 @@ export function ConversationsPage() {
                 </span>
                 <span>
                   <MessageSquare size={14} />
-                  {c.agenda.length} Agendapunkte
+                  {c.agenda.length}{" "}
+                  {c.agenda.length === 1 ? "Agendapunkt" : "Agendapunkte"}
                 </span>
                 {c.status === "planned" &&
                   preparationOf(c).hints.map(hint => (
