@@ -8,7 +8,8 @@ import { useAuth } from "./_core/hooks/useAuth";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import NotFound from "./pages/NotFound";
-import { AppProvider } from "./teamraum/store";
+import { AppProvider, useApp } from "./teamraum/store";
+import { trpc } from "@/lib/trpc";
 import Shell, { SettingsPage } from "./teamraum/Shell";
 import Dashboard from "./teamraum/Dashboard";
 import { ConversationsPage, ConversationPage } from "./teamraum/Conversations";
@@ -32,9 +33,45 @@ import {
   HrPortalPage,
   AccessPage,
 } from "./teamraum/PortalPages";
+/**
+ * Someone who was invited as an employee and has no workspace of their own belongs in
+ * «Mein Bereich», not in an empty manager cockpit. Happens once per browser session.
+ */
+function EmployeeLanding() {
+  const { auth, loading, workspace } = useApp();
+  const [location, navigate] = useLocation();
+  const access = trpc.portal.access.useQuery(undefined, {
+    enabled: !!auth.user && location === "/",
+    retry: false,
+  });
+  useEffect(() => {
+    if (location !== "/" || loading || !access.data) return;
+    try {
+      if (sessionStorage.getItem("teamraum.landing")) return;
+    } catch {}
+    const hasOwnData =
+      workspace.people.length > 0 ||
+      workspace.conversations.length > 0 ||
+      (workspace.teamMeetings?.length ?? 0) > 0;
+    const invited = access.data.memberships.some(
+      item =>
+        item.role === "employee" &&
+        (item.status === "active" || item.status === "pending")
+    );
+    if (invited && !hasOwnData) {
+      try {
+        sessionStorage.setItem("teamraum.landing", "1");
+      } catch {}
+      navigate("/mein-bereich", { replace: true });
+    }
+  }, [location, loading, access.data, workspace]);
+  return null;
+}
+
 function WorkspaceRoutes() {
   return (
     <AppProvider>
+      <EmployeeLanding />
       <Shell>
         <Switch>
           <Route path="/" component={Dashboard} />
