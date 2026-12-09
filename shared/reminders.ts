@@ -27,6 +27,7 @@ export type NextStep = {
   personName: string;
 };
 export function requiresHr(workspace: Workspace, conversation: Conversation) {
+  if (conversation.hrRemovedAt) return false;
   return (
     conversation.hr?.required ??
     companySettings(workspace).hrRequired[conversation.type]

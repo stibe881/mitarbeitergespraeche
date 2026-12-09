@@ -112,6 +112,7 @@ export function applyHrCommand(
     // Only identity/date metadata is prefilled. Neither private nor shared notes are auto-copied.
     conversation.hr = initialHr(next, conversation, actorName.trim());
     delete conversation.confirmedAt;
+    delete conversation.hrRemovedAt;
     if (!hrRecordSchema.safeParse(conversation.hr).success)
       fail("Die Gesprächsdaten sind für das HR-Protokoll ungültig.");
     return next;

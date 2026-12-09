@@ -51,6 +51,8 @@ export type Conversation = {
   preparationDeadline?: string;
   /** Set by the manager when the preparation is done; see shared/preparation.ts. */
   preparedAt?: string;
+  /** The manager removed the HR protocol; the conversation no longer counts as pending for HR. */
+  hrRemovedAt?: string;
   energy?: number;
   workload?: string;
   blocker?: string;

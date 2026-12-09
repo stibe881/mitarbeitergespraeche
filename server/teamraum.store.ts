@@ -398,7 +398,7 @@ export async function deleteConversation(
   );
 }
 
-/** Removes only the HR record; the conversation stays. Handed-over records are refused. */
+/** Removes the HR protocol entirely; the conversation stays. Handed-over records are refused. */
 export async function deleteHrRecord(
   ownerId: number,
   conversationId: string,
@@ -412,10 +412,11 @@ export async function deleteHrRecord(
       const conversation = row.data.conversations.find(
         item => item.id === conversationId
       );
-      if (!conversation || conversation.archivedAt || !conversation.hr)
-        invalidShare();
-      if (conversation.hr.status === "submitted") deletionBlocked();
+      if (!conversation || conversation.archivedAt) invalidShare();
+      if (conversation.hr?.status === "submitted") deletionBlocked();
       delete conversation.hr;
+      // The conversation stays, but it no longer shows up as a pending HR protocol.
+      conversation.hrRemovedAt = new Date().toISOString();
       const nextRevision = await updateWorkspace(tx, ownerId, row);
       await appendAudit(
         tx,

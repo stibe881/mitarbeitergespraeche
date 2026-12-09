@@ -27,7 +27,7 @@ export default function HrInbox() {
   const [filter, setFilter] = useState("pending"),
     [search, setSearch] = useState("");
   const completed = w.conversations.filter(
-    c => c.status === "completed" && !c.archivedAt
+    c => c.status === "completed" && !c.archivedAt && !c.hrRemovedAt
   );
   const required = completed.filter(c => requiresHr(w, c));
   const pending = required.filter(c => c.hr?.status !== "submitted");
@@ -58,8 +58,10 @@ export default function HrInbox() {
       `HR-Protokoll von ${name} endgültig löschen?\n\n` +
         (finalized
           ? "Es enthält bereits finale Versionen. Diese gehen verloren. "
-          : "Der Entwurf geht verloren. ") +
-        "Das Gespräch selbst bleibt erhalten."
+          : c.hr
+            ? "Der Entwurf geht verloren. "
+            : "") +
+        "Der Eintrag verschwindet aus der Liste. Das Gespräch selbst bleibt erhalten."
     );
     if (ok && (await deleteHrRecord(c.id)))
       toast.success("HR-Protokoll gelöscht");
@@ -185,7 +187,7 @@ export default function HrInbox() {
                 </div>
                 <ArrowRight size={16} />
               </Link>
-              {c.hr && status !== "submitted" && (
+              {requiresHr(w, c) && status !== "submitted" && (
                 <button
                   type="button"
                   className="hr-inbox-delete"

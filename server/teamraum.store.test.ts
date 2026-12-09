@@ -6,6 +6,7 @@ import * as store from "./teamraum.store";
 import { hashShareToken, INVALID_SHARE_MESSAGE } from "./teamraum.logic";
 import { workspaceFixture } from "./teamraum.test-fixtures";
 import { applyHrCommand } from "../shared/hrLogic";
+import { requiresHr } from "../shared/reminders";
 import {
   HR_ACTOR,
   HR_CONVERSATION,
@@ -801,10 +802,36 @@ describe("owner-only deletion", () => {
       ).toBe(false);
     }
   });
-  it("answers the same when the conversation has no HR record", async () => {
+  it("removes the protocol entry completely, even before a record exists", async () => {
+    scriptedDatabase([[{ data: workspaceFixture(), revision: 2 }]]);
+    const result = await store.deleteHrRecord(73, "conversation-a", 2, "Chef");
+    const conversation = result.data.conversations.find(
+      c => c.id === "conversation-a"
+    )!;
+    expect(conversation.hrRemovedAt).toBeDefined();
+    expect(requiresHr(result.data, conversation)).toBe(false);
+  });
+  it("no longer lists a removed protocol as required, and a new one clears the mark", async () => {
+    scriptedDatabase([[{ data: hrWorkspace("draft"), revision: 2 }]]);
+    const result = await store.deleteHrRecord(73, HR_CONVERSATION, 2, "Chef");
+    const removed = result.data.conversations.find(
+      c => c.id === HR_CONVERSATION
+    )!;
+    expect(requiresHr(result.data, removed)).toBe(false);
+    const again = applyHrCommand(
+      result.data,
+      { type: "create", conversationId: HR_CONVERSATION },
+      HR_ACTOR,
+      HR_NOW
+    );
+    expect(
+      again.conversations.find(c => c.id === HR_CONVERSATION)?.hrRemovedAt
+    ).toBeUndefined();
+  });
+  it("refuses an unknown conversation", async () => {
     scriptedDatabase([[{ data: workspaceFixture(), revision: 2 }]]);
     await expect(
-      store.deleteHrRecord(73, "conversation-a", 2, "Chef")
+      store.deleteHrRecord(73, "gibt-es-nicht", 2, "Chef")
     ).rejects.toThrow();
   });
 });
