@@ -9,6 +9,28 @@ import { formatDate } from "@shared/teamraum";
 import type { HrContent, HrVersion, HrReview } from "@shared/hr";
 import { hrReviewMethodLabel, isEmbeddedCompanyLogo } from "@shared/hr";
 import { Badge } from "./ui";
+/**
+ * With agenda points the record reads point by point; the fixed headings only appear when they
+ * carry text. Records without points (written earlier) keep all six headings as before.
+ */
+export function hrDocumentSections(data: HrContent): [string, string][] {
+  const fixed: [string, string][] = [
+    ["Rückblick & Gesprächsergebnisse", data.summary],
+    ["Erfolge & Stärken", data.achievements],
+    ["Herausforderungen", data.challenges],
+    ["Feedback der vorgesetzten Person", data.managerFeedback],
+    ["Feedback der Mitarbeitenden", data.employeeFeedback],
+    ["Entwicklung & Unterstützung", data.development],
+  ];
+  const topics = data.topics ?? [];
+  if (!topics.length) return fixed;
+  const [summary, ...rest] = fixed;
+  return [
+    ...(summary[1].trim() ? [summary] : []),
+    ...topics.map(topic => [topic.title, topic.text] as [string, string]),
+    ...rest.filter(([, value]) => value.trim()),
+  ];
+}
 const displayDate = (value: string) =>
   value
     ? formatDate(value, { day: "2-digit", month: "2-digit", year: "numeric" })
@@ -26,14 +48,9 @@ export default function HrDocument({
 }) {
   const data = version?.content || content;
   const proof = version?.review || review;
-  const sections: [string, string][] = [
-    ["Rückblick & Gesprächsergebnisse", data.summary],
-    ["Erfolge & Stärken", data.achievements],
-    ["Herausforderungen", data.challenges],
-    ["Feedback der vorgesetzten Person", data.managerFeedback],
-    ["Feedback der Mitarbeitenden", data.employeeFeedback],
-    ["Entwicklung & Unterstützung", data.development],
-  ];
+  const sections = hrDocumentSections(data);
+  const goalsNumber = String(sections.length + 1).padStart(2, "0");
+  const statementNumber = String(sections.length + 2).padStart(2, "0");
   return (
     <article className="hr-paper">
       <div className="hr-paper-top">
@@ -107,7 +124,7 @@ export default function HrDocument({
       ))}
       <section className="hr-paper-section">
         <h3>
-          <span>07</span>Ziele & verbindliche Vereinbarungen
+          <span>{goalsNumber}</span>Ziele & verbindliche Vereinbarungen
         </h3>
         {data.goals.length ? (
           data.goals.map((goal, index) => (
@@ -147,7 +164,7 @@ export default function HrDocument({
       </section>
       <section className="hr-paper-section">
         <h3>
-          <span>08</span>Stellungnahme & abweichende Sichtweisen
+          <span>{statementNumber}</span>Stellungnahme & abweichende Sichtweisen
         </h3>
         <p className={!data.employeeStatement ? "hr-not-recorded" : ""}>
           {data.employeeStatement ||

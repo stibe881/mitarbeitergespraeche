@@ -66,6 +66,15 @@ function sharedHrContent(content: HrContent): HrContent {
     managerFeedback: content.managerFeedback,
     employeeFeedback: content.employeeFeedback,
     development: content.development,
+    ...(content.topics
+      ? {
+          topics: content.topics.map(topic => ({
+            id: topic.id,
+            title: topic.title,
+            text: topic.text,
+          })),
+        }
+      : {}),
     employeeStatement: content.employeeStatement,
     goals: content.goals.map(goal => ({
       id: goal.id,

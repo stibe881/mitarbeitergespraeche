@@ -1,4 +1,4 @@
-import type { Conversation, Workspace } from "./teamraum";
+import type { AgendaItem, Conversation, Workspace } from "./teamraum";
 import { companySettings } from "./collaboration";
 export type HrStatus =
   | "draft"
@@ -15,6 +15,8 @@ export type HrGoal = {
   due: string;
   support: string;
 };
+/** One agenda point of the conversation and what was officially recorded about it. */
+export type HrTopic = { id: string; title: string; text: string };
 export type HrContent = {
   companyName: string;
   companyLogo?: string;
@@ -33,6 +35,8 @@ export type HrContent = {
   managerFeedback: string;
   employeeFeedback: string;
   development: string;
+  /** Per agenda point. Absent on records written before this existed. */
+  topics?: HrTopic[];
   goals: HrGoal[];
   employeeStatement: string;
 };
@@ -133,6 +137,27 @@ export const hrReviewMethodLabel: Record<HrReview["method"], string> = {
   account: "Angemeldetes Mitarbeitendenkonto",
 };
 
+/**
+ * The record follows the agenda: one entry per agenda point, in agenda order, keeping the text
+ * already written. An entry whose point is gone stays at the end while it has text, so nothing
+ * that was written is lost silently.
+ */
+export function syncHrTopics(
+  agenda: readonly AgendaItem[],
+  topics: readonly HrTopic[] = []
+): HrTopic[] {
+  const written = new Map(topics.map(topic => [topic.id, topic]));
+  const current = agenda.map(item => ({
+    id: item.id,
+    title: item.text,
+    text: written.get(item.id)?.text ?? "",
+  }));
+  const known = new Set(agenda.map(item => item.id));
+  const orphans = topics.filter(
+    topic => !known.has(topic.id) && topic.text.trim() !== ""
+  );
+  return [...current, ...orphans];
+}
 export function initialHr(
   workspace: Workspace,
   conversation: Conversation,
@@ -169,6 +194,7 @@ export function initialHr(
       managerFeedback: "",
       employeeFeedback: "",
       development: "",
+      topics: syncHrTopics(conversation.agenda),
       employeeStatement: "",
       goals: [],
     },
@@ -185,8 +211,13 @@ export function hrMissingFields(content: HrContent): string[] {
     [content.conversationDate, "Gesprächsdatum"],
     [content.periodStart, "Zeitraum von"],
     [content.periodEnd, "Zeitraum bis"],
-    [content.summary, "Gesprächsergebnisse"],
   ];
+  // The results may be written per agenda point instead of as one summary.
+  const hasTopicText = (content.topics ?? []).some(
+    topic => topic.text.trim() !== ""
+  );
+  if (!content.summary.trim() && !hasTopicText)
+    fields.push(["", "Gesprächsergebnisse"]);
   const missing = fields
     .filter(([value]) => !value.trim())
     .map(([, label]) => label);

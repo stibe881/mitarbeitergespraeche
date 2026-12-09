@@ -25,11 +25,13 @@ import {
 import { toast } from "sonner";
 import NotFound from "@/pages/NotFound";
 import { uid, formatDate } from "@shared/teamraum";
+import { MAG_SCALE, magTopic } from "@shared/mag";
 import {
   hrMissingFields,
   hrStatusLabel,
   hrStatusTone,
   latestHrVersion,
+  syncHrTopics,
   type HrContent,
   type HrHandover,
   type HrVersion,
@@ -40,12 +42,12 @@ import HrDocument from "./HrDocument";
 import HrDelivery from "./HrDelivery";
 import { importableHrActions } from "./hrEditor";
 import "./hr.css";
-const resultSections: [keyof HrContent, string, string][] = [
-  [
-    "summary",
-    "Rückblick & Gesprächsergebnisse",
-    "Was wurde besprochen? Welche wesentlichen Erkenntnisse bleiben?",
-  ],
+const summarySection: [keyof HrContent, string, string] = [
+  "summary",
+  "Rückblick & Gesprächsergebnisse",
+  "Was wurde besprochen? Welche wesentlichen Erkenntnisse bleiben?",
+];
+const extraSections: [keyof HrContent, string, string][] = [
   [
     "achievements",
     "Erfolge & Stärken",
@@ -72,6 +74,7 @@ const resultSections: [keyof HrContent, string, string][] = [
     "Entwicklungsbedarf, Weiterbildung und vereinbarte Unterstützung.",
   ],
 ];
+const resultSections = [summarySection, ...extraSections];
 export default function HrPage({ id }: { id: string }) {
   const {
     workspace: w,
@@ -108,8 +111,15 @@ export default function HrPage({ id }: { id: string }) {
     [selectedNotes, setSelectedNotes] = useState<string[]>([]);
   const editorLock = useRef(false);
   const hrBusy = remoteHrBusy || editorBusy || !!c?.archivedAt;
+  const topics = syncHrTopics(c?.agenda || [], form?.topics);
+  const normalized = (content: HrContent): HrContent => ({
+    ...content,
+    topics: syncHrTopics(c?.agenda || [], content.topics),
+  });
   const localDirty = Boolean(
-    form && hr && JSON.stringify(form) !== JSON.stringify(hr.draft)
+    form &&
+      hr &&
+      JSON.stringify(normalized(form)) !== JSON.stringify(normalized(hr.draft))
   );
   useEffect(() => {
     if (!localDirty) return;
@@ -241,6 +251,33 @@ export default function HrPage({ id }: { id: string }) {
   const sharedNotes = c.notes.filter(n => n.visibility === "shared");
   const setField = (key: keyof HrContent, value: string) =>
     setForm(previous => (previous ? { ...previous, [key]: value } : previous));
+  const setTopicText = (topicId: string, text: string) =>
+    setForm(previous =>
+      previous
+        ? {
+            ...previous,
+            topics: syncHrTopics(c?.agenda || [], previous.topics).map(t =>
+              t.id === topicId ? { ...t, text } : t
+            ),
+          }
+        : previous
+    );
+  const adoptOwnView = (topicId: string, view: string) =>
+    setForm(previous =>
+      previous
+        ? {
+            ...previous,
+            topics: syncHrTopics(c?.agenda || [], previous.topics).map(t =>
+              t.id === topicId
+                ? {
+                    ...t,
+                    text: [t.text.trim(), view].filter(Boolean).join("\n\n"),
+                  }
+                : t
+            ),
+          }
+        : previous
+    );
   const withEditorLock = async (work: () => Promise<boolean>) => {
     if (editorLock.current) return false;
     editorLock.current = true;
@@ -253,7 +290,11 @@ export default function HrPage({ id }: { id: string }) {
     }
   };
   const persistDraft = async () => {
-    const ok = await runHr({ type: "save", conversationId: id, content: form });
+    const ok = await runHr({
+      type: "save",
+      conversationId: id,
+      content: normalized(form),
+    });
     if (ok) toast.success("HR-Entwurf gespeichert");
     return ok;
   };
@@ -305,7 +346,10 @@ export default function HrPage({ id }: { id: string }) {
       .filter(n => selectedNotes.includes(n.id))
       .map(n => n.text)
       .join("\n\n");
-    if (text) {
+    if (text && importTarget.startsWith("topic:")) {
+      adoptOwnView(importTarget.slice(6), text);
+      toast.success("Ausgewählte geteilte Notizen übernommen");
+    } else if (text) {
       setForm(previous =>
         previous
           ? {
@@ -576,20 +620,101 @@ export default function HrPage({ id }: { id: string }) {
                     </Button>
                   </div>
                   <div className="hr-editor-results">
-                    {resultSections.map(([key, label, placeholder]) => (
-                      <label className="field" key={key}>
-                        {label}
-                        {key === "summary" ? " *" : ""}
+                    {topics.map(topic => {
+                      const item = c.agenda.find(a => a.id === topic.id);
+                      const mag = item ? magTopic(item.topic) : undefined;
+                      const view = item
+                        ? [
+                            item.managerRating
+                              ? `Meine Einschätzung: ${MAG_SCALE[item.managerRating - 1]}`
+                              : "",
+                            item.managerNote?.trim() || "",
+                          ]
+                            .filter(Boolean)
+                            .join("\n")
+                        : "";
+                      return (
+                        <div className="field hr-topic" key={topic.id}>
+                          <label htmlFor={`hr-topic-${topic.id}`}>
+                            {mag ? `${mag.number}. ` : ""}
+                            {topic.title}
+                            {item?.author === "employee" && (
+                              <em> · von Mitarbeitenden eingebracht</em>
+                            )}
+                            {!item && <em> · nicht mehr in der Agenda</em>}
+                          </label>
+                          <textarea
+                            id={`hr-topic-${topic.id}`}
+                            maxLength={10000}
+                            rows={3}
+                            value={topic.text}
+                            onChange={e =>
+                              setTopicText(topic.id, e.target.value)
+                            }
+                            placeholder="Ergebnis, Vereinbarung oder Einschätzung zu diesem Punkt"
+                          />
+                          {view && (
+                            <div className="hr-topic-own">
+                              <span>
+                                <LockKeyhole size={11} /> Nur für dich sichtbar,
+                                nicht Teil des Protokolls
+                              </span>
+                              <p>{view}</p>
+                              <button
+                                type="button"
+                                onClick={() => adoptOwnView(topic.id, view)}
+                              >
+                                In Protokoll übernehmen
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                    {topics.length === 0 && (
+                      <label className="field">
+                        {summarySection[1]}
+                        {" *"}
                         <textarea
                           maxLength={10000}
-                          required={key === "summary"}
-                          rows={key === "summary" ? 5 : 3}
-                          value={form[key] as string}
-                          onChange={e => setField(key, e.target.value)}
-                          placeholder={placeholder}
+                          required
+                          rows={5}
+                          value={form.summary}
+                          onChange={e => setField("summary", e.target.value)}
+                          placeholder={summarySection[2]}
                         />
                       </label>
-                    ))}
+                    )}
+                    {topics.length > 0 && (
+                      <label className="field">
+                        Gesamtfazit
+                        <textarea
+                          maxLength={10000}
+                          rows={3}
+                          value={form.summary}
+                          onChange={e => setField("summary", e.target.value)}
+                          placeholder="Optional: Was bleibt insgesamt als Ergebnis?"
+                        />
+                      </label>
+                    )}
+                    <details
+                      className="hr-more"
+                      open={extraSections.some(([k]) => String(form[k]).trim())}
+                    >
+                      <summary>Weitere Rubriken</summary>
+                      {extraSections.map(([key, label, placeholder]) => (
+                        <label className="field" key={key}>
+                          {label}
+                          <textarea
+                            maxLength={10000}
+                            rows={3}
+                            value={form[key] as string}
+                            onChange={e => setField(key, e.target.value)}
+                            placeholder={placeholder}
+                          />
+                        </label>
+                      ))}
+                    </details>
                   </div>
                 </section>
                 <section className="panel hr-edit-section">
@@ -1256,9 +1381,10 @@ export default function HrPage({ id }: { id: string }) {
               value={importTarget}
               onChange={e => setImportTarget(e.target.value)}
             >
-              {resultSections.map(([key, label]) => (
-                <option key={key} value={key}>
-                  {label}
+              <option value="summary">Gesamtfazit</option>
+              {topics.map(t => (
+                <option key={t.id} value={`topic:${t.id}`}>
+                  {t.title}
                 </option>
               ))}
             </select>

@@ -10,11 +10,17 @@ import type {
   HrHandover,
   HrRecord,
   HrReview,
+  HrTopic,
   HrReviewInput,
   HrVersion,
 } from "./hr";
 
-export const HR_LIMITS = { goals: 30, versions: 100, handovers: 100 } as const;
+export const HR_LIMITS = {
+  goals: 30,
+  versions: 100,
+  handovers: 100,
+  topics: 100,
+} as const;
 const id = z.string().trim().min(1).max(128);
 const revision = z.number().int().min(1).max(2_147_483_646);
 const versionNumber = z.number().int().min(1).max(HR_LIMITS.versions);
@@ -55,6 +61,14 @@ export const hrGoalSchema = z
   })
   .strict();
 
+const hrTopicSchema = z
+  .object({
+    id: z.string().trim().min(1).max(128),
+    title: z.string().max(500),
+    text,
+  })
+  .strict() satisfies z.ZodType<HrTopic>;
+
 /** Empty fields are valid in internal drafts; completeness is checked before publication. */
 export const hrContentSchema = z
   .object({
@@ -75,11 +89,19 @@ export const hrContentSchema = z
     managerFeedback: text,
     employeeFeedback: text,
     development: text,
+    topics: z.array(hrTopicSchema).max(HR_LIMITS.topics).optional(),
     goals: z.array(hrGoalSchema).max(HR_LIMITS.goals),
     employeeStatement: text,
   })
   .strict()
   .superRefine((content, ctx) => {
+    const topicIds = (content.topics ?? []).map(topic => topic.id);
+    if (new Set(topicIds).size !== topicIds.length)
+      ctx.addIssue({
+        code: "custom",
+        path: ["topics"],
+        message: "Themen-IDs müssen eindeutig sein.",
+      });
     if (
       new Set(content.goals.map(goal => goal.id)).size !== content.goals.length
     )

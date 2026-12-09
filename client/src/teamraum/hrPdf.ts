@@ -242,12 +242,24 @@ export function buildHrPdf(
   field("Zeitraum bis", date(source.periodEnd));
   y += 4;
 
-  section("Rückblick & Gesprächsergebnisse", source.summary);
-  section("Erfolge", source.achievements);
-  section("Herausforderungen", source.challenges);
-  section("Feedback vorgesetzte Person", source.managerFeedback);
-  section("Feedback Mitarbeitende", source.employeeFeedback);
-  section("Entwicklung", source.development);
+  const topics = source.topics ?? [];
+  const fixed: [string, string][] = [
+    ["Rückblick & Gesprächsergebnisse", source.summary],
+    ["Erfolge", source.achievements],
+    ["Herausforderungen", source.challenges],
+    ["Feedback vorgesetzte Person", source.managerFeedback],
+    ["Feedback Mitarbeitende", source.employeeFeedback],
+    ["Entwicklung", source.development],
+  ];
+  // Same rule as the on-screen record: with agenda points, the fixed headings appear only when filled.
+  const entries: [string, string][] = topics.length
+    ? [
+        ...fixed.slice(0, 1).filter(([, value]) => value.trim()),
+        ...topics.map(topic => [topic.title, topic.text] as [string, string]),
+        ...fixed.slice(1).filter(([, value]) => value.trim()),
+      ]
+    : fixed;
+  for (const [title, value] of entries) section(title, value);
 
   heading("Ziele & Vereinbarungen");
   if (!source.goals.length) {

@@ -1426,3 +1426,55 @@
 .hr-editor-fields:disabled {
   opacity: 0.72;
 }
+.hr-topic > label {
+  font-weight: 600;
+}
+.hr-topic > label em {
+  font-weight: 400;
+  font-style: normal;
+  color: var(--muted-foreground, #6b7280);
+}
+.hr-topic-own {
+  margin-top: 6px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f4f6fb;
+  border: 1px dashed #c9d2e6;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+}
+.hr-topic-own > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: #5b6784;
+}
+.hr-topic-own p {
+  margin: 0;
+  white-space: pre-wrap;
+}
+.hr-topic-own button {
+  align-self: flex-start;
+  background: none;
+  border: 0;
+  padding: 4px 0;
+  color: var(--primary, #2b4acb);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.hr-more {
+  border-top: 1px solid #e5e7eb;
+  padding-top: 12px;
+}
+.hr-more > summary {
+  cursor: pointer;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+.hr-more .field + .field {
+  margin-top: 16px;
+}
