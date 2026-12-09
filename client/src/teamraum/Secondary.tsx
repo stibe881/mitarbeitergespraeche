@@ -21,6 +21,7 @@ import {
   Sparkles,
   Sprout,
   Target,
+  Trash2,
   Users,
 } from "lucide-react";
 import type {
@@ -38,6 +39,7 @@ import {
 import GoalProgress from "./GoalProgress";
 import NotFound from "@/pages/NotFound";
 import { useApp } from "./store";
+import { useDeleteConversation } from "./useDeleteConversation";
 import {
   Avatar,
   Badge,
@@ -722,6 +724,7 @@ function HistoryCard({
   const sharedNotes = conversation.notes.filter(
     note => note.visibility === "shared"
   ).length;
+  const { remove, busy } = useDeleteConversation();
   return (
     <article
       className={`panel sec-history-card ${compact ? "sec-history-compact" : ""}`}
@@ -774,6 +777,18 @@ function HistoryCard({
           Protokoll ansehen
           <ArrowRight size={15} />
         </Link>
+        {!conversation.archivedAt && (
+          <button
+            type="button"
+            className="sec-history-delete"
+            aria-label={`Gespräch «${conversation.title}» löschen`}
+            title="Gespräch löschen"
+            disabled={busy}
+            onClick={() => void remove(conversation, person?.name ?? "")}
+          >
+            <Trash2 size={15} />
+          </button>
+        )}
       </div>
     </article>
   );

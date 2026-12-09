@@ -29,6 +29,7 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
+import { useDeleteConversation } from "./useDeleteConversation";
 import NotFound from "@/pages/NotFound";
 import { hrStatusLabel, hrStatusTone } from "@shared/hr";
 import { preparationOf } from "@shared/preparation";
@@ -58,7 +59,8 @@ import {
   type Note,
 } from "@shared/teamraum";
 export function ConversationsPage() {
-  const { workspace: w, openPlan, deleteConversation, hrBusy } = useApp();
+  const { workspace: w, openPlan } = useApp();
+  const { remove, busy: hrBusy } = useDeleteConversation();
   const [filter, setFilter] = useState("planned"),
     [search, setSearch] = useState("");
   const conversations = w.conversations
@@ -78,21 +80,6 @@ export function ConversationsPage() {
         ? b.date.localeCompare(a.date)
         : a.date.localeCompare(b.date)
     );
-  const remove = async (c: Conversation, name: string) => {
-    if (c.hr?.status === "submitted") {
-      toast.error(
-        "Das HR-Protokoll wurde an HR übergeben. Dieses Gespräch kann deshalb nicht gelöscht werden."
-      );
-      return;
-    }
-    const ok = window.confirm(
-      `Gespräch «${c.title}» mit ${name} endgültig löschen?\n\n` +
-        "Agenda, Notizen, Massnahmen, Freigabelinks und die Angaben der Mitarbeitenden zu diesem Gespräch gehen verloren" +
-        (c.hr ? ", ebenso das HR-Protokoll." : ".")
-    );
-    if (ok && (await deleteConversation(c.id)))
-      toast.success("Gespräch gelöscht");
-  };
   return (
     <div className="page-enter">
       <PageHeading

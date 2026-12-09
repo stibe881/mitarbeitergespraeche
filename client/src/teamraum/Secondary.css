@@ -1476,3 +1476,22 @@
     justify-content: flex-start;
   }
 }
+.sec-history-delete {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: #a05a4f;
+  cursor: pointer;
+}
+.sec-history-delete:hover:not(:disabled) {
+  background: #fbeceb;
+}
+.sec-history-delete:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
