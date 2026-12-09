@@ -41,6 +41,7 @@ import { Avatar, Badge, Button, Modal, PageHeading } from "./ui";
 import HrDocument from "./HrDocument";
 import PortalReview, { PortalPdfButton } from "./PortalReview";
 import PortalGoals from "./PortalGoals";
+import PortalTeamMeetings from "./PortalTeamMeetings";
 import "./hr.css";
 import "./portal.css";
 
@@ -658,6 +659,27 @@ function EmployeeWorkspace({ membership }: { membership: Membership }) {
     data.conversations.find(item => item.conversation.id === selected) ||
     upcoming[0] ||
     completed[0];
+  const teamMeetings = (
+    <PortalTeamMeetings
+      meetings={data.teamMeetings}
+      membershipId={membership.id}
+      refresh={refresh}
+    />
+  );
+  if (!current && data.teamMeetings.length)
+    return (
+      <>
+        <div className="portal-person-strip">
+          <Avatar person={data.person} />
+          <div>
+            <strong>{data.person.name}</strong>
+            <span>{data.person.role}</span>
+          </div>
+          <Badge tone="sage">Persönlicher Bereich</Badge>
+        </div>
+        {teamMeetings}
+      </>
+    );
   if (!current)
     return (
       <PortalState title="Hier entsteht euer nächstes Gespräch." icon="inbox">
@@ -681,6 +703,7 @@ function EmployeeWorkspace({ membership }: { membership: Membership }) {
         </div>
         <Badge tone="sage">Persönlicher Bereich</Badge>
       </div>
+      {teamMeetings}
       <div className="portal-workspace">
         <aside
           className="portal-conversation-nav"

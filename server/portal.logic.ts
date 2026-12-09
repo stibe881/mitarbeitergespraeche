@@ -3,6 +3,7 @@ import type { AccessRole, ActionProgress } from "../shared/collaboration";
 import { companySettings } from "../shared/collaboration";
 import { magTopic, type EmployeeInput } from "../shared/mag";
 import type { Conversation, Workspace } from "../shared/teamraum";
+import { teamMeetingsFor } from "./teamMeeting.logic";
 import {
   requireConversation,
   sanitizeSharedConversation,
@@ -79,6 +80,7 @@ export function employeeView(data: Workspace, personId: string) {
     conversations: data.conversations
       .filter(item => item.personId === personId && !item.archivedAt)
       .map(item => sanitizeSharedConversation(data, item.id)),
+    teamMeetings: teamMeetingsFor(data, personId),
   };
 }
 export function employeeConversation(

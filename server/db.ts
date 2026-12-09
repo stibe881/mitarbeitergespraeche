@@ -7,7 +7,11 @@ import { InsertUser, users } from "../drizzle/schema";
 // keep-alive does not prevent it. The pool closes idle connections first, so a
 // request after a quiet period does not pick up one the server already dropped.
 const IDLE_TIMEOUT_MS = 240_000;
-const CONNECTION_LOST_CODES = new Set(["PROTOCOL_CONNECTION_LOST", "ECONNRESET", "EPIPE"]);
+const CONNECTION_LOST_CODES = new Set([
+  "PROTOCOL_CONNECTION_LOST",
+  "ECONNRESET",
+  "EPIPE",
+]);
 
 function isConnectionLost(error: unknown): boolean {
   const code = (error as { code?: unknown } | null)?.code;
@@ -15,7 +19,10 @@ function isConnectionLost(error: unknown): boolean {
 }
 
 function isReadStatement(query: unknown): boolean {
-  const sql = typeof query === "string" ? query : (query as { sql?: unknown } | null)?.sql;
+  const sql =
+    typeof query === "string"
+      ? query
+      : (query as { sql?: unknown } | null)?.sql;
   return typeof sql === "string" && /^\s*(select|show)\b/i.test(sql);
 }
 
@@ -31,7 +38,9 @@ function createDb(uri: string) {
   // Retry a read once on another connection when its connection was lost.
   // Writes are not retried: a lost connection cannot tell whether they applied.
   for (const method of ["query", "execute"] as const) {
-    const run = pool[method].bind(pool) as (...args: unknown[]) => Promise<unknown>;
+    const run = pool[method].bind(pool) as (
+      ...args: unknown[]
+    ) => Promise<unknown>;
     const runWithRetry = async (...args: unknown[]) => {
       try {
         return await run(...args);
@@ -123,7 +132,11 @@ export async function getUserByOpenId(openId: string) {
     return undefined;
   }
 
-  const result = await db.select().from(users).where(eq(users.openId, openId)).limit(1);
+  const result = await db
+    .select()
+    .from(users)
+    .where(eq(users.openId, openId))
+    .limit(1);
 
   return result.length > 0 ? result[0] : undefined;
 }

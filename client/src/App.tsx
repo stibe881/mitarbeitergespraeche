@@ -19,6 +19,7 @@ import {
   PersonPage,
 } from "./teamraum/Secondary";
 import Dialogs from "./teamraum/Dialogs";
+import { TeamMeetingsPage, TeamMeetingPage } from "./teamraum/TeamMeetings";
 import SharedPage from "./teamraum/SharedPage";
 import HrPage from "./teamraum/HrPage";
 import HrInbox from "./teamraum/HrInbox";
@@ -45,6 +46,10 @@ function WorkspaceRoutes() {
           <Route path="/hr-protokolle" component={HrInbox} />
           <Route path="/firma" component={CompanyPage} />
           <Route path="/naechste-schritte" component={ReminderPage} />
+          <Route path="/teammeetings" component={TeamMeetingsPage} />
+          <Route path="/teammeeting/:id">
+            {params => <TeamMeetingPage id={params.id} />}
+          </Route>
           <Route path="/datenschutz" component={PrivacyPage} />
           <Route path="/zugriffe" component={AccessPage} />
           <Route path="/hr-protokoll/:id">

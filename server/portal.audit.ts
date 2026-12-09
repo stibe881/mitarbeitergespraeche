@@ -11,15 +11,13 @@ export async function appendAudit(
   action: string,
   resource: string
 ) {
-  await db
-    .insert(teamraumAudit)
-    .values({
-      id: randomUUID(),
-      ownerId,
-      actorUserId: actor.id,
-      actorName: (actor.name?.trim() || "Angemeldete Person").slice(0, 200),
-      action,
-      resource: resource.slice(0, 200),
-      at: new Date(),
-    });
+  await db.insert(teamraumAudit).values({
+    id: randomUUID(),
+    ownerId,
+    actorUserId: actor.id,
+    actorName: (actor.name?.trim() || "Angemeldete Person").slice(0, 200),
+    action,
+    resource: resource.slice(0, 200),
+    at: new Date(),
+  });
 }

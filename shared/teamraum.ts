@@ -79,11 +79,35 @@ export type Template = {
   topics: string[];
   color: string;
 };
+/** A point on a team meeting's agenda; `proposedBy` is the person who put it forward. */
+export type TeamAgendaItem = {
+  id: string;
+  text: string;
+  author: "manager" | "employee";
+  proposedBy?: string;
+  priority: "normal" | "high";
+  done: boolean;
+};
+/** A meeting of the whole team (or part of it). Not bound to a single person. */
+export type TeamMeeting = {
+  id: string;
+  title: string;
+  date: string;
+  duration: number;
+  location: string;
+  status: "planned" | "completed";
+  participantIds: string[];
+  agenda: TeamAgendaItem[];
+  notes: Note[];
+  completedAt?: string;
+  archivedAt?: string;
+};
 export type Workspace = {
   people: Person[];
   conversations: Conversation[];
   actions: ActionItem[];
   templates: Template[];
+  teamMeetings?: TeamMeeting[];
   company?: CompanySettings;
 };
 export type SharedConversation = {

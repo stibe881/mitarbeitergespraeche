@@ -37,6 +37,7 @@ const navigation = [
   { href: "/", label: "Team-Cockpit", icon: LayoutDashboard },
   { href: "/naechste-schritte", label: "Nächste Schritte", icon: Bell },
   { href: "/gespraeche", label: "Gespräche", icon: MessageSquare },
+  { href: "/teammeetings", label: "Teammeetings", icon: Users },
   { href: "/massnahmen", label: "Massnahmen", icon: CheckCheck },
   { href: "/vorlagen", label: "Vorlagen", icon: FileText },
   { href: "/verlauf", label: "Gesprächsverlauf", icon: ClockIcon },

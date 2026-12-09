@@ -428,9 +428,9 @@ describe("HR prefill, embedded logos and immutable snapshots", () => {
 describe("Goal progress and automatic follow-up references", () => {
   it("imports the HR goal's support into a newly created action", () => {
     const next = hrCommand(hrWorkspace("reviewed"), "finalize");
-    expect(next.actions.find(action => action.id === "hr-goal-a")?.support).toBe(
-      "Zeit und Begleitung"
-    );
+    expect(
+      next.actions.find(action => action.id === "hr-goal-a")?.support
+    ).toBe("Zeit und Begleitung");
   });
 
   it("keeps updated action support through correction finalization and leaves the old final snapshot unchanged", () => {

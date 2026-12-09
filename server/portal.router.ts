@@ -49,6 +49,18 @@ export const portalRouter = router({
         .strict()
     )
     .mutation(({ ctx, input }) => portal.employeeAgenda(ctx.user, input)),
+  employeeTeamAgenda: protectedProcedure
+    .input(
+      z
+        .object({
+          membershipId: idSchema,
+          meetingId: idSchema,
+          text: z.string().trim().min(1).max(500),
+          priority: z.enum(["normal", "high"]),
+        })
+        .strict()
+    )
+    .mutation(({ ctx, input }) => portal.employeeTeamAgenda(ctx.user, input)),
   employeeReview: protectedProcedure
     .input(
       z

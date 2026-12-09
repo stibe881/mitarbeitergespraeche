@@ -45,6 +45,7 @@ import {
   updateWorkspace,
 } from "./teamraum.store";
 import { employeeInputSchema, workspaceSchema } from "./teamraum.schema";
+import { proposeTeamAgenda } from "./teamMeeting.logic";
 
 type Actor = Pick<User, "id" | "name" | "email">;
 type Database = NonNullable<Awaited<ReturnType<typeof getDb>>>;
@@ -554,6 +555,34 @@ export function employeeAgenda(
     (_tx, data, grant) => {
       employeeConversation(data, grant.personId, input.conversationId);
       addEmployeeAgenda(data, input.conversationId, input.text, input.priority);
+      return { success: true } as const;
+    }
+  );
+}
+export function employeeTeamAgenda(
+  actor: Actor,
+  input: {
+    membershipId: string;
+    meetingId: string;
+    text: string;
+    priority: "normal" | "high";
+  }
+) {
+  return withMembership(
+    actor,
+    input.membershipId,
+    "employee",
+    true,
+    "employee.teamAgenda",
+    `teamMeeting:${input.meetingId}`,
+    (_tx, data, grant) => {
+      proposeTeamAgenda(
+        data,
+        grant.personId,
+        input.meetingId,
+        input.text,
+        input.priority
+      );
       return { success: true } as const;
     }
   );

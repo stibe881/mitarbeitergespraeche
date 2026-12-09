@@ -1,0 +1,242 @@
+.tm-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.tm-side {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.tm-section {
+  padding: 20px;
+}
+.tm-section h2 {
+  margin: 0 0 6px;
+  font-size: 18px;
+}
+.tm-hint {
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: #6b7280;
+}
+.tm-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
+  margin: -6px 0 18px;
+  font-size: 13px;
+  color: #4b5563;
+}
+.tm-meta span {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+}
+.tm-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.tm-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.tm-suggestions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px dashed #c9d2e6;
+  background: #f8f9fc;
+  font-size: 12px;
+  cursor: pointer;
+}
+.tm-people {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.tm-people li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+.tm-note {
+  position: relative;
+  padding: 10px 34px 10px 12px;
+  border-radius: 10px;
+  background: #f4f6fb;
+  margin-bottom: 10px;
+}
+.tm-note p {
+  margin: 4px 0 0;
+  white-space: pre-wrap;
+  font-size: 14px;
+}
+.tm-note .icon-button {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+}
+.tm-note-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: #5b6784;
+}
+.tm-note-form textarea {
+  width: 100%;
+  resize: vertical;
+}
+.tm-note-form > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+}
+.tm-delete {
+  align-self: flex-start;
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  background: none;
+  border: 0;
+  color: #b42318;
+  font-size: 13px;
+  cursor: pointer;
+  padding: 4px 0;
+}
+.tm-participants {
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 8px 14px;
+  max-height: 220px;
+  overflow: auto;
+}
+.tm-participants legend {
+  padding: 0 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.tm-participants label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 14px;
+}
+.tm-participants .tm-all {
+  grid-column: 1 / -1;
+  font-weight: 600;
+}
+.tm-participants p {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 13px;
+  color: #6b7280;
+}
+@media (max-width: 900px) {
+  .tm-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.portal-team {
+  margin: 0 0 24px;
+}
+.portal-team > h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 18px;
+  margin: 0 0 12px;
+}
+.portal-team-meeting {
+  padding: 18px 20px;
+  margin-bottom: 14px;
+}
+.portal-team-meeting > header {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: flex-start;
+}
+.portal-team-meeting h3 {
+  margin: 0 0 6px;
+  font-size: 17px;
+}
+.portal-team-meeting header p {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 13px;
+  color: #4b5563;
+}
+.portal-team-meeting header p span {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+}
+.portal-team-meeting h4 {
+  margin: 16px 0 8px;
+  font-size: 14px;
+}
+.portal-team-agenda {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.portal-team-agenda li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #f4f6fb;
+  font-size: 14px;
+}
+.portal-team-agenda li.done span {
+  text-decoration: line-through;
+  color: #6b7280;
+}
+.portal-team-agenda small {
+  font-size: 12px;
+  color: #6b7280;
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+}
+.portal-team-form {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+.portal-team-form input {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.portal-team-note {
+  margin: 0 0 8px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #f4f6fb;
+  white-space: pre-wrap;
+  font-size: 14px;
+}

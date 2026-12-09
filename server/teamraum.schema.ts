@@ -18,6 +18,8 @@ import type {
   Conversation,
   Note,
   Person,
+  TeamAgendaItem,
+  TeamMeeting,
   Template,
   Workspace,
 } from "../shared/teamraum";
@@ -27,6 +29,7 @@ export const LIMITS = {
   conversations: 1000,
   actions: 2000,
   templates: 50,
+  teamMeetings: 500,
   agenda: AGENDA_LIMIT,
   notes: 200,
   topics: 100,
@@ -165,6 +168,33 @@ export const conversationSchema = z
   })
   .strict() satisfies z.ZodType<Conversation>;
 
+export const teamAgendaSchema = z
+  .object({
+    id: idSchema,
+    text: z.string().trim().min(1).max(500),
+    author: z.enum(["manager", "employee"]),
+    proposedBy: idSchema.optional(),
+    priority: z.enum(["normal", "high"]),
+    done: z.boolean(),
+  })
+  .strict() satisfies z.ZodType<TeamAgendaItem>;
+
+export const teamMeetingSchema = z
+  .object({
+    id: idSchema,
+    title: shortText.trim().min(1),
+    date: scheduledDate,
+    duration: z.number().int().min(5).max(480),
+    location: z.string().max(500),
+    status: z.enum(["planned", "completed"]),
+    participantIds: z.array(idSchema).max(LIMITS.people),
+    agenda: z.array(teamAgendaSchema).max(LIMITS.agenda),
+    notes: z.array(noteSchema).max(LIMITS.notes),
+    completedAt: instant.optional(),
+    archivedAt: instant.optional(),
+  })
+  .strict() satisfies z.ZodType<TeamMeeting>;
+
 export const actionSchema = z
   .object({
     id: idSchema,
@@ -221,6 +251,10 @@ export const workspaceSchema = z
     conversations: z.array(conversationSchema).max(LIMITS.conversations),
     actions: z.array(actionSchema).max(LIMITS.actions),
     templates: z.array(templateSchema).max(LIMITS.templates),
+    teamMeetings: z
+      .array(teamMeetingSchema)
+      .max(LIMITS.teamMeetings)
+      .optional(),
     company: companySettingsSchema.optional(),
   })
   .strict()
@@ -248,6 +282,24 @@ export const workspaceSchema = z
       unique(conversation.agenda, ["conversations", index, "agenda"]);
       unique(conversation.notes, ["conversations", index, "notes"]);
     });
+    (data.teamMeetings ?? []).forEach((meeting, index) => {
+      const path = ["teamMeetings", index];
+      if (
+        new Set(meeting.participantIds).size !==
+          meeting.participantIds.length ||
+        meeting.participantIds.some(id => !people.has(id))
+      )
+        fail([...path, "participantIds"], "Teilnehmende müssen im Team sein.");
+      unique(meeting.agenda, [...path, "agenda"]);
+      unique(meeting.notes, [...path, "notes"]);
+      if (
+        meeting.agenda.some(
+          item => item.proposedBy && !people.has(item.proposedBy)
+        )
+      )
+        fail([...path, "agenda"], "Vorschlag stammt von unbekannter Person.");
+    });
+    unique(data.teamMeetings ?? [], ["teamMeetings"]);
     data.actions.forEach((action, index) => {
       const conversation = conversations.get(action.conversationId);
       if (
