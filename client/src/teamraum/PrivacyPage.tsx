@@ -17,13 +17,13 @@ import { useApp } from "./store";
 import { Badge, Button, Empty, Modal, PageHeading } from "./ui";
 import "./collaboration.css";
 export default function PrivacyPage() {
-  const { workspace: w, isDemo, auth, archiveConversation, hrBusy } = useApp();
+  const { workspace: w, auth, archiveConversation, hrBusy } = useApp();
   const [offset, setOffset] = useState(0),
     [selected, setSelected] = useState<string | null>(null),
     [confirmed, setConfirmed] = useState(false);
   const audit = trpc.portal.audit.useQuery(
     { offset },
-    { enabled: !isDemo && !!auth.user, retry: false }
+    { enabled: !!auth.user, retry: false }
   );
   const due = retentionDue(w);
   const archived = w.conversations.filter(c => c.archivedAt);
@@ -86,7 +86,7 @@ export default function PrivacyPage() {
             </div>
             <Button
               variant="secondary"
-              disabled={isDemo || hrBusy}
+              disabled={hrBusy}
               onClick={() => {
                 setSelected(item.id);
                 setConfirmed(false);
@@ -135,13 +135,7 @@ export default function PrivacyPage() {
             </p>
           </div>
         </div>
-        {isDemo ? (
-          <div className="info-box">
-            Die lokale Demo erzeugt keine echten serverseitigen
-            Zugriffsereignisse. Im angemeldeten Arbeitsbereich werden sie hier
-            angezeigt.
-          </div>
-        ) : audit.isLoading ? (
+        {audit.isLoading ? (
           <p role="status">Ereignisse werden geladen …</p>
         ) : audit.isError ? (
           <div className="info-box">

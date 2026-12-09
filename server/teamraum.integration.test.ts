@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { workspaceSchema } from "./teamraum.schema";
-import { createDemo, emptyWorkspace } from "../client/src/teamraum/seed";
+import { emptyWorkspace } from "../client/src/teamraum/seed";
+import { createDemo } from "./teamraum.demo-fixture";
 import type { Conversation, Workspace } from "../shared/teamraum";
 
 describe("Teamraum frontend/backend data contract", () => {

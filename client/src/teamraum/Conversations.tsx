@@ -207,7 +207,6 @@ export function ConversationPage({
     toggleAction,
     shareConversation,
     saveStatus,
-    isDemo,
   } = useApp();
   const [, navigate] = useLocation();
   const c = w.conversations.find(c => c.id === id);
@@ -329,7 +328,7 @@ export function ConversationPage({
         </Link>
         <span>
           <ShieldCheck size={13} />
-          {isDemo ? "Demo · nur lokal" : saveStatus}
+          {saveStatus}
         </span>
       </div>
       <div className="conversation-heading">

@@ -9,13 +9,11 @@ import {
   type SetStateAction,
 } from "react";
 import type { Workspace, Conversation } from "@shared/teamraum";
-import { createDemo, emptyWorkspace } from "./seed";
+import { emptyWorkspace } from "./seed";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
-import { startLogin } from "@/const";
 import type { HrCommand } from "@shared/hr";
-import { applyHrCommand } from "@shared/hrLogic";
 import type { SubmissionSummary } from "@shared/reminders";
 export type ActiveModal =
   | {
@@ -41,9 +39,6 @@ type AppState = {
   openAction: (conversationId?: string, personId?: string) => void;
   modal: ActiveModal;
   setModal: Dispatch<SetStateAction<ActiveModal>>;
-  isDemo: boolean;
-  setDemo: (demo: boolean) => void;
-  resetDemo: () => void;
   saveStatus: string;
   syncError: string | null;
   serverChanged: boolean;
@@ -58,45 +53,24 @@ type AppState = {
   archiveConversation: (id: string) => Promise<boolean>;
 };
 const AppContext = createContext<AppState | null>(null);
-const DEMO_KEY = "teamraum-demo-v1";
-function storageRead(key: string) {
+// Earlier versions kept a fictional demo workspace in this browser; remove it.
+function clearLegacyDemoData() {
   try {
-    return localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-function initialDemo(): Workspace {
-  try {
-    const value = storageRead(DEMO_KEY);
-    if (value) {
-      const parsed = JSON.parse(value);
-      if (
-        Array.isArray(parsed.people) &&
-        Array.isArray(parsed.conversations) &&
-        Array.isArray(parsed.actions) &&
-        Array.isArray(parsed.templates)
-      )
-        return parsed as Workspace;
-    }
+    localStorage.removeItem("teamraum-demo-v1");
+    localStorage.removeItem("teamraum-mode");
   } catch {}
-  return createDemo();
 }
 export function AppProvider({ children }: { children: ReactNode }) {
   const auth = useAuth();
-  const [isDemo, setIsDemo] = useState(
-    () => storageRead("teamraum-mode") !== "live"
-  );
   const [workspace, setWorkspaceState] = useState<Workspace>(() =>
-    storageRead("teamraum-mode") !== "live" ? initialDemo() : emptyWorkspace()
+    emptyWorkspace()
   );
+  useEffect(clearLegacyDemoData, []);
   const [modal, setModal] = useState<ActiveModal>(null);
-  const [saveStatus, setSaveStatus] = useState(
-    isDemo ? "Lokal gespeichert" : "Arbeitsbereich wird geladen …"
-  );
+  const [saveStatus, setSaveStatus] = useState("Arbeitsbereich wird geladen …");
   const [syncError, setSyncError] = useState<string | null>(null);
   const [serverChanged, setServerChanged] = useState(false);
-  const [loadingRemote, setLoadingRemote] = useState(!isDemo);
+  const [loadingRemote, setLoadingRemote] = useState(true);
   const [hrBusy, setHrBusy] = useState(false);
   const revision = useRef(0),
     saving = useRef(false),
@@ -105,15 +79,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     generation = useRef(0),
     loaded = useRef(false),
     blocked = useRef(false),
-    sharing = useRef(false),
-    demoMode = useRef(isDemo);
+    sharing = useRef(false);
   const remote = trpc.workspace.get.useQuery(undefined, {
     enabled: false,
     retry: false,
     refetchOnWindowFocus: false,
   });
   const submissions = trpc.portal.submissions.useQuery(undefined, {
-    enabled: !isDemo && !!auth.user,
+    enabled: !!auth.user,
     retry: false,
     refetchOnWindowFocus: true,
     refetchInterval: 30000,
@@ -145,10 +118,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
     sharing.current = false;
     setSyncError(null);
     setServerChanged(false);
-    if (isDemo) {
-      setLoadingRemote(false);
-      return;
-    }
     current.current = emptyWorkspace();
     setWorkspaceState(current.current);
     if (!auth.user) {
@@ -169,13 +138,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
       setLoadingRemote(false);
     });
-  }, [isDemo, auth.user?.id]);
+  }, [auth.user?.id]);
   const setWorkspace: Dispatch<SetStateAction<Workspace>> = updater => {
     if (sharing.current) {
       toast.info("Einen Moment – die Freigabe wird aktualisiert.");
       return;
     }
-    if (!demoMode.current && !loaded.current) {
+    if (!loaded.current) {
       toast.info("Bitte den Arbeitsbereich zuerst laden.");
       return;
     }
@@ -184,13 +153,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     current.current = next;
     dirty.current = true;
     setWorkspaceState(next);
-    setSaveStatus(
-      demoMode.current ? "Wird lokal gespeichert …" : "Wird gespeichert …"
-    );
+    setSaveStatus("Wird gespeichert …");
   };
   async function flush() {
     if (
-      demoMode.current ||
       !auth.user ||
       !loaded.current ||
       saving.current ||
@@ -228,30 +194,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const flushRef = useRef(flush);
   flushRef.current = flush;
   useEffect(() => {
-    if (isDemo) {
-      const timer = setTimeout(() => {
-        try {
-          localStorage.setItem(DEMO_KEY, JSON.stringify(workspace));
-          setSaveStatus("Lokal gespeichert");
-          dirty.current = false;
-        } catch {
-          setSaveStatus("Lokaler Speicher nicht verfügbar");
-        }
-      }, 250);
-      return () => clearTimeout(timer);
-    }
     const timer = setTimeout(() => {
       void flushRef.current();
     }, 650);
     return () => clearTimeout(timer);
-  }, [workspace, isDemo]);
+  }, [workspace]);
   useEffect(() => {
-    if (isDemo) return;
     const timer = setInterval(() => void flushRef.current(), 1800);
     return () => clearInterval(timer);
-  }, [isDemo]);
+  }, []);
   useEffect(() => {
-    if (isDemo || !auth.user) return;
+    if (!auth.user) return;
     let checking = false;
     const gen = generation.current;
     const check = async () => {
@@ -286,10 +239,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       window.removeEventListener("focus", check);
       document.removeEventListener("visibilitychange", check);
     };
-  }, [isDemo, auth.user?.id]);
+  }, [auth.user?.id]);
   useEffect(() => {
     const warn = (e: BeforeUnloadEvent) => {
-      if (!demoMode.current && (dirty.current || saving.current)) {
+      if (dirty.current || saving.current) {
         e.preventDefault();
         e.returnValue = "";
       }
@@ -297,45 +250,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, []);
-  const setDemo = (demo: boolean) => {
-    if (demoMode.current) {
-      try {
-        localStorage.setItem(DEMO_KEY, JSON.stringify(current.current));
-      } catch {}
-    }
-    if (!demo && !auth.user) {
-      try {
-        localStorage.setItem("teamraum-mode", "live");
-      } catch {}
-      startLogin();
-      return;
-    }
-    if (!demoMode.current && (dirty.current || saving.current)) {
-      toast.info("Bitte Änderungen zuerst speichern oder exportieren.");
-      return;
-    }
-    if (sharing.current) {
-      toast.info("Die Freigabe wird gerade aktualisiert.");
-      return;
-    }
-    generation.current++;
-    demoMode.current = demo;
-    loaded.current = false;
-    dirty.current = false;
-    blocked.current = false;
-    setSyncError(null);
-    setModal(null);
-    try {
-      localStorage.setItem("teamraum-mode", demo ? "demo" : "live");
-    } catch {}
-    setIsDemo(demo);
-    const data = demo ? initialDemo() : emptyWorkspace();
-    current.current = data;
-    setWorkspaceState(data);
-    setSaveStatus(demo ? "Lokal gespeichert" : "Arbeitsbereich wird geladen …");
-  };
   const reloadWorkspace = async () => {
-    if (demoMode.current || !auth.user) return;
+    if (!auth.user) return;
     if (saving.current || sharing.current) {
       toast.info(
         "Bitte warten, bis die laufende Speicherung abgeschlossen ist."
@@ -363,15 +279,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
     }
   };
-  const resetDemo = () => {
-    try {
-      localStorage.removeItem(DEMO_KEY);
-    } catch {}
-    const data = createDemo();
-    current.current = data;
-    setWorkspaceState(data);
-    toast.success("Demo wurde zurückgesetzt");
-  };
   const updateConversation = (id: string, patch: Partial<Conversation>) =>
     setWorkspace(w => ({
       ...w,
@@ -389,10 +296,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
       ),
     }));
   const shareConversation = async (id: string) => {
-    if (isDemo) {
-      setModal({ kind: "share", conversationId: id });
-      return;
-    }
     if (dirty.current || saving.current || blocked.current || sharing.current) {
       toast.info("Bitte warten, bis alle Änderungen gespeichert sind.");
       return;
@@ -427,26 +330,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
         "Bitte kurz warten, bis die aktuelle Speicherung abgeschlossen ist."
       );
       return false;
-    }
-    if (demoMode.current) {
-      try {
-        const next = applyHrCommand(current.current, command, "Stibe Gross");
-        current.current = next;
-        setWorkspaceState(next);
-        try {
-          localStorage.setItem(DEMO_KEY, JSON.stringify(next));
-        } catch {}
-        dirty.current = false;
-        setSaveStatus("Lokal gespeichert");
-        return true;
-      } catch (error) {
-        toast.error(
-          error instanceof Error
-            ? error.message
-            : "HR-Schritt konnte nicht ausgeführt werden."
-        );
-        return false;
-      }
     }
     if (!auth.user || !loaded.current || blocked.current) {
       toast.error("Bitte zuerst den aktuellen Arbeitsbereich laden.");
@@ -489,12 +372,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
     id: string,
     version?: number
   ): Promise<boolean> => {
-    if (demoMode.current) {
-      toast.info(
-        "Zugriffe, HR-Eingang und Archivierung sind im angemeldeten Arbeitsbereich verfügbar."
-      );
-      return false;
-    }
     if (
       sharing.current ||
       saving.current ||
@@ -560,17 +437,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
           setModal({ kind: "action", conversationId, personId }),
         modal,
         setModal,
-        isDemo,
-        setDemo,
-        resetDemo,
         saveStatus,
         syncError,
         serverChanged,
-        submissions: !isDemo && auth.user ? submissions.data || [] : [],
+        submissions: auth.user ? submissions.data || [] : [],
         reloadWorkspace,
         auth,
         shareConversation,
-        loading: !isDemo && (auth.loading || loadingRemote),
+        loading: auth.loading || loadingRemote,
         runHr,
         hrBusy,
         submitToHr,

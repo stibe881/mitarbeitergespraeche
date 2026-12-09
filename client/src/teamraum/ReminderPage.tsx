@@ -21,10 +21,10 @@ const whoLabels = {
   hr: "HR",
 };
 export default function ReminderPage() {
-  const { workspace: w, isDemo, auth } = useApp();
+  const { workspace: w, auth } = useApp();
   const [filter, setFilter] = useState("all");
   const submissions = trpc.portal.submissions.useQuery(undefined, {
-    enabled: !isDemo && !!auth.user,
+    enabled: !!auth.user,
     retry: false,
     refetchOnWindowFocus: true,
   });

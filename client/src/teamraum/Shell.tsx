@@ -65,8 +65,6 @@ export default function Shell({ children }: { children: ReactNode }) {
   const {
     workspace: w,
     auth,
-    isDemo,
-    setDemo,
     saveStatus,
     syncError,
     serverChanged,
@@ -145,11 +143,14 @@ export default function Shell({ children }: { children: ReactNode }) {
           onClick={() => navigate("/einstellungen")}
         >
           <span className="workspace-avatar">
-            S<span />
+            {(w.company?.name || auth.user?.name || "T")
+              .trim()[0]
+              ?.toUpperCase()}
+            <span />
           </span>
           <div>
-            <strong>Dein Arbeitsbereich</strong>
-            <span>People & Development</span>
+            <strong>{w.company?.name?.trim() || "Dein Arbeitsbereich"}</strong>
+            <span>{auth.user?.name || "Nicht angemeldet"}</span>
           </div>
           <ChevronDown size={14} />
         </button>
@@ -207,18 +208,14 @@ export default function Shell({ children }: { children: ReactNode }) {
           </button>
           <div className="sidebar-profile">
             <span className="profile-avatar">
-              {isDemo
-                ? "SG"
-                : auth.user?.name
-                    ?.split(" ")
-                    .map(s => s[0])
-                    .slice(0, 2)
-                    .join("") || "DU"}
+              {auth.user?.name
+                ?.split(" ")
+                .map(s => s[0])
+                .slice(0, 2)
+                .join("") || "DU"}
             </span>
             <div>
-              <strong>
-                {isDemo ? "Stibe Gross" : auth.user?.name || "Dein Profil"}
-              </strong>
+              <strong>{auth.user?.name || "Dein Profil"}</strong>
               <span>Vorgesetzte Person</span>
             </div>
             <button
@@ -259,7 +256,7 @@ export default function Shell({ children }: { children: ReactNode }) {
               <span className={syncError ? "error-dot" : "tiny-dot sage"} />
               {saveStatus}
             </span>
-            {!isDemo && auth.user && (
+            {auth.user && (
               <button
                 className="icon-button"
                 aria-label="Aktuellen Serverstand laden"
@@ -334,49 +331,22 @@ export default function Shell({ children }: { children: ReactNode }) {
               onClick={() => navigate("/einstellungen")}
               aria-label="Profil öffnen"
             >
-              {isDemo
-                ? "SG"
-                : auth.user?.name
-                    ?.split(" ")
-                    .map(s => s[0])
-                    .slice(0, 2)
-                    .join("") || "DU"}
+              {auth.user?.name
+                ?.split(" ")
+                .map(s => s[0])
+                .slice(0, 2)
+                .join("") || "DU"}
             </button>
           </div>
         </header>
         <div className="mode-banner">
-          {isDemo ? (
-            <>
-              <span>
-                <span className="demo-dot" />
-                <strong>Dein Raum zum Ausprobieren.</strong>
-                <span className="banner-extra">
-                  Fiktives Team, echte Möglichkeiten. Änderungen bleiben in
-                  diesem Browser.
-                </span>
-              </span>
-              <button onClick={() => setDemo(false)}>
-                {auth.user
-                  ? "Zum Arbeitsbereich"
-                  : "Anmelden & eigenen Raum öffnen"}
-                <ArrowRight size={13} />
-              </button>
-            </>
-          ) : (
-            <>
-              <span>
-                <ShieldCheck size={13} />
-                <strong>Dein persönlicher Arbeitsbereich.</strong>
-                <span className="banner-extra">
-                  Gespräche und Notizen werden geschützt gespeichert.
-                </span>
-              </span>
-              <button onClick={() => setDemo(true)}>
-                Demo ansehen
-                <ArrowRight size={13} />
-              </button>
-            </>
-          )}
+          <span>
+            <ShieldCheck size={13} />
+            <strong>Dein persönlicher Arbeitsbereich.</strong>
+            <span className="banner-extra">
+              Gespräche und Notizen werden geschützt gespeichert.
+            </span>
+          </span>
         </div>
         {serverChanged && !syncError && (
           <div className="collab-sync-update" role="status">
@@ -411,7 +381,7 @@ export default function Shell({ children }: { children: ReactNode }) {
               <h2>Ein Moment für deinen Überblick.</h2>
               <p>Dein Arbeitsbereich wird geladen.</p>
             </div>
-          ) : !isDemo && !auth.user ? (
+          ) : !auth.user ? (
             <div className="panel login-required">
               <LockKeyhole size={35} />
               <h1>Dein Gesprächsraum bleibt privat.</h1>
@@ -421,9 +391,6 @@ export default function Shell({ children }: { children: ReactNode }) {
               <Button onClick={startLogin}>
                 Mit Microsoft anmelden
                 <LogIn size={16} />
-              </Button>
-              <Button variant="ghost" onClick={() => setDemo(true)}>
-                Demo ausprobieren
               </Button>
             </div>
           ) : (
@@ -568,15 +535,7 @@ export default function Shell({ children }: { children: ReactNode }) {
   );
 }
 export function SettingsPage() {
-  const {
-    auth,
-    isDemo,
-    setDemo,
-    resetDemo,
-    workspace: w,
-    saveStatus,
-  } = useApp();
-  const [reset, setReset] = useState(false);
+  const { auth, workspace: w, saveStatus } = useApp();
   const exportData = () => {
     const data = {
       ...w,
@@ -607,39 +566,23 @@ export function SettingsPage() {
         <h2>Dein Arbeitsbereich</h2>
         <div className="settings-row">
           <div>
-            <strong>
-              {isDemo ? "Demo-Arbeitsbereich" : "Persönlicher Arbeitsbereich"}
-            </strong>
-            <p>
-              {isDemo
-                ? "Fiktive Beispieldaten. Speicherung nur in diesem Browser."
-                : `${auth.user?.name || "Angemeldet"} · ${saveStatus}`}
-            </p>
+            <strong>Persönlicher Arbeitsbereich</strong>
+            <p>{`${auth.user?.name || "Angemeldet"} · ${saveStatus}`}</p>
           </div>
-          <Badge tone={isDemo ? "amber" : "sage"}>
-            {isDemo ? "Demo" : "Geschützt"}
-          </Badge>
+          <Badge tone="sage">Geschützt</Badge>
         </div>
-        <div className="settings-buttons">
-          <Button onClick={() => setDemo(!isDemo)}>
-            {isDemo
-              ? auth.user
-                ? "Meinen Arbeitsbereich öffnen"
-                : "Sicher anmelden"
-              : "Demo ansehen"}
-            <ArrowRight size={15} />
-          </Button>
-          {auth.user && (
+        {auth.user && (
+          <div className="settings-buttons">
             <Button
               variant="secondary"
               onClick={() => {
-                void auth.logout().then(() => setDemo(true));
+                void auth.logout();
               }}
             >
               Abmelden
             </Button>
-          )}
-        </div>
+          </div>
+        )}
       </section>
       <section className="panel settings-card">
         <h2>
@@ -693,14 +636,13 @@ export function SettingsPage() {
         </div>
       </section>
       <section className="panel settings-card">
-        <h2>Daten & Demo</h2>
+        <h2>Daten</h2>
         <div className="settings-row">
           <div>
             <strong>Geteilte Inhalte exportieren</strong>
             <p>
-              {isDemo
-                ? "Beispieldaten als JSON herunterladen."
-                : "Exportiert den Arbeitsbereich als JSON. Private Notizen bleiben ausgeschlossen."}
+              Exportiert den Arbeitsbereich als JSON. Private Notizen bleiben
+              ausgeschlossen.
             </p>
           </div>
           <Button variant="secondary" onClick={exportData}>
@@ -708,41 +650,7 @@ export function SettingsPage() {
             Exportieren
           </Button>
         </div>
-        {isDemo && (
-          <div className="settings-row">
-            <div>
-              <strong>Demo zurücksetzen</strong>
-              <p>
-                Stellt die fiktiven Beispieldaten wieder her. Eigene
-                Demo-Änderungen werden entfernt.
-              </p>
-            </div>
-            <Button variant="secondary" onClick={() => setReset(true)}>
-              Zurücksetzen
-            </Button>
-          </div>
-        )}
       </section>
-      <Modal
-        open={reset}
-        onClose={() => setReset(false)}
-        title="Demo wirklich zurücksetzen?"
-        description="Alle Änderungen an den lokalen Demo-Daten werden durch die Beispieldaten ersetzt. Dein angemeldeter Arbeitsbereich bleibt unverändert."
-      >
-        <div className="modal-actions">
-          <Button variant="secondary" onClick={() => setReset(false)}>
-            Abbrechen
-          </Button>
-          <Button
-            onClick={() => {
-              resetDemo();
-              setReset(false);
-            }}
-          >
-            Demo zurücksetzen
-          </Button>
-        </div>
-      </Modal>
     </div>
   );
 }

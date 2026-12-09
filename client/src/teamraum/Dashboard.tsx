@@ -32,7 +32,6 @@ export default function Dashboard() {
     setModal,
     toggleAction,
     auth,
-    isDemo,
     submissions,
   } = useApp();
   const [search, setSearch] = useState(""),
@@ -76,9 +75,7 @@ export default function Dashboard() {
   const time = new Date().getHours();
   const greeting =
     time < 11 ? "Guten Morgen" : time < 18 ? "Guten Tag" : "Guten Abend";
-  const name = isDemo
-    ? "Stibe"
-    : auth.user?.name?.split(" ")[0] || "schön, dass du da bist";
+  const name = auth.user?.name?.split(" ")[0] || "schön, dass du da bist";
   function MeetingCard({ c }: { c: Conversation }) {
     const person = w.people.find(p => p.id === c.personId)!;
     return (

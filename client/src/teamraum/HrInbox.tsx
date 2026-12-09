@@ -17,9 +17,9 @@ import { useApp } from "./store";
 import { Avatar, Badge, Empty, PageHeading } from "./ui";
 import "./hr.css";
 export default function HrInbox() {
-  const { workspace: w, isDemo, auth } = useApp();
+  const { workspace: w, auth } = useApp();
   const deliveries = trpc.portal.submissions.useQuery(undefined, {
-    enabled: !isDemo && !!auth.user,
+    enabled: !!auth.user,
     retry: false,
   });
   const [filter, setFilter] = useState("pending"),

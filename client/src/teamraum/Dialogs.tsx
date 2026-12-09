@@ -26,7 +26,6 @@ export default function Dialogs() {
     setModal,
     workspace: w,
     setWorkspace,
-    isDemo,
     reloadWorkspace,
   } = useApp();
   const [, navigate] = useLocation();
@@ -595,7 +594,7 @@ export default function Dialogs() {
             </p>
           </div>
         </div>
-        {modal.url ? (
+        {modal.url && (
           <>
             <label className="field">
               Persönlicher Freigabelink
@@ -647,15 +646,6 @@ export default function Dialogs() {
               Freigaben widerrufen
             </Button>
           </>
-        ) : (
-          <div className="info-box">
-            <LockKeyhole size={17} />
-            <span>
-              In der Demo bleibt alles lokal in diesem Browser. Für einen
-              sicheren Freigabelink wechselst du in deinen angemeldeten
-              Arbeitsbereich.
-            </span>
-          </div>
         )}
         <div className="modal-actions">
           <Button variant="secondary" onClick={exportText}>

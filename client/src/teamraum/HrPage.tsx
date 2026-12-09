@@ -32,10 +32,8 @@ import {
   latestHrVersion,
   type HrContent,
   type HrHandover,
-  type HrReviewInput,
   type HrVersion,
 } from "@shared/hr";
-import { applyHrReview } from "@shared/hrLogic";
 import { useApp } from "./store";
 import { Avatar, Badge, Button, Empty, Modal, PageHeading } from "./ui";
 import HrDocument from "./HrDocument";
@@ -80,7 +78,6 @@ export default function HrPage({ id }: { id: string }) {
     runHr,
     hrBusy: remoteHrBusy,
     shareConversation,
-    isDemo,
     setWorkspace,
     auth,
   } = useApp();
@@ -94,7 +91,7 @@ export default function HrPage({ id }: { id: string }) {
     [tab, setTab] = useState<"edit" | "preview">("edit"),
     [selectedVersion, setSelectedVersion] = useState<number | null>(null),
     [dialog, setDialog] = useState<
-      "finalize" | "correct" | "handover" | "demoReview" | "import" | null
+      "finalize" | "correct" | "handover" | "import" | null
     >(null),
     [reason, setReason] = useState(""),
     [pdfBusy, setPdfBusy] = useState(false),
@@ -107,10 +104,6 @@ export default function HrPage({ id }: { id: string }) {
     [channel, setChannel] = useState<HrHandover["channel"]>("hr_system"),
     [reference, setReference] = useState(""),
     [actualHandover, setActualHandover] = useState(false),
-    [reviewOutcome, setReviewOutcome] =
-      useState<HrReviewInput["outcome"]>("acknowledged"),
-    [statement, setStatement] = useState(""),
-    [changeRequest, setChangeRequest] = useState(""),
     [importTarget, setImportTarget] = useState("summary"),
     [selectedNotes, setSelectedNotes] = useState<string[]>([]);
   const editorLock = useRef(false);
@@ -275,11 +268,7 @@ export default function HrPage({ id }: { id: string }) {
       if (dirty && !(await persistDraft())) return false;
       const ok = await runHr({ type: "requestReview", conversationId: id });
       if (ok) {
-        toast.success(
-          isDemo
-            ? "Entwurf ist zur Demo-Prüfung bereit"
-            : "Entwurf wurde zur Mitarbeitendenprüfung freigegeben"
-        );
+        toast.success("Entwurf wurde zur Mitarbeitendenprüfung freigegeben");
         setTab("preview");
       }
       return ok;
@@ -299,7 +288,6 @@ export default function HrPage({ id }: { id: string }) {
       await downloadHrPdf(snapshot?.content || form, {
         version: snapshot,
         draft: !snapshot,
-        demo: isDemo,
       });
       toast.success(
         snapshot
@@ -354,29 +342,6 @@ export default function HrPage({ id }: { id: string }) {
         ? `${goals.length} Vereinbarung(en) übernommen. Bitte Erfolgskriterien ergänzen.`
         : "Keine neuen offenen Massnahmen zum Übernehmen."
     );
-  };
-  const simulateReview = () => {
-    try {
-      const next = applyHrReview(
-        w,
-        id,
-        {
-          draftRevision: hr.draftRevision,
-          outcome: reviewOutcome,
-          statement,
-          changeRequest,
-        },
-        p.name,
-        "demo"
-      );
-      setWorkspace(next);
-      setDialog(null);
-      toast.success("Mitarbeitendenprüfung lokal simuliert");
-    } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : "Prüfung fehlgeschlagen"
-      );
-    }
   };
   const status = hr.required
     ? hrStatusLabel[hr.status]
@@ -507,12 +472,7 @@ export default function HrPage({ id }: { id: string }) {
             </span>
           </div>
           {tab === "preview" || !canEdit ? (
-            <HrDocument
-              content={form}
-              version={version}
-              review={hr.review}
-              demo={isDemo}
-            />
+            <HrDocument content={form} version={version} review={hr.review} />
           ) : (
             <form
               className="hr-editor"
@@ -895,17 +855,9 @@ export default function HrPage({ id }: { id: string }) {
               <>
                 <Button
                   disabled={hrBusy}
-                  onClick={() => {
-                    if (isDemo) {
-                      setStatement(hr.draft.employeeStatement);
-                      setReviewOutcome("acknowledged");
-                      setChangeRequest("");
-                      setDialog("demoReview");
-                    } else void shareConversation(id);
-                  }}
+                  onClick={() => void shareConversation(id)}
                 >
-                  <Share2Icon />{" "}
-                  {isDemo ? "Prüfung simulieren" : "Prüflink teilen"}
+                  <Share2Icon /> Prüflink teilen
                 </Button>
                 <Button
                   variant="ghost"
@@ -1287,66 +1239,6 @@ export default function HrPage({ id }: { id: string }) {
             >
               <Check size={15} />
               Übergabe festhalten
-            </Button>
-          </div>
-        </div>
-      </Modal>
-      <Modal
-        open={dialog === "demoReview"}
-        onClose={() => setDialog(null)}
-        title="Mitarbeitendenprüfung simulieren"
-        description="Nur Demo: Im eigenen Arbeitsbereich erfolgt diese Prüfung über den persönlichen Freigabelink der beteiligten Person."
-      >
-        <div className="dialog-form">
-          <label className="field">
-            Rückmeldung
-            <select
-              value={reviewOutcome}
-              onChange={e =>
-                setReviewOutcome(e.target.value as HrReviewInput["outcome"])
-              }
-            >
-              <option value="acknowledged">Gelesen / besprochen</option>
-              <option value="disagreed">Gelesen – abweichende Sicht</option>
-              <option value="changes_requested">Änderungen vorschlagen</option>
-            </select>
-          </label>
-          <label className="field">
-            Stellungnahme
-            <textarea
-              maxLength={10000}
-              value={statement}
-              onChange={e => setStatement(e.target.value)}
-              rows={4}
-            />
-          </label>
-          {reviewOutcome === "changes_requested" && (
-            <label className="field">
-              Gewünschte Änderungen *
-              <textarea
-                maxLength={10000}
-                value={changeRequest}
-                onChange={e => setChangeRequest(e.target.value)}
-                rows={3}
-              />
-            </label>
-          )}
-          <div className="info-box">
-            Die Simulation wird ausdrücklich als Demo dokumentiert. Sie ist
-            keine echte Bestätigung.
-          </div>
-          <div className="modal-actions">
-            <Button variant="secondary" onClick={() => setDialog(null)}>
-              Abbrechen
-            </Button>
-            <Button
-              disabled={
-                reviewOutcome === "changes_requested" && !changeRequest.trim()
-              }
-              onClick={simulateReview}
-            >
-              Prüfung simulieren
-              <Check size={15} />
             </Button>
           </div>
         </div>

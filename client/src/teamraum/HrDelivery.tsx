@@ -23,16 +23,16 @@ export default function HrDelivery({
   version: HrVersion;
   archived?: boolean;
 }) {
-  const { isDemo, auth, submitToHr, hrBusy } = useApp();
+  const { auth, submitToHr, hrBusy } = useApp();
   const [open, setOpen] = useState(false);
   const utils = trpc.useUtils();
   const submissions = trpc.portal.submissions.useQuery(undefined, {
-    enabled: !isDemo && !!auth.user,
+    enabled: !!auth.user,
     retry: false,
     refetchOnWindowFocus: true,
   });
   const access = trpc.portal.invitations.useQuery(undefined, {
-    enabled: !isDemo && !!auth.user,
+    enabled: !!auth.user,
     retry: false,
   });
   const activeHr =
@@ -85,11 +85,6 @@ export default function HrDelivery({
             </p>
           )}
         </div>
-      ) : isDemo ? (
-        <p className="collab-inline-note">
-          Echte HR-Zugriffe und Übergaben sind im angemeldeten Arbeitsbereich
-          verfügbar.
-        </p>
       ) : submissions.isLoading || access.isLoading ? (
         <p role="status">HR-Zugriffe werden geprüft …</p>
       ) : submissions.isError || access.isError ? (

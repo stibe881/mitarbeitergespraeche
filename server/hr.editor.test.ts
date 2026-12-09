@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { importableHrActions } from "../client/src/teamraum/hrEditor";
-import { createDemo } from "../client/src/teamraum/seed";
+import { createDemo } from "./teamraum.demo-fixture";
 import { applyHrCommand, applyHrReview } from "../shared/hrLogic";
 import {
   hrCommand,

@@ -1242,7 +1242,7 @@ export function AccessPage() {
 }
 
 function AccessWorkspace() {
-  const { workspace, auth, isDemo, setDemo, loading, syncError, saveStatus } =
+  const { workspace, auth, loading, syncError, saveStatus } =
     useApp();
   const accountReady = usePortalAccount(auth);
   const utils = trpc.useUtils();
@@ -1258,7 +1258,7 @@ function AccessWorkspace() {
     kind: "activate" | "revoke";
     invitation: Invitation;
   } | null>(null);
-  const enabled = !!auth.user && !isDemo && accountReady;
+  const enabled = !!auth.user && accountReady;
   const query = trpc.portal.invitations.useQuery(undefined, {
     enabled,
     retry: false,
@@ -1321,23 +1321,6 @@ function AccessWorkspace() {
       {auth.loading || loading || (!!auth.user && !accountReady) ? (
         <PortalState title="Arbeitsbereich wird geladen …" icon="loading">
           <p>Einen Moment bitte.</p>
-        </PortalState>
-      ) : isDemo ? (
-        <PortalState
-          title="Echte Zugänge brauchen deinen Arbeitsbereich."
-          action={
-            <Button onClick={() => setDemo(false)}>
-              <LogIn size={16} />
-              {auth.user
-                ? "Zum echten Arbeitsbereich wechseln"
-                : "Anmelden & Arbeitsbereich öffnen"}
-            </Button>
-          }
-        >
-          <p>
-            In der Demo werden keine Einladungen erstellt und keine echten
-            Konten freigeschaltet.
-          </p>
         </PortalState>
       ) : !auth.user ? (
         <LoginState />
