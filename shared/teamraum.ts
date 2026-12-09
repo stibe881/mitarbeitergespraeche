@@ -102,12 +102,31 @@ export type TeamMeeting = {
   completedAt?: string;
   archivedAt?: string;
 };
+/** Frame for team meetings; unlike the conversation templates it has no fixed type name. */
+export type TeamMeetingTemplate = {
+  description: string;
+  duration: number;
+  topics: string[];
+};
+export const defaultTeamMeetingTemplate = (): TeamMeetingTemplate => ({
+  description:
+    "Gemeinsam als Team: Prioritäten klären, Hindernisse sehen, Beschlüsse festhalten.",
+  duration: 45,
+  topics: [
+    "Rückblick auf die letzte Zeit",
+    "Aktuelle Prioritäten",
+    "Hindernisse & Unterstützung",
+    "Neuigkeiten aus dem Unternehmen",
+    "Verschiedenes",
+  ],
+});
 export type Workspace = {
   people: Person[];
   conversations: Conversation[];
   actions: ActionItem[];
   templates: Template[];
   teamMeetings?: TeamMeeting[];
+  teamMeetingTemplate?: TeamMeetingTemplate;
   company?: CompanySettings;
 };
 export type SharedConversation = {

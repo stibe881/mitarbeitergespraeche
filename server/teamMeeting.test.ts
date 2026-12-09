@@ -72,6 +72,26 @@ describe("team meetings in the workspace", () => {
   });
 });
 
+describe("team meeting template", () => {
+  it("is optional and validated", () => {
+    const ws = workspaceFixture();
+    ws.teamMeetingTemplate = {
+      description: "Rahmen",
+      duration: 30,
+      topics: ["A", "B"],
+    };
+    expect(workspaceSchema.safeParse(ws).success).toBe(true);
+    for (const bad of [
+      { description: "x", duration: 2, topics: [] },
+      { description: "x", duration: 30, topics: ["y".repeat(501)] },
+      { description: "x", duration: 30, topics: [], extra: 1 },
+    ])
+      expect(
+        workspaceSchema.safeParse({ ...ws, teamMeetingTemplate: bad }).success
+      ).toBe(false);
+  });
+});
+
 describe("what a participant sees", () => {
   it("shows only meetings the person is invited to", () => {
     const { ws, personId } = setup();

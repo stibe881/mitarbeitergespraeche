@@ -29,7 +29,12 @@ import type {
   Person,
   Template,
 } from "@shared/teamraum";
-import { formatDate, isOverdue, withActionProgress } from "@shared/teamraum";
+import {
+  defaultTeamMeetingTemplate,
+  formatDate,
+  isOverdue,
+  withActionProgress,
+} from "@shared/teamraum";
 import GoalProgress from "./GoalProgress";
 import NotFound from "@/pages/NotFound";
 import { useApp } from "./store";
@@ -442,12 +447,19 @@ const templateVisuals = {
     label: "Für Rückblick und Ausblick",
   },
   Onboarding: { icon: Users, tone: "blue", label: "Für einen guten Start" },
+  Teammeeting: {
+    icon: Users,
+    tone: "sage",
+    label: "Für das ganze Team",
+  },
 };
+const TEAM_ID = "__teammeeting";
 
 type TemplateDraft = { description: string; duration: string; topics: string };
 
 export function TemplatesPage() {
   const { workspace, setWorkspace, openPlan } = useApp();
+  const [, navigate] = useLocation();
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState<TemplateDraft>({
     description: "",
@@ -457,12 +469,23 @@ export function TemplatesPage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const formId = useId();
-  const template = workspace.templates.find(item => item.id === editing);
+  const teamTemplate =
+    workspace.teamMeetingTemplate ?? defaultTeamMeetingTemplate();
+  const teamCard = { id: TEAM_ID, name: "Teammeeting", ...teamTemplate };
+  const template: { id: string; name: string } | undefined =
+    editing === TEAM_ID
+      ? teamCard
+      : workspace.templates.find(item => item.id === editing);
   const topics = draft.topics
     .split(/\r?\n/)
     .map(topic => topic.trim())
     .filter(Boolean);
-  const editTemplate = (item: Template) => {
+  const editTemplate = (item: {
+    id: string;
+    description: string;
+    duration: number;
+    topics: string[];
+  }) => {
     setDraft({
       description: item.description,
       duration: String(item.duration),
@@ -489,14 +512,17 @@ export function TemplatesPage() {
       setError("Die Beschreibung darf maximal 2000 Zeichen lang sein.");
       return;
     }
-    setWorkspace(current => ({
-      ...current,
-      templates: current.templates.map(item =>
-        item.id === template.id
-          ? { ...item, description: draft.description.trim(), duration, topics }
-          : item
-      ),
-    }));
+    const change = { description: draft.description.trim(), duration, topics };
+    setWorkspace(current =>
+      template.id === TEAM_ID
+        ? { ...current, teamMeetingTemplate: change }
+        : {
+            ...current,
+            templates: current.templates.map(item =>
+              item.id === template.id ? { ...item, ...change } : item
+            ),
+          }
+    );
     setNotice(`«${template.name}» wurde angepasst.`);
     setEditing(null);
   };
@@ -527,8 +553,9 @@ export function TemplatesPage() {
         </p>
       )}
       <div className="sec-template-grid">
-        {workspace.templates.map(item => {
-          const visual = templateVisuals[item.name];
+        {[...workspace.templates, teamCard].map(item => {
+          const visual =
+            templateVisuals[item.name as keyof typeof templateVisuals];
           const Icon = visual.icon;
           return (
             <article className="panel sec-template-card" key={item.id}>
@@ -574,7 +601,13 @@ export function TemplatesPage() {
                 )}
               </div>
               <div className="sec-template-footer">
-                <Button onClick={() => openPlan(undefined, item.id)}>
+                <Button
+                  onClick={() =>
+                    item.id === TEAM_ID
+                      ? navigate("/teammeetings?neu=1")
+                      : openPlan(undefined, item.id)
+                  }
+                >
                   Vorlage verwenden
                   <ArrowRight size={16} />
                 </Button>

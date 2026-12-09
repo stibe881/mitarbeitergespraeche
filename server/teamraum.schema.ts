@@ -20,6 +20,7 @@ import type {
   Person,
   TeamAgendaItem,
   TeamMeeting,
+  TeamMeetingTemplate,
   Template,
   Workspace,
 } from "../shared/teamraum";
@@ -195,6 +196,14 @@ export const teamMeetingSchema = z
   })
   .strict() satisfies z.ZodType<TeamMeeting>;
 
+export const teamMeetingTemplateSchema = z
+  .object({
+    description: z.string().max(2000),
+    duration: z.number().int().min(5).max(480),
+    topics: z.array(z.string().max(500)).max(LIMITS.topics),
+  })
+  .strict() satisfies z.ZodType<TeamMeetingTemplate>;
+
 export const actionSchema = z
   .object({
     id: idSchema,
@@ -255,6 +264,7 @@ export const workspaceSchema = z
       .array(teamMeetingSchema)
       .max(LIMITS.teamMeetings)
       .optional(),
+    teamMeetingTemplate: teamMeetingTemplateSchema.optional(),
     company: companySettingsSchema.optional(),
   })
   .strict()

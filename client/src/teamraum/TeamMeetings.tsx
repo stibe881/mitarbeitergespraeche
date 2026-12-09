@@ -16,23 +16,22 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
-import { formatDate, uid, type TeamMeeting } from "@shared/teamraum";
+import {
+  defaultTeamMeetingTemplate,
+  formatDate,
+  uid,
+  type TeamMeeting,
+} from "@shared/teamraum";
 import NotFound from "@/pages/NotFound";
 import { useApp } from "./store";
 import { Avatar, Badge, Button, Empty, Modal, PageHeading } from "./ui";
 import "./teammeeting.css";
 
-export const TEAM_MEETING_TOPICS = [
-  "Rückblick auf die letzte Zeit",
-  "Aktuelle Prioritäten",
-  "Hindernisse & Unterstützung",
-  "Neuigkeiten aus dem Unternehmen",
-  "Verschiedenes",
-];
-
 function useTeamMeetings() {
   const { workspace, setWorkspace } = useApp();
   const meetings = workspace.teamMeetings ?? [];
+  const template =
+    workspace.teamMeetingTemplate ?? defaultTeamMeetingTemplate();
   const update = (id: string, change: (m: TeamMeeting) => TeamMeeting) =>
     setWorkspace(prev => ({
       ...prev,
@@ -40,7 +39,7 @@ function useTeamMeetings() {
         m.id === id ? change(m) : m
       ),
     }));
-  return { workspace, setWorkspace, meetings, update };
+  return { workspace, setWorkspace, meetings, template, update };
 }
 
 function MeetingDialog({
@@ -54,13 +53,13 @@ function MeetingDialog({
   onClose: () => void;
   onSaved?: (id: string) => void;
 }) {
-  const { workspace: w, setWorkspace } = useTeamMeetings();
+  const { workspace: w, setWorkspace, template } = useTeamMeetings();
   const [title, setTitle] = useState(meeting?.title ?? "Teammeeting"),
     [date, setDate] = useState(
       meeting?.date.slice(0, 10) ?? new Date().toLocaleDateString("sv-SE")
     ),
     [time, setTime] = useState(meeting?.date.slice(11, 16) ?? "09:00"),
-    [duration, setDuration] = useState(meeting?.duration ?? 45),
+    [duration, setDuration] = useState(meeting?.duration ?? template.duration),
     [location, setLocation] = useState(meeting?.location ?? ""),
     [participants, setParticipants] = useState<string[]>(
       meeting?.participantIds ?? w.people.map(p => p.id)
@@ -93,7 +92,13 @@ function MeetingDialog({
               id,
               ...base,
               status: "planned",
-              agenda: [],
+              agenda: template.topics.map(text => ({
+                id: uid(),
+                text,
+                author: "manager" as const,
+                priority: "normal" as const,
+                done: false,
+              })),
               notes: [],
             },
           ],
@@ -212,7 +217,9 @@ export function TeamMeetingsPage() {
   const { meetings } = useTeamMeetings();
   const [, navigate] = useLocation();
   const [filter, setFilter] = useState<"planned" | "completed">("planned"),
-    [planning, setPlanning] = useState(false);
+    [planning, setPlanning] = useState(() =>
+      new URLSearchParams(window.location.search).has("neu")
+    );
   const visible = meetings
     .filter(m => !m.archivedAt && m.status === filter)
     .sort((a, b) =>
@@ -276,7 +283,8 @@ export function TeamMeetingsPage() {
                   {formatDate(m.date, {
                     hour: "2-digit",
                     minute: "2-digit",
-                  })} · {m.duration} Min.
+                  })}{" "}
+                  · {m.duration} Min.
                 </span>
                 <span>
                   <MessageSquare size={14} />
@@ -321,7 +329,13 @@ export function TeamMeetingsPage() {
 }
 
 export function TeamMeetingPage({ id }: { id: string }) {
-  const { workspace: w, setWorkspace, meetings, update } = useTeamMeetings();
+  const {
+    workspace: w,
+    setWorkspace,
+    meetings,
+    template,
+    update,
+  } = useTeamMeetings();
   const [, navigate] = useLocation();
   const [text, setText] = useState(""),
     [note, setNote] = useState(""),
@@ -381,9 +395,7 @@ export function TeamMeetingPage({ id }: { id: string }) {
     navigate("/teammeetings");
     toast.success("Teammeeting gelöscht");
   };
-  const unused = TEAM_MEETING_TOPICS.filter(
-    t => !m.agenda.some(a => a.text === t)
-  );
+  const unused = template.topics.filter(t => !m.agenda.some(a => a.text === t));
   return (
     <div className="page-enter tm-page">
       <Link className="back-link" href="/teammeetings">
