@@ -24,6 +24,11 @@ export type AgendaItem = {
   author: "manager" | "employee";
   priority: "normal" | "high";
   done: boolean;
+  /** Catalogue point of the MAG template (shared/mag.ts); the text stays editable. */
+  topic?: string;
+  /** The manager's own assessment of this point. Never leaves the manager's workspace. */
+  managerRating?: number;
+  managerNote?: string;
 };
 export type Note = {
   id: string;

@@ -71,6 +71,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [syncError, setSyncError] = useState<string | null>(null);
   const [serverChanged, setServerChanged] = useState(false);
   const [loadingRemote, setLoadingRemote] = useState(true);
+  // The user whose workspace has been fetched. Between "signed in" and "fetched" the pages must
+  // wait: an empty workspace would make a deep link look like a missing page and redirect to 404.
+  const [loadedFor, setLoadedFor] = useState<number | null>(null);
   const [hrBusy, setHrBusy] = useState(false);
   const revision = useRef(0),
     saving = useRef(false),
@@ -124,6 +127,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setLoadingRemote(false);
       return;
     }
+    const userId = auth.user.id;
     setLoadingRemote(true);
     setSaveStatus("Arbeitsbereich wird geladen …");
     void remoteRef.current.refetch().then(result => {
@@ -137,6 +141,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setSaveStatus("Nicht geladen");
       }
       setLoadingRemote(false);
+      setLoadedFor(userId);
     });
   }, [auth.user?.id]);
   const setWorkspace: Dispatch<SetStateAction<Workspace>> = updater => {
@@ -444,7 +449,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
         reloadWorkspace,
         auth,
         shareConversation,
-        loading: auth.loading || loadingRemote,
+        loading:
+          auth.loading ||
+          loadingRemote ||
+          (!!auth.user && loadedFor !== auth.user.id),
         runHr,
         hrBusy,
         submitToHr,

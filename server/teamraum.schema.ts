@@ -6,6 +6,12 @@ import {
   hrReviewInputSchema,
 } from "../shared/hrSchema";
 import type { CompanySettings } from "../shared/collaboration";
+import {
+  AGENDA_LIMIT,
+  EMPLOYEE_INPUT_LIMITS,
+  isMagTopicId,
+  type EmployeeInput,
+} from "../shared/mag";
 import type {
   ActionItem,
   AgendaItem,
@@ -21,7 +27,7 @@ export const LIMITS = {
   conversations: 1000,
   actions: 2000,
   templates: 50,
-  agenda: 100,
+  agenda: AGENDA_LIMIT,
   notes: 200,
   topics: 100,
   workspaceBytes: 2 * 1024 * 1024,
@@ -83,6 +89,31 @@ export const personSchema = z
   })
   .strict() satisfies z.ZodType<Person>;
 
+export const employeeInputSchema = z
+  .object({
+    general: z
+      .object({
+        wellbeing: z.string().max(EMPLOYEE_INPUT_LIMITS.text),
+        other: z.string().max(EMPLOYEE_INPUT_LIMITS.text),
+      })
+      .strict(),
+    items: z
+      .record(
+        idSchema,
+        z
+          .object({
+            rating: z.number().int().min(1).max(5).nullable(),
+            note: z.string().max(EMPLOYEE_INPUT_LIMITS.text),
+          })
+          .strict()
+      )
+      .refine(
+        items => Object.keys(items).length <= EMPLOYEE_INPUT_LIMITS.items,
+        "Zu viele Einträge."
+      ),
+  })
+  .strict() satisfies z.ZodType<EmployeeInput>;
+
 export const agendaSchema = z
   .object({
     id: idSchema,
@@ -90,6 +121,13 @@ export const agendaSchema = z
     author: z.enum(["manager", "employee"]),
     priority: z.enum(["normal", "high"]),
     done: z.boolean(),
+    topic: z
+      .string()
+      .max(40)
+      .refine(isMagTopicId, "Unbekanntes Thema der MAG-Vorlage.")
+      .optional(),
+    managerRating: z.number().int().min(1).max(5).optional(),
+    managerNote: z.string().max(EMPLOYEE_INPUT_LIMITS.text).optional(),
   })
   .strict() satisfies z.ZodType<AgendaItem>;
 

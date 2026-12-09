@@ -30,6 +30,17 @@ import {
 import { toast } from "sonner";
 import NotFound from "@/pages/NotFound";
 import { hrStatusLabel, hrStatusTone } from "@shared/hr";
+import {
+  AGENDA_LIMIT,
+  magAgendaText,
+  magTopic,
+  type MagTopic,
+} from "@shared/mag";
+import {
+  DraftAssessmentPanel,
+  MagPicker,
+  type Assessment,
+} from "./MagAssessment";
 import "./hr.css";
 import { useApp } from "./store";
 import GoalProgress from "./GoalProgress";
@@ -217,6 +228,7 @@ export function ConversationPage({
     [tag, setTag] = useState<Note["tag"]>("feedback"),
     [tagFilter, setTagFilter] = useState("all"),
     [checkin, setCheckin] = useState(false),
+    [magOpen, setMagOpen] = useState(false),
     [addingAuthor, setAddingAuthor] = useState<"manager" | "employee">(
       "manager"
     );
@@ -264,6 +276,48 @@ export function ConversationPage({
     });
     setAgendaText("");
     toast.success("Thema zur Agenda hinzugefügt");
+  };
+  const addMagTopics = (topics: MagTopic[]) => {
+    updateConversation(c.id, {
+      agenda: [
+        ...c.agenda,
+        ...topics.map(topic => ({
+          id: uid(),
+          text: magAgendaText(topic),
+          author: "manager" as const,
+          priority: "normal" as const,
+          done: false,
+          topic: topic.id,
+        })),
+      ],
+    });
+    toast.success(
+      topics.length === 1
+        ? "Punkt zur Agenda hinzugefügt"
+        : `${topics.length} Punkte zur Agenda hinzugefügt`
+    );
+  };
+  /** The manager's own rating and note on a point; empty values are removed, not stored. */
+  const saveAssessment = (pointId: string, next: Assessment) => {
+    const point = c.agenda.find(item => item.id === pointId);
+    const note = next.note.trim();
+    if (
+      !point ||
+      ((point.managerRating ?? null) === next.rating &&
+        (point.managerNote ?? "") === note)
+    )
+      return;
+    updateConversation(c.id, {
+      agenda: c.agenda.map(item => {
+        if (item.id !== pointId) return item;
+        const { managerRating: _r, managerNote: _n, ...rest } = item;
+        return {
+          ...rest,
+          ...(next.rating !== null ? { managerRating: next.rating } : {}),
+          ...(note ? { managerNote: note } : {}),
+        };
+      }),
+    });
   };
   const addNote = () => {
     if (!noteText.trim()) return;
@@ -644,6 +698,11 @@ export function ConversationPage({
                     <div className="agenda-copy">
                       <span>{a.text}</span>
                       <small>
+                        {a.topic && (
+                          <span className="mag-badge">
+                            MAG {magTopic(a.topic)?.number}
+                          </span>
+                        )}
                         {a.author === "employee" ? p.name : "Von dir"}
                         {a.priority === "high" && (
                           <span className="priority-label">
@@ -652,6 +711,20 @@ export function ConversationPage({
                           </span>
                         )}
                       </small>
+                      <DraftAssessmentPanel
+                        key={a.id}
+                        topicId={a.topic}
+                        initial={{
+                          rating: a.managerRating ?? null,
+                          note: a.managerNote ?? "",
+                        }}
+                        disabled={readOnly}
+                        title="Meine Einschätzung und Bemerkung"
+                        privateText="Nur du siehst das. Die Mitarbeiterin oder der Mitarbeiter bekommt es nie zu sehen, auch nicht über die Freigabe."
+                        ratingLabel="Meine Einschätzung"
+                        noteLabel="Meine Bemerkung"
+                        onCommit={next => saveAssessment(a.id, next)}
+                      />
                     </div>
                     {!readOnly && (
                       <div className="agenda-controls">
@@ -731,6 +804,25 @@ export function ConversationPage({
                   <span>Mit Enter hinzufügen</span>
                 </form>
               )}
+              {!readOnly && (
+                <div className="mag-add-row">
+                  <Button variant="secondary" onClick={() => setMagOpen(true)}>
+                    <ClipboardList size={15} />
+                    Punkte aus der MAG-Vorlage
+                  </Button>
+                </div>
+              )}
+              <MagPicker
+                open={magOpen}
+                onClose={() => setMagOpen(false)}
+                existing={
+                  new Set(
+                    c.agenda.flatMap(item => (item.topic ? [item.topic] : []))
+                  )
+                }
+                room={Math.max(0, AGENDA_LIMIT - c.agenda.length)}
+                onAdd={addMagTopics}
+              />
               <div className="agenda-footer">
                 <Users size={13} />
                 Gemeinsame Agenda

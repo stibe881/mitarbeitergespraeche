@@ -146,12 +146,14 @@ export function sanitizeSharedConversation(
     duration: source.duration,
     location: source.location,
     status: source.status,
+    // The manager's rating and note on a point are deliberately not copied here.
     agenda: source.agenda.map(item => ({
       id: item.id,
       text: item.text,
       author: item.author,
       priority: item.priority,
       done: item.done,
+      ...(item.topic !== undefined ? { topic: item.topic } : {}),
     })),
     notes: source.notes
       .filter(note => note.visibility === "shared")

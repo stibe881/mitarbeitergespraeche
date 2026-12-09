@@ -1,7 +1,8 @@
 import { TRPCError } from "@trpc/server";
 import type { AccessRole, ActionProgress } from "../shared/collaboration";
 import { companySettings } from "../shared/collaboration";
-import type { Workspace } from "../shared/teamraum";
+import { magTopic, type EmployeeInput } from "../shared/mag";
+import type { Conversation, Workspace } from "../shared/teamraum";
 import {
   requireConversation,
   sanitizeSharedConversation,
@@ -117,6 +118,31 @@ export function employeeAction(
     support,
     done: progress === "done",
   });
+}
+/**
+ * Keeps only what belongs to the conversation: entries for agenda points that exist, a rating
+ * only on points that take one, and nothing that is empty. The client is never trusted for this.
+ */
+export function cleanEmployeeInput(
+  conversation: Conversation,
+  input: EmployeeInput
+): EmployeeInput {
+  const items: EmployeeInput["items"] = {};
+  for (const point of conversation.agenda) {
+    const entry = input.items[point.id];
+    if (!entry) continue;
+    const rating = magTopic(point.topic)?.rated ? entry.rating : null;
+    const note = entry.note.trim();
+    if (rating === null && !note) continue;
+    items[point.id] = { rating, note };
+  }
+  return {
+    general: {
+      wellbeing: input.general.wellbeing.trim(),
+      other: input.general.other.trim(),
+    },
+    items,
+  };
 }
 export function archiveEligible(
   data: Workspace,

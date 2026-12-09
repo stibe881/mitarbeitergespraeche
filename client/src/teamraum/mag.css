@@ -1,0 +1,232 @@
+/* MAG template: picker, assessment panels, employee self-assessment. */
+.mag-private {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 10px;
+  padding: 7px 10px;
+  border-radius: 7px;
+  background: #f1f5ec;
+  color: #5d7350;
+  font-size: var(--fs-10, 10px);
+  line-height: 1.5;
+}
+.mag-private svg {
+  flex-shrink: 0;
+}
+.mag-criteria {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.mag-criteria li {
+  position: relative;
+  padding-left: 13px;
+  color: #6b7b5e;
+  font-size: var(--fs-10, 10px);
+  line-height: 1.55;
+}
+.mag-criteria li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 0.62em;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #b5c4a4;
+}
+.mag-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.mag-fields .field {
+  margin: 0;
+}
+.mag-scale-hint {
+  margin: 10px 0 0;
+  color: #8b9a7d;
+  font-size: var(--fs-9, 9px);
+  line-height: 1.55;
+}
+.mag-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 99px;
+  background: #e8f0e1;
+  color: #4d6a3f;
+  font-size: var(--fs-9, 9px);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.mag-panel {
+  margin-top: 9px;
+  border: 1px solid #e3ebda;
+  border-radius: 8px;
+  background: #fbfcf9;
+}
+.mag-panel.open {
+  background: #fff;
+}
+.mag-panel-toggle {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 11px;
+  border: 0;
+  background: transparent;
+  color: #5d7350;
+  font: inherit;
+  font-size: var(--fs-10, 10px);
+  text-align: left;
+  cursor: pointer;
+}
+.mag-panel-toggle span {
+  flex: 1;
+}
+.mag-panel-toggle em {
+  font-style: normal;
+  color: #2d5b48;
+  font-weight: 600;
+}
+.mag-panel-body {
+  padding: 4px 12px 13px;
+}
+.mag-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-height: min(58vh, 540px);
+  overflow-y: auto;
+  padding: 2px 4px 2px 0;
+}
+.mag-picker header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+.mag-picker h3 {
+  margin: 0;
+  font-size: var(--fs-12, 12px);
+  color: #2d5b48;
+}
+.mag-picker header small {
+  display: block;
+  margin-top: 2px;
+  color: #8b9a7d;
+  font-size: var(--fs-9, 9px);
+}
+.mag-link {
+  border: 0;
+  background: transparent;
+  color: #2d5b48;
+  font: inherit;
+  font-size: var(--fs-10, 10px);
+  text-decoration: underline;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.mag-pick {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 9px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.mag-pick:hover {
+  background: #f5f8f1;
+}
+.mag-pick.already {
+  cursor: default;
+  opacity: 0.65;
+}
+.mag-pick input {
+  margin-top: 3px;
+  flex-shrink: 0;
+}
+.mag-pick strong {
+  display: block;
+  font-weight: 500;
+  font-size: var(--fs-12, 12px);
+  color: #3d5232;
+}
+.mag-pick em {
+  font-style: normal;
+  margin-left: 8px;
+  font-size: var(--fs-9, 9px);
+  color: #8b9a7d;
+}
+.mag-pick small {
+  display: block;
+  margin-top: 2px;
+  color: #8b9a7d;
+  font-size: var(--fs-9, 9px);
+  line-height: 1.5;
+}
+.mag-warning {
+  margin: 10px 0 0;
+  color: #a4513f;
+  font-size: var(--fs-10, 10px);
+}
+.mag-add-row {
+  display: flex;
+  margin: 0 22px 17px;
+}
+.mag-add-row .btn {
+  width: 100%;
+  justify-content: center;
+}
+.mag-self-status {
+  color: #8b9a7d;
+  font-size: var(--fs-10, 10px);
+}
+.mag-self-status.dirty {
+  color: #a07a2e;
+}
+.portal-mag-point {
+  margin-top: 10px;
+}
+.portal-agenda > li > div {
+  flex: 1;
+  min-width: 0;
+}
+.portal-card.portal-mag-save {
+  position: sticky;
+  bottom: 12px;
+  z-index: 5;
+  margin-top: 16px;
+  padding: 13px 18px;
+  box-shadow: 0 6px 22px rgba(41, 57, 46, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+@media (max-width: 760px) {
+  .mag-add-row {
+    margin: 0 16px 16px;
+  }
+  .mag-picker {
+    max-height: 52vh;
+  }
+  .mag-pick {
+    padding: 12px 8px;
+  }
+  .mag-panel-toggle {
+    min-height: 44px;
+  }
+  .portal-mag-save .btn {
+    width: 100%;
+    justify-content: center;
+  }
+}

@@ -33,6 +33,8 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { startLogin } from "@/const";
 import { trpc } from "@/lib/trpc";
 import { formatDate, type SharedConversation } from "@shared/teamraum";
+import { emptyEmployeeInput, magTopic, type EmployeeInput } from "@shared/mag";
+import { AssessmentPanel, PrivateHint } from "./MagAssessment";
 import type { AccessRole, SubmissionStatus } from "@shared/collaboration";
 import { useApp } from "./store";
 import { Avatar, Badge, Button, Modal, PageHeading } from "./ui";
@@ -587,13 +589,26 @@ export function EmployeePortalPage() {
 function EmployeeWorkspace({ membership }: { membership: Membership }) {
   const utils = trpc.useUtils();
   const [selected, setSelected] = useState("");
+  // Unsaved self-assessments are kept here, so switching conversations does not lose them.
+  const [drafts, setDrafts] = useState<Record<string, EmployeeInput>>({});
   const query = trpc.portal.employee.useQuery(
+    { membershipId: membership.id },
+    { retry: false }
+  );
+  const inputs = trpc.portal.employeeInputs.useQuery(
     { membershipId: membership.id },
     { retry: false }
   );
   const refresh = () => {
     void utils.portal.employee.invalidate({ membershipId: membership.id });
   };
+  const hasDrafts = Object.keys(drafts).length > 0;
+  useEffect(() => {
+    if (!hasDrafts) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [hasDrafts]);
   if (query.isLoading)
     return (
       <PortalState title="Deine Gespräche werden geladen …" icon="loading">
@@ -723,6 +738,18 @@ function EmployeeWorkspace({ membership }: { membership: Membership }) {
             data={current}
             membershipId={membership.id}
             refresh={refresh}
+            saved={inputs.data?.[current.conversation.id] ?? null}
+            inputsLoading={inputs.isLoading}
+            inputsFailed={inputs.isError}
+            draft={drafts[current.conversation.id] ?? null}
+            setDraft={next =>
+              setDrafts(all => {
+                const rest = { ...all };
+                if (next) rest[current.conversation.id] = next;
+                else delete rest[current.conversation.id];
+                return rest;
+              })
+            }
           />
         </div>
       </div>
@@ -733,13 +760,37 @@ function EmployeeConversation({
   data,
   membershipId,
   refresh,
+  saved,
+  inputsLoading,
+  inputsFailed,
+  draft,
+  setDraft,
 }: {
   data: SharedConversation;
   membershipId: string;
   refresh: () => void;
+  saved: EmployeeInput | null;
+  inputsLoading: boolean;
+  inputsFailed: boolean;
+  draft: EmployeeInput | null;
+  setDraft: (next: EmployeeInput | null) => void;
 }) {
   const { conversation: c, actions } = data;
   const utils = trpc.useUtils();
+  const value = draft ?? saved ?? emptyEmployeeInput();
+  const locked = c.status === "completed" || inputsLoading || inputsFailed;
+  const saveInput = trpc.portal.employeeInputSave.useMutation({
+    onSuccess: async () => {
+      await utils.portal.employeeInputs.invalidate({ membershipId });
+      setDraft(null);
+      toast.success("Gespeichert. Nur du siehst diese Angaben.");
+    },
+    onError: () => {
+      void utils.portal.access.invalidate();
+      refresh();
+    },
+  });
+  const change = (next: EmployeeInput) => setDraft(next);
   const [text, setText] = useState("");
   const [priority, setPriority] = useState<"normal" | "high">("normal");
   const agenda = trpc.portal.employeeAgenda.useMutation({
@@ -811,6 +862,59 @@ function EmployeeConversation({
       <section className="portal-card">
         <div className="portal-section-heading">
           <div>
+            <div className="eyebrow">NUR FÜR DICH SICHTBAR</div>
+            <h2>Meine Selbsteinschätzung</h2>
+          </div>
+          <LockKeyhole size={21} />
+        </div>
+        <PrivateHint>
+          Das schreibst nur du. Deine vorgesetzte Person sieht diese Angaben
+          nicht, auch nicht nach dem Gespräch. Dein Gespräch kannst du damit gut
+          vorbereiten.
+        </PrivateHint>
+        {inputsFailed && (
+          <p className="portal-error-text" role="alert">
+            Deine Angaben konnten nicht geladen werden. Bitte lade die Seite
+            neu.
+          </p>
+        )}
+        <div className="mag-fields">
+          <label className="field">
+            Wie geht es mir in meiner Aufgabe?
+            <textarea
+              rows={4}
+              maxLength={5000}
+              disabled={locked}
+              value={value.general.wellbeing}
+              onChange={event =>
+                change({
+                  ...value,
+                  general: { ...value.general, wellbeing: event.target.value },
+                })
+              }
+            />
+          </label>
+          <label className="field">
+            Was ich sonst noch sagen möchte
+            <textarea
+              rows={3}
+              maxLength={5000}
+              disabled={locked}
+              value={value.general.other}
+              placeholder="z. B. allgemeine Rückmeldungen, Befindlichkeit, persönliche Veränderungen, Klima, Stimmung"
+              onChange={event =>
+                change({
+                  ...value,
+                  general: { ...value.general, other: event.target.value },
+                })
+              }
+            />
+          </label>
+        </div>
+      </section>
+      <section className="portal-card">
+        <div className="portal-section-heading">
+          <div>
             <div className="eyebrow">GEMEINSAM VORBEREITEN</div>
             <h2>Unsere Agenda</h2>
           </div>
@@ -834,11 +938,39 @@ function EmployeeConversation({
               <div>
                 <strong>{item.text}</strong>
                 <small>
+                  {item.topic && (
+                    <span className="mag-badge">
+                      MAG {magTopic(item.topic)?.number}
+                    </span>
+                  )}{" "}
                   {item.author === "employee"
                     ? "Von dir"
                     : "Vorgesetzte Person"}
                   {item.priority === "high" ? " · Besonders wichtig" : ""}
                 </small>
+                <AssessmentPanel
+                  topicId={item.topic}
+                  value={value.items[item.id] ?? { rating: null, note: "" }}
+                  disabled={locked}
+                  title="Meine Einschätzung und Bemerkung"
+                  privateText="Nur du siehst das. Deine vorgesetzte Person bekommt es nie zu sehen."
+                  ratingLabel={
+                    magTopic(item.topic)?.rated
+                      ? "Wie schätze ich mich hier ein?"
+                      : "Meine Einschätzung"
+                  }
+                  noteLabel={
+                    item.topic === "mag-9"
+                      ? "Was möchte ich meiner vorgesetzten Person rückmelden?"
+                      : "Meine Bemerkung"
+                  }
+                  onChange={next =>
+                    change({
+                      ...value,
+                      items: { ...value.items, [item.id]: next },
+                    })
+                  }
+                />
               </div>
             </li>
           ))}
@@ -885,6 +1017,31 @@ function EmployeeConversation({
           </form>
         )}
       </section>
+      {c.status !== "completed" && (
+        <div className="portal-card portal-mag-save" role="group">
+          <span className={`mag-self-status ${draft ? "dirty" : ""}`}>
+            {saveInput.isPending
+              ? "Wird gespeichert …"
+              : draft
+                ? "Du hast ungespeicherte Änderungen."
+                : "Alle deine Angaben sind gespeichert."}
+          </span>
+          <Button
+            disabled={!draft || locked || saveInput.isPending}
+            onClick={() => {
+              if (draft)
+                saveInput.mutate({
+                  membershipId,
+                  conversationId: c.id,
+                  data: draft,
+                });
+            }}
+          >
+            <Check size={15} />
+            Meine Angaben speichern
+          </Button>
+        </div>
+      )}
       <section className="portal-card">
         <div className="portal-section-heading">
           <div>
@@ -1242,8 +1399,7 @@ export function AccessPage() {
 }
 
 function AccessWorkspace() {
-  const { workspace, auth, loading, syncError, saveStatus } =
-    useApp();
+  const { workspace, auth, loading, syncError, saveStatus } = useApp();
   const accountReady = usePortalAccount(auth);
   const utils = trpc.useUtils();
   const [role, setRole] = useState<AccessRole>("employee");

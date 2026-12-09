@@ -4,6 +4,7 @@ import { TRPCError } from "@trpc/server";
 import {
   teamraumAccess,
   teamraumAudit,
+  teamraumEmployeeInput,
   teamraumShares,
   teamraumSubmissions,
   teamraumWorkspaces,
@@ -15,11 +16,13 @@ import { companySettings } from "../shared/collaboration";
 import type { HrReviewInput } from "../shared/hr";
 import { hrVersionSchema } from "../shared/hrSchema";
 import { applyHrCommand, applyHrReview } from "../shared/hrLogic";
+import { emptyEmployeeInput, type EmployeeInput } from "../shared/mag";
 import type { Workspace } from "../shared/teamraum";
 import { getDb } from "./db";
 import { appendAudit } from "./portal.audit";
 import {
   archiveEligible,
+  cleanEmployeeInput,
   employeeAction,
   employeeConversation,
   employeeView,
@@ -41,7 +44,7 @@ import {
   safeOperation,
   updateWorkspace,
 } from "./teamraum.store";
-import { workspaceSchema } from "./teamraum.schema";
+import { employeeInputSchema, workspaceSchema } from "./teamraum.schema";
 
 type Actor = Pick<User, "id" | "name" | "email">;
 type Database = NonNullable<Awaited<ReturnType<typeof getDb>>>;
@@ -228,17 +231,15 @@ export async function invite(
       const { token, tokenHash } = generateShareToken();
       const id = randomUUID();
       const expiresAt = new Date(Date.now() + INVITATION_LIFETIME_MS);
-      await tx
-        .insert(teamraumAccess)
-        .values({
-          id,
-          ownerId: actor.id,
-          role: input.role,
-          personId: input.role === "employee" ? input.personId! : "",
-          email: input.email.trim().toLowerCase(),
-          tokenHash,
-          expiresAt,
-        });
+      await tx.insert(teamraumAccess).values({
+        id,
+        ownerId: actor.id,
+        role: input.role,
+        personId: input.role === "employee" ? input.personId! : "",
+        email: input.email.trim().toLowerCase(),
+        tokenHash,
+        expiresAt,
+      });
       await appendAudit(tx, actor.id, actor, "access.invite", `access:${id}`);
       return { token, expiresAt: expiresAt.toISOString(), id };
     })
@@ -445,6 +446,95 @@ export function employee(actor: Actor, membershipId: string) {
     }
   );
 }
+/**
+ * The employee's own self-assessment and notes. Both functions go through the employee's active
+ * membership and touch only that person's rows; the manager has no route to this table.
+ */
+export function employeeInputs(actor: Actor, membershipId: string) {
+  return withMembership(
+    actor,
+    membershipId,
+    "employee",
+    false,
+    "employee.input.read",
+    `access:${membershipId}`,
+    async (tx, _data, grant) => {
+      const rows = await tx
+        .select({
+          conversationId: teamraumEmployeeInput.conversationId,
+          data: teamraumEmployeeInput.data,
+        })
+        .from(teamraumEmployeeInput)
+        .where(
+          and(
+            eq(teamraumEmployeeInput.ownerId, grant.ownerId),
+            eq(teamraumEmployeeInput.personId, grant.personId)
+          )
+        );
+      const result: Record<string, EmployeeInput> = {};
+      for (const row of rows) {
+        const parsed = employeeInputSchema.safeParse(row.data);
+        result[row.conversationId] = parsed.success
+          ? parsed.data
+          : emptyEmployeeInput();
+      }
+      return result;
+    }
+  );
+}
+export function saveEmployeeInput(
+  actor: Actor,
+  input: { membershipId: string; conversationId: string; data: EmployeeInput }
+) {
+  return withMembership(
+    actor,
+    input.membershipId,
+    "employee",
+    false,
+    "employee.input",
+    `conversation:${input.conversationId}`,
+    async (tx, data, grant) => {
+      const conversation = employeeConversation(
+        data,
+        grant.personId,
+        input.conversationId
+      );
+      if (conversation.archivedAt) unavailable();
+      if (conversation.status === "completed")
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message:
+            "Das Gespräch ist abgeschlossen und kann nicht mehr geändert werden.",
+        });
+      const clean = cleanEmployeeInput(conversation, input.data);
+      const [existing] = await tx
+        .select({ id: teamraumEmployeeInput.id })
+        .from(teamraumEmployeeInput)
+        .where(
+          and(
+            eq(teamraumEmployeeInput.ownerId, grant.ownerId),
+            eq(teamraumEmployeeInput.conversationId, conversation.id)
+          )
+        )
+        .limit(1)
+        .for("update");
+      if (existing)
+        await tx
+          .update(teamraumEmployeeInput)
+          .set({ data: clean, personId: grant.personId, updatedAt: new Date() })
+          .where(eq(teamraumEmployeeInput.id, existing.id));
+      else
+        await tx.insert(teamraumEmployeeInput).values({
+          id: randomUUID(),
+          ownerId: grant.ownerId,
+          personId: grant.personId,
+          conversationId: conversation.id,
+          data: clean,
+        });
+      return { success: true } as const;
+    }
+  );
+}
 export function employeeAgenda(
   actor: Actor,
   input: {
@@ -627,20 +717,18 @@ export async function submit(
           )
         );
       }
-      await tx
-        .insert(teamraumSubmissions)
-        .values({
-          id: submissionId,
-          ownerId: actor.id,
-          conversationId: input.conversationId,
-          versionNumber: input.version,
-          snapshotKey,
-          version: structuredClone(parsedVersion.data),
-          employeeName: parsedVersion.data.content.employeeName,
-          status: "pending",
-          response: "",
-          submittedAt: new Date(now),
-        });
+      await tx.insert(teamraumSubmissions).values({
+        id: submissionId,
+        ownerId: actor.id,
+        conversationId: input.conversationId,
+        versionNumber: input.version,
+        snapshotKey,
+        version: structuredClone(parsedVersion.data),
+        employeeName: parsedVersion.data.content.employeeName,
+        status: "pending",
+        response: "",
+        submittedAt: new Date(now),
+      });
       const revision = await updateWorkspace(tx, actor.id, row);
       await appendAudit(
         tx,

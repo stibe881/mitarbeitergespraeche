@@ -7,8 +7,10 @@ import {
   mysqlTable,
   text,
   timestamp,
+  uniqueIndex,
   varchar,
 } from "drizzle-orm/mysql-core";
+import type { EmployeeInput } from "../shared/mag";
 import type { Workspace } from "../shared/teamraum";
 
 /**
@@ -139,6 +141,35 @@ export const teamraumSubmissions = mysqlTable(
     respondedBy: varchar("respondedBy", { length: 200 }).notNull().default(""),
   },
   table => [index("teamraum_submissions_owner_idx").on(table.ownerId)]
+);
+
+/**
+ * What an employee writes to a conversation (self-assessment, notes, ratings). It lives in its
+ * own table and is read only through the employee's own membership: the workspace document the
+ * manager loads never contains it, so the manager cannot see it by any route.
+ */
+export const teamraumEmployeeInput = mysqlTable(
+  "teamraum_employee_input",
+  {
+    id: varchar("id", { length: 36 }).primaryKey(),
+    ownerId: int("ownerId")
+      .notNull()
+      .references(() => teamraumWorkspaces.ownerId, { onDelete: "cascade" }),
+    personId: varchar("personId", { length: 128 }).notNull(),
+    conversationId: varchar("conversationId", { length: 128 }).notNull(),
+    data: json<EmployeeInput>("data").notNull(),
+    updatedAt: timestamp("updatedAt", { mode: "date" }).notNull().defaultNow(),
+  },
+  table => [
+    uniqueIndex("teamraum_employee_input_conversation_idx").on(
+      table.ownerId,
+      table.conversationId
+    ),
+    index("teamraum_employee_input_person_idx").on(
+      table.ownerId,
+      table.personId
+    ),
+  ]
 );
 
 /** Deliberately contains no conversation content, tokens, email or SQL payloads. */

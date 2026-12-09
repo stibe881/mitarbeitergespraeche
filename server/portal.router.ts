@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { protectedProcedure, router } from "./_core/trpc";
 import { hrReviewInputSchema } from "../shared/hrSchema";
-import { idSchema, tokenSchema } from "./teamraum.schema";
+import { employeeInputSchema, idSchema, tokenSchema } from "./teamraum.schema";
 import * as portal from "./portal.store";
 
 const membership = z.object({ membershipId: idSchema }).strict();
@@ -60,6 +60,22 @@ export const portalRouter = router({
         .strict()
     )
     .mutation(({ ctx, input }) => portal.employeeReview(ctx.user, input)),
+  employeeInputs: protectedProcedure
+    .input(membership)
+    .query(({ ctx, input }) =>
+      portal.employeeInputs(ctx.user, input.membershipId)
+    ),
+  employeeInputSave: protectedProcedure
+    .input(
+      z
+        .object({
+          membershipId: idSchema,
+          conversationId: idSchema,
+          data: employeeInputSchema,
+        })
+        .strict()
+    )
+    .mutation(({ ctx, input }) => portal.saveEmployeeInput(ctx.user, input)),
   employeeAction: protectedProcedure
     .input(
       z
