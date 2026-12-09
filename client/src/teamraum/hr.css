@@ -561,15 +561,42 @@
   gap: 15px;
   padding: 18px 20px;
 }
+.hr-inbox-item {
+  display: flex;
+  align-items: center;
+  border-top: 1px solid #e7efdd;
+}
+.hr-inbox-item:hover {
+  background: #fbfdf7;
+}
 .hr-inbox-row {
+  flex: 1;
+  min-width: 0;
   display: flex;
   gap: 15px;
   align-items: center;
-  border-top: 1px solid #e7efdd;
   padding: 20px 23px;
 }
-.hr-inbox-row:hover {
-  background: #fbfdf7;
+.hr-inbox-delete {
+  flex: none;
+  margin-right: 16px;
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: #a05a4f;
+  cursor: pointer;
+}
+.hr-inbox-delete:hover:not(:disabled) {
+  background: #fbeceb;
+}
+.hr-inbox-delete:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 .hr-inbox-person {
   flex: 1;

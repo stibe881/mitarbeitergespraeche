@@ -8,16 +8,18 @@ import {
   ShieldCheck,
   Clock3,
   Send,
+  Trash2,
 } from "lucide-react";
 import { requiresHr } from "@shared/reminders";
 import { formatDate } from "@shared/teamraum";
 import { hrStatusLabel, hrStatusTone, type HrStatus } from "@shared/hr";
 import { trpc } from "@/lib/trpc";
+import { toast } from "sonner";
 import { useApp } from "./store";
 import { Avatar, Badge, Empty, PageHeading } from "./ui";
 import "./hr.css";
 export default function HrInbox() {
-  const { workspace: w, auth } = useApp();
+  const { workspace: w, auth, deleteHrRecord, hrBusy } = useApp();
   const deliveries = trpc.portal.submissions.useQuery(undefined, {
     enabled: !!auth.user,
     retry: false,
@@ -50,6 +52,18 @@ export default function HrInbox() {
         .includes(search.toLowerCase())
     )
     .sort((a, b) => b.date.localeCompare(a.date));
+  const removeRecord = async (c: (typeof rows)[number], name: string) => {
+    const finalized = c.hr && c.hr.versions.length > 0;
+    const ok = window.confirm(
+      `HR-Protokoll von ${name} endgültig löschen?\n\n` +
+        (finalized
+          ? "Es enthält bereits finale Versionen. Diese gehen verloren. "
+          : "Der Entwurf geht verloren. ") +
+        "Das Gespräch selbst bleibt erhalten."
+    );
+    if (ok && (await deleteHrRecord(c.id)))
+      toast.success("HR-Protokoll gelöscht");
+  };
   return (
     <div className="hr-inbox page-enter">
       <PageHeading
@@ -134,46 +148,56 @@ export default function HrInbox() {
             d => d.conversationId === c.id && d.version === latestVersion
           );
           return (
-            <Link
-              className="hr-inbox-row"
-              href={`/hr-protokoll/${c.id}`}
-              key={c.id}
-            >
-              <Avatar person={p} />
-              <div className="hr-inbox-person">
-                <strong>{p.name}</strong>
-                <span>
-                  {c.type} ·{" "}
-                  {formatDate(c.date, {
-                    day: "numeric",
-                    month: "short",
-                    year: "numeric",
-                  })}
-                </span>
-              </div>
-              <Badge
-                tone={!requiresHr(w, c) ? "neutral" : hrStatusTone[status]}
-              >
-                {!requiresHr(w, c)
-                  ? "Nicht erforderlich"
-                  : hrStatusLabel[status]}
-              </Badge>
-              <div className="hr-inbox-version">
-                {c.hr?.versions.length
-                  ? `Version ${c.hr.versions.at(-1)?.version}`
-                  : "Noch kein finales Dokument"}
-                {delivery && (
-                  <small className="collab-receipt-label">
-                    {delivery.status === "received"
-                      ? "Eingang durch HR bestätigt"
-                      : delivery.status === "needs_changes"
-                        ? "HR bittet um Korrektur"
-                        : "HR-Empfang noch offen"}
-                  </small>
-                )}
-              </div>
-              <ArrowRight size={16} />
-            </Link>
+            <div className="hr-inbox-item" key={c.id}>
+              <Link className="hr-inbox-row" href={`/hr-protokoll/${c.id}`}>
+                <Avatar person={p} />
+                <div className="hr-inbox-person">
+                  <strong>{p.name}</strong>
+                  <span>
+                    {c.type} ·{" "}
+                    {formatDate(c.date, {
+                      day: "numeric",
+                      month: "short",
+                      year: "numeric",
+                    })}
+                  </span>
+                </div>
+                <Badge
+                  tone={!requiresHr(w, c) ? "neutral" : hrStatusTone[status]}
+                >
+                  {!requiresHr(w, c)
+                    ? "Nicht erforderlich"
+                    : hrStatusLabel[status]}
+                </Badge>
+                <div className="hr-inbox-version">
+                  {c.hr?.versions.length
+                    ? `Version ${c.hr.versions.at(-1)?.version}`
+                    : "Noch kein finales Dokument"}
+                  {delivery && (
+                    <small className="collab-receipt-label">
+                      {delivery.status === "received"
+                        ? "Eingang durch HR bestätigt"
+                        : delivery.status === "needs_changes"
+                          ? "HR bittet um Korrektur"
+                          : "HR-Empfang noch offen"}
+                    </small>
+                  )}
+                </div>
+                <ArrowRight size={16} />
+              </Link>
+              {c.hr && status !== "submitted" && (
+                <button
+                  type="button"
+                  className="hr-inbox-delete"
+                  aria-label={`HR-Protokoll von ${p.name} löschen`}
+                  title="HR-Protokoll löschen"
+                  disabled={hrBusy}
+                  onClick={() => void removeRecord(c, p.name)}
+                >
+                  <Trash2 size={15} />
+                </button>
+              )}
+            </div>
           );
         })}
         {rows.length === 0 && (

@@ -717,3 +717,94 @@ describe("HR-only persistence and immutable proof", () => {
     expect(records.some(record => record.type === "update")).toBe(false);
   });
 });
+
+describe("owner-only deletion", () => {
+  it("deletes a conversation with its actions, links and employee input in one transaction", async () => {
+    const old = workspaceFixture();
+    const { records } = scriptedDatabase([[{ data: old, revision: 4 }]]);
+    const result = await store.deleteConversation(
+      73,
+      "conversation-a",
+      4,
+      "Chef"
+    );
+    expect(result.revision).toBe(5);
+    expect(result.data.conversations.map(c => c.id)).not.toContain(
+      "conversation-a"
+    );
+    expect(
+      result.data.actions.every(a => a.conversationId !== "conversation-a")
+    ).toBe(true);
+    const deleted = records.filter(r => r.type === "delete").map(r => r.table);
+    expect(deleted).toEqual(
+      expect.arrayContaining(["teamraum_shares", "teamraum_employee_input"])
+    );
+    for (const record of records.filter(r => r.type === "delete"))
+      expect(record.where?.params).toEqual([73, "conversation-a"]);
+    expect(records.at(-1)?.type).toBe("commit");
+  });
+  it("refuses a stale revision and an unknown conversation without writing", async () => {
+    const stale = scriptedDatabase([
+      [{ data: workspaceFixture(), revision: 9 }],
+    ]);
+    await expect(
+      store.deleteConversation(73, "conversation-a", 4, "Chef")
+    ).rejects.toMatchObject({ code: "CONFLICT" });
+    expect(
+      stale.records.some(r => r.type === "update" || r.type === "delete")
+    ).toBe(false);
+    const unknown = scriptedDatabase([
+      [{ data: workspaceFixture(), revision: 4 }],
+    ]);
+    await expect(
+      store.deleteConversation(73, "gibt-es-nicht", 4, "Chef")
+    ).rejects.toThrow();
+    expect(
+      unknown.records.some(r => r.type === "update" || r.type === "delete")
+    ).toBe(false);
+  });
+  it("removes only the HR record and keeps the conversation", async () => {
+    const { records } = scriptedDatabase([
+      [{ data: hrWorkspace("draft"), revision: 2 }],
+    ]);
+    const result = await store.deleteHrRecord(73, HR_CONVERSATION, 2, "Chef");
+    const conversation = result.data.conversations.find(
+      c => c.id === HR_CONVERSATION
+    )!;
+    expect(conversation.hr).toBeUndefined();
+    expect(conversation.status).toBe("completed");
+    expect(records.some(r => r.type === "delete")).toBe(false);
+  });
+  it("lets a new HR record be created after deleting the old one", async () => {
+    scriptedDatabase([[{ data: hrWorkspace("draft"), revision: 2 }]]);
+    const result = await store.deleteHrRecord(73, HR_CONVERSATION, 2, "Chef");
+    expect(() =>
+      applyHrCommand(
+        result.data,
+        { type: "create", conversationId: HR_CONVERSATION },
+        HR_ACTOR,
+        HR_NOW
+      )
+    ).not.toThrow();
+  });
+  it("refuses to delete anything that was handed over to HR", async () => {
+    for (const run of [
+      () => store.deleteHrRecord(73, HR_CONVERSATION, 2, "Chef"),
+      () => store.deleteConversation(73, HR_CONVERSATION, 2, "Chef"),
+    ]) {
+      const { records } = scriptedDatabase([
+        [{ data: hrWorkspace("submitted"), revision: 2 }],
+      ]);
+      await expect(run()).rejects.toMatchObject({ code: "FORBIDDEN" });
+      expect(
+        records.some(r => r.type === "update" || r.type === "delete")
+      ).toBe(false);
+    }
+  });
+  it("answers the same when the conversation has no HR record", async () => {
+    scriptedDatabase([[{ data: workspaceFixture(), revision: 2 }]]);
+    await expect(
+      store.deleteHrRecord(73, "conversation-a", 2, "Chef")
+    ).rejects.toThrow();
+  });
+});

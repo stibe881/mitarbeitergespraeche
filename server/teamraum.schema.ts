@@ -333,6 +333,9 @@ export const saveWorkspaceSchema = z
 export const conversationInputSchema = z
   .object({ conversationId: idSchema })
   .strict();
+export const deleteInputSchema = z
+  .object({ conversationId: idSchema, revision: revisionSchema })
+  .strict();
 export const tokenInputSchema = z.object({ token: tokenSchema }).strict();
 export const addAgendaInputSchema = z
   .object({

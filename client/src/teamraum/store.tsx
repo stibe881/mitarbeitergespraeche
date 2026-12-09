@@ -48,6 +48,8 @@ type AppState = {
   shareConversation: (id: string) => Promise<void>;
   loading: boolean;
   runHr: (command: HrCommand) => Promise<boolean>;
+  deleteConversation: (id: string) => Promise<boolean>;
+  deleteHrRecord: (id: string) => Promise<boolean>;
   hrBusy: boolean;
   submitToHr: (id: string, version: number) => Promise<boolean>;
   archiveConversation: (id: string) => Promise<boolean>;
@@ -97,6 +99,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const save = trpc.workspace.save.useMutation();
   const createShare = trpc.shares.create.useMutation();
   const hrMutation = trpc.hr.command.useMutation();
+  const deleteConversationMutation = trpc.conversations.delete.useMutation();
+  const deleteHrMutation = trpc.hr.delete.useMutation();
   const portalSubmit = trpc.portal.submit.useMutation();
   const portalArchive = trpc.portal.archive.useMutation();
   const remoteRef = useRef(remote);
@@ -372,6 +376,57 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setHrBusy(false);
     }
   };
+  /** A deliberate owner-only step that replaces the workspace with the server's answer. */
+  const runOwnerStep = async (
+    call: (revision: number) => Promise<{ data: Workspace; revision: number }>
+  ): Promise<boolean> => {
+    if (
+      sharing.current ||
+      saving.current ||
+      !loaded.current ||
+      blocked.current
+    ) {
+      toast.info(
+        "Bitte zuerst den aktuellen Arbeitsbereich vollständig speichern."
+      );
+      return false;
+    }
+    if (dirty.current) await flushRef.current();
+    if (dirty.current || blocked.current || saving.current) return false;
+    const gen = generation.current;
+    sharing.current = true;
+    setHrBusy(true);
+    try {
+      const result = await call(revision.current);
+      if (gen !== generation.current) return false;
+      hydrate(result);
+      return true;
+    } catch (error) {
+      if ((error as { data?: { code?: string } }).data?.code === "CONFLICT") {
+        blocked.current = true;
+        setSyncError(
+          "Der Arbeitsbereich wurde geändert. Bitte den Serverstand neu laden."
+        );
+      }
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Das Löschen war nicht möglich."
+      );
+      return false;
+    } finally {
+      sharing.current = false;
+      setHrBusy(false);
+    }
+  };
+  const deleteConversation = (id: string) =>
+    runOwnerStep(revision =>
+      deleteConversationMutation.mutateAsync({ conversationId: id, revision })
+    );
+  const deleteHrRecord = (id: string) =>
+    runOwnerStep(revision =>
+      deleteHrMutation.mutateAsync({ conversationId: id, revision })
+    );
   const runPortalWorkspace = async (
     operation: "submit" | "archive",
     id: string,
@@ -454,6 +509,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
           loadingRemote ||
           (!!auth.user && loadedFor !== auth.user.id),
         runHr,
+        deleteConversation,
+        deleteHrRecord,
         hrBusy,
         submitToHr,
         archiveConversation,

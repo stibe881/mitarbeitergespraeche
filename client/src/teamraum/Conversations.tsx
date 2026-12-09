@@ -24,6 +24,7 @@ import {
   Sparkles,
   Tag,
   Trash2,
+  Pencil,
   Users,
   X,
 } from "lucide-react";
@@ -57,7 +58,7 @@ import {
   type Note,
 } from "@shared/teamraum";
 export function ConversationsPage() {
-  const { workspace: w, openPlan } = useApp();
+  const { workspace: w, openPlan, deleteConversation, hrBusy } = useApp();
   const [filter, setFilter] = useState("planned"),
     [search, setSearch] = useState("");
   const conversations = w.conversations
@@ -77,6 +78,21 @@ export function ConversationsPage() {
         ? b.date.localeCompare(a.date)
         : a.date.localeCompare(b.date)
     );
+  const remove = async (c: Conversation, name: string) => {
+    if (c.hr?.status === "submitted") {
+      toast.error(
+        "Das HR-Protokoll wurde an HR übergeben. Dieses Gespräch kann deshalb nicht gelöscht werden."
+      );
+      return;
+    }
+    const ok = window.confirm(
+      `Gespräch «${c.title}» mit ${name} endgültig löschen?\n\n` +
+        "Agenda, Notizen, Massnahmen, Freigabelinks und die Angaben der Mitarbeitenden zu diesem Gespräch gehen verloren" +
+        (c.hr ? ", ebenso das HR-Protokoll." : ".")
+    );
+    if (ok && (await deleteConversation(c.id)))
+      toast.success("Gespräch gelöscht");
+  };
   return (
     <div className="page-enter">
       <PageHeading
@@ -180,6 +196,29 @@ export function ConversationsPage() {
                 {c.status === "completed" ? "Protokoll ansehen" : "Vorbereiten"}
                 <ArrowRight size={15} />
               </Link>
+              <div className="row-tools">
+                {c.status !== "completed" && (
+                  <button
+                    type="button"
+                    className="icon-button"
+                    aria-label={`Gespräch mit ${p.name} bearbeiten`}
+                    title="Termin und Art bearbeiten"
+                    onClick={() => openPlan(p.id, undefined, c.id)}
+                  >
+                    <Pencil size={15} />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="icon-button danger"
+                  aria-label={`Gespräch mit ${p.name} löschen`}
+                  title="Gespräch löschen"
+                  disabled={hrBusy}
+                  onClick={() => void remove(c, p.name)}
+                >
+                  <Trash2 size={15} />
+                </button>
+              </div>
             </article>
           );
         })}

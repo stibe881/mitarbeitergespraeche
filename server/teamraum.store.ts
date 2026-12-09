@@ -2,6 +2,7 @@ import { and, eq, gt, inArray, sql } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { isDeepStrictEqual } from "node:util";
 import {
+  teamraumEmployeeInput,
   teamraumShares,
   teamraumWorkspaces,
   teamraumAccess,
@@ -326,6 +327,102 @@ export async function commandHr(
         { id: ownerId, name: actorName },
         `hr.${command.type}`,
         `conversation:${command.conversationId}`
+      );
+      return { data: row.data, revision: nextRevision };
+    })
+  );
+}
+
+function deletionBlocked(): never {
+  throw new TRPCError({
+    code: "FORBIDDEN",
+    message:
+      "Das HR-Protokoll wurde bereits an HR übergeben und bleibt dort als Kopie bestehen. Es kann deshalb nicht gelöscht werden.",
+  });
+}
+
+/**
+ * Deletes a whole conversation with its agenda, notes, actions, share links, the employee's own
+ * input and any HR record that has not been handed over yet. Only the workspace owner reaches this.
+ */
+export async function deleteConversation(
+  ownerId: number,
+  conversationId: string,
+  revision: number,
+  actorName: string
+): Promise<{ data: Workspace; revision: number }> {
+  return safeOperation(db =>
+    db.transaction(async tx => {
+      const row = await lockWorkspace(tx, ownerId);
+      if (!row || row.revision !== revision) conflict();
+      const conversation = row.data.conversations.find(
+        item => item.id === conversationId
+      );
+      if (!conversation || conversation.archivedAt) invalidShare();
+      if (conversation.hr?.status === "submitted") deletionBlocked();
+      row.data = {
+        ...row.data,
+        conversations: row.data.conversations.filter(
+          item => item.id !== conversationId
+        ),
+        actions: row.data.actions.filter(
+          action => action.conversationId !== conversationId
+        ),
+      };
+      await tx
+        .delete(teamraumShares)
+        .where(
+          and(
+            eq(teamraumShares.ownerId, ownerId),
+            eq(teamraumShares.conversationId, conversationId)
+          )
+        );
+      await tx
+        .delete(teamraumEmployeeInput)
+        .where(
+          and(
+            eq(teamraumEmployeeInput.ownerId, ownerId),
+            eq(teamraumEmployeeInput.conversationId, conversationId)
+          )
+        );
+      const nextRevision = await updateWorkspace(tx, ownerId, row);
+      await appendAudit(
+        tx,
+        ownerId,
+        { id: ownerId, name: actorName },
+        "conversation.delete",
+        `conversation:${conversationId}`
+      );
+      return { data: row.data, revision: nextRevision };
+    })
+  );
+}
+
+/** Removes only the HR record; the conversation stays. Handed-over records are refused. */
+export async function deleteHrRecord(
+  ownerId: number,
+  conversationId: string,
+  revision: number,
+  actorName: string
+): Promise<{ data: Workspace; revision: number }> {
+  return safeOperation(db =>
+    db.transaction(async tx => {
+      const row = await lockWorkspace(tx, ownerId);
+      if (!row || row.revision !== revision) conflict();
+      const conversation = row.data.conversations.find(
+        item => item.id === conversationId
+      );
+      if (!conversation || conversation.archivedAt || !conversation.hr)
+        invalidShare();
+      if (conversation.hr.status === "submitted") deletionBlocked();
+      delete conversation.hr;
+      const nextRevision = await updateWorkspace(tx, ownerId, row);
+      await appendAudit(
+        tx,
+        ownerId,
+        { id: ownerId, name: actorName },
+        "hr.delete",
+        `conversation:${conversationId}`
       );
       return { data: row.data, revision: nextRevision };
     })

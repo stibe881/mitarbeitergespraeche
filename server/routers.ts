@@ -5,6 +5,7 @@ import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import {
   addAgendaInputSchema,
   conversationInputSchema,
+  deleteInputSchema,
   hrCommandInputSchema,
   reviewHrInputSchema,
   saveWorkspaceSchema,
@@ -40,7 +41,29 @@ export const appRouter = router({
         )
       ),
   }),
+  conversations: router({
+    delete: protectedProcedure
+      .input(deleteInputSchema)
+      .mutation(({ ctx, input }) =>
+        teamraum.deleteConversation(
+          ctx.user.id,
+          input.conversationId,
+          input.revision,
+          ctx.user.name ?? "Vorgesetzte Person"
+        )
+      ),
+  }),
   hr: router({
+    delete: protectedProcedure
+      .input(deleteInputSchema)
+      .mutation(({ ctx, input }) =>
+        teamraum.deleteHrRecord(
+          ctx.user.id,
+          input.conversationId,
+          input.revision,
+          ctx.user.name ?? "Vorgesetzte Person"
+        )
+      ),
     command: protectedProcedure
       .input(hrCommandInputSchema)
       .mutation(({ ctx, input }) =>

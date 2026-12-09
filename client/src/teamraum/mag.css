@@ -239,3 +239,21 @@
   flex-wrap: wrap;
   gap: 4px 12px;
 }
+.row-tools {
+  display: inline-flex;
+  gap: 4px;
+  flex: none;
+}
+.row-tools .icon-button {
+  width: 36px;
+  height: 36px;
+}
+.row-tools .icon-button.danger {
+  color: #a05a4f;
+}
+.row-tools .icon-button.danger:hover:not(:disabled) {
+  background: #fbeceb;
+}
+.row-tools .icon-button:disabled {
+  opacity: 0.4;
+}
