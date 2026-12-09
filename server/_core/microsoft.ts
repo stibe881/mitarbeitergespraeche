@@ -163,11 +163,18 @@ async function redeemCode(
   const body = (await response.json().catch(() => ({}))) as {
     id_token?: unknown;
     error?: unknown;
+    error_description?: unknown;
   };
-  if (!response.ok || typeof body.id_token !== "string")
+  if (!response.ok || typeof body.id_token !== "string") {
+    // Microsoft's AADSTS code names the cause; the description's trace ids are dropped.
+    const aadsts =
+      String(body.error_description ?? "").match(/AADSTS\d+/)?.[0] ?? "";
     throw new Error(
-      `token endpoint ${response.status} ${String(body.error ?? "")}`.trim()
+      `token endpoint ${response.status} ${String(body.error ?? "")} ${aadsts} (client secret length ${config.clientSecret.length})`
+        .replace(/\s+/g, " ")
+        .trim()
     );
+  }
   return body.id_token;
 }
 
