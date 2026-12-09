@@ -49,6 +49,8 @@ export type Conversation = {
   agenda: AgendaItem[];
   notes: Note[];
   preparationDeadline?: string;
+  /** Set by the manager when the preparation is done; see shared/preparation.ts. */
+  preparedAt?: string;
   energy?: number;
   workload?: string;
   blocker?: string;

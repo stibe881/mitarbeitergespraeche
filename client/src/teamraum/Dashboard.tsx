@@ -1,4 +1,5 @@
 import { requiresHr, nextSteps } from "@shared/reminders";
+import { preparationOf } from "@shared/preparation";
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
 import {
@@ -86,8 +87,8 @@ export default function Dashboard() {
             {formatDate(c.date, { hour: "2-digit", minute: "2-digit" })}{" "}
             <span>· {c.duration} Min.</span>
           </span>
-          <Badge tone={c.status === "active" ? "sage" : "neutral"}>
-            {c.status === "active" ? "Läuft" : "Geplant"}
+          <Badge tone={c.status === "active" ? "sage" : preparationOf(c).tone}>
+            {c.status === "active" ? "Läuft" : preparationOf(c).label}
           </Badge>
         </div>
         <Link href={`/team/${person.id}`} className="meeting-person">
@@ -102,10 +103,11 @@ export default function Dashboard() {
             <MessageSquare size={13} />
             {c.agenda.length} Agendapunkte
           </span>
-          <span className="prepared">
-            <span />
-            {c.agenda.length > 0 ? "Agenda bereit" : "Agenda offen"}
-          </span>
+          {preparationOf(c).hints.map(hint => (
+            <span key={hint} className="prep-hint">
+              {hint}
+            </span>
+          ))}
         </div>
         <div className="meeting-buttons">
           <Link className="btn secondary" href={`/gespraech/${c.id}`}>

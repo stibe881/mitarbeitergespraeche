@@ -154,6 +154,7 @@ export const conversationSchema = z
     agenda: z.array(agendaSchema).max(LIMITS.agenda),
     notes: z.array(noteSchema).max(LIMITS.notes),
     preparationDeadline: scheduledDate.optional(),
+    preparedAt: instant.optional(),
     energy: z.number().int().min(1).max(5).optional(),
     workload: z.string().max(2000).optional(),
     blocker: z.string().max(2000).optional(),

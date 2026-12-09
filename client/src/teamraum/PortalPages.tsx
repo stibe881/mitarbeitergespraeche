@@ -586,6 +586,15 @@ export function EmployeePortalPage() {
     </MemberPortal>
   );
 }
+/** Whether the employee has written anything yet; only the employee's own data is looked at. */
+function hasEmployeeInput(input: EmployeeInput | undefined) {
+  if (!input) return false;
+  return (
+    input.general.wellbeing.trim() !== "" ||
+    input.general.other.trim() !== "" ||
+    Object.keys(input.items).length > 0
+  );
+}
 function EmployeeWorkspace({ membership }: { membership: Membership }) {
   const utils = trpc.useUtils();
   const [selected, setSelected] = useState("");
@@ -721,6 +730,16 @@ function EmployeeWorkspace({ membership }: { membership: Membership }) {
                         {item.conversation.hr?.status === "review" && (
                           <em>Protokoll zur Prüfung</em>
                         )}
+                        {item.conversation.status !== "completed" &&
+                          inputs.data && (
+                            <em>
+                              {hasEmployeeInput(
+                                inputs.data[item.conversation.id]
+                              )
+                                ? "Selbsteinschätzung begonnen"
+                                : "Noch nicht vorbereitet"}
+                            </em>
+                          )}
                       </span>
                       <ChevronRight size={14} />
                     </button>

@@ -30,6 +30,7 @@ import {
 import { toast } from "sonner";
 import NotFound from "@/pages/NotFound";
 import { hrStatusLabel, hrStatusTone } from "@shared/hr";
+import { preparationOf } from "@shared/preparation";
 import {
   AGENDA_LIMIT,
   magAgendaText,
@@ -152,24 +153,22 @@ export function ConversationsPage() {
                   <MessageSquare size={14} />
                   {c.agenda.length} Agendapunkte
                 </span>
+                {c.status === "planned" &&
+                  preparationOf(c).hints.map(hint => (
+                    <span key={hint} className="prep-hint">
+                      {hint}
+                    </span>
+                  ))}
               </div>
-              <Badge
-                tone={
-                  c.status === "completed"
-                    ? "sage"
-                    : c.status === "active"
-                      ? "blue"
-                      : "neutral"
-                }
-              >
-                {c.status === "completed"
-                  ? "Abgeschlossen"
-                  : c.status === "active"
-                    ? "Läuft"
-                    : today
-                      ? "Heute"
-                      : "Geplant"}
-              </Badge>
+              {c.status === "planned" ? (
+                <Badge tone={preparationOf(c).tone}>
+                  {preparationOf(c).label}
+                </Badge>
+              ) : (
+                <Badge tone={c.status === "completed" ? "sage" : "blue"}>
+                  {c.status === "completed" ? "Abgeschlossen" : "Läuft"}
+                </Badge>
+              )}
               <Link
                 className="btn secondary"
                 href={
@@ -434,6 +433,30 @@ export function ConversationPage({
               >
                 Termin ändern
               </Button>
+              {c.preparedAt ? (
+                <Button
+                  variant="ghost"
+                  onClick={() =>
+                    updateConversation(c.id, { preparedAt: undefined })
+                  }
+                >
+                  <Check size={14} />
+                  Vorbereitet · Rückgängig
+                </Button>
+              ) : (
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    updateConversation(c.id, {
+                      preparedAt: new Date().toISOString(),
+                    });
+                    toast.success("Vorbereitung abgeschlossen");
+                  }}
+                >
+                  <Check size={14} />
+                  Vorbereitung abschliessen
+                </Button>
+              )}
               <Link className="btn primary" href={`/fokus/${id}`}>
                 <Play size={14} fill="currentColor" />
                 Gespräch starten

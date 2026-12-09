@@ -230,3 +230,12 @@
     justify-content: center;
   }
 }
+
+/* Preparation status on conversation cards. */
+.prep-hint {
+  color: #7d8f6d;
+}
+.meeting-meta {
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
