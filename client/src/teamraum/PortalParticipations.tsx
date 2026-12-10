@@ -1,5 +1,4 @@
-import { useEffect, useState } from "react";
-import { CalendarDays, Clock3, Lock, MapPin, Users } from "lucide-react";
+import { CalendarDays, Clock3, Lock, MapPin } from "lucide-react";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import { formatDate, participantAccessLabels } from "@shared/teamraum";
@@ -7,67 +6,29 @@ import type { SharedParticipation } from "../../../server/participant.logic";
 import { Badge, Button } from "./ui";
 import "./mag.css";
 
-/** Conversations the person attends as an additional participant. */
-export default function PortalParticipations({
-  items,
-  membershipId,
-}: {
-  items: SharedParticipation[];
-  membershipId: string;
-}) {
-  const sorted = [...items].sort((a, b) =>
-    a.status === b.status
-      ? a.date.localeCompare(b.date)
-      : a.status === "completed"
-        ? 1
-        : -1
-  );
-  const inputs = trpc.portal.participantInputs.useQuery(
-    { membershipId },
-    { enabled: items.some(item => item.access === "write") }
-  );
-  if (!sorted.length) return null;
-  return (
-    <section className="portal-team" aria-label="Weitere Gespräche">
-      <h2>
-        <Users size={18} />
-        Gespräche, an denen du beteiligt bist
-      </h2>
-      {sorted.map(item => (
-        <Participation
-          key={item.conversationId}
-          item={item}
-          membershipId={membershipId}
-          saved={inputs.data?.[item.conversationId]?.items}
-          ready={!inputs.isLoading}
-          onSaved={() => void inputs.refetch()}
-        />
-      ))}
-    </section>
-  );
-}
-
-function Participation({
+/** One conversation the person attends as an additional participant, with own fields per agenda point. */
+export default function ParticipationCard({
   item,
   membershipId,
   saved,
   ready,
+  draft,
+  setDraft,
   onSaved,
 }: {
   item: SharedParticipation;
   membershipId: string;
   saved?: Record<string, string>;
   ready: boolean;
+  /** Unsaved text, kept by the parent so switching conversations does not lose it. */
+  draft: Record<string, string> | null;
+  setDraft: (next: Record<string, string> | null) => void;
   onSaved: () => void;
 }) {
-  const [draft, setDraft] = useState<Record<string, string>>({});
-  const [touched, setTouched] = useState(false);
-  useEffect(() => {
-    if (!touched) setDraft(saved ?? {});
-  }, [saved, touched]);
+  const value = draft ?? saved ?? {};
   const save = trpc.portal.participantInputSave.useMutation({
     onSuccess: () => {
-      setTouched(false);
+      setDraft(null);
       onSaved();
       toast.success("Gespeichert. Nur du und die Führungsperson sehen das.");
     },
@@ -77,9 +38,10 @@ function Participation({
   return (
     <article className="panel participation-card">
       <div>
-        <h3>
-          {item.title} · {item.about}
-        </h3>
+        <span className="participation-kicker">
+          Du bist beteiligt · Gespräch mit {item.about}
+        </span>
+        <h3>{item.title}</h3>
         <div className="participation-meta">
           <span>
             <CalendarDays size={13} />{" "}
@@ -110,19 +72,14 @@ function Participation({
         <div key={point.id} className="participation-point">
           <strong>{point.text}</strong>
           {writable && (
-            <>
-              <textarea
-                aria-label={`Dein Beitrag zu ${point.text}`}
-                maxLength={5000}
-                disabled={!ready}
-                value={draft[point.id] ?? ""}
-                onChange={e => {
-                  setTouched(true);
-                  setDraft(prev => ({ ...prev, [point.id]: e.target.value }));
-                }}
-                placeholder="Dein Beitrag zu diesem Punkt"
-              />
-            </>
+            <textarea
+              aria-label={`Dein Beitrag zu ${point.text}`}
+              maxLength={5000}
+              disabled={!ready}
+              value={value[point.id] ?? ""}
+              onChange={e => setDraft({ ...value, [point.id]: e.target.value })}
+              placeholder="Dein Beitrag zu diesem Punkt"
+            />
           )}
         </div>
       ))}
@@ -136,12 +93,12 @@ function Participation({
             Beiträge.
           </span>
           <Button
-            disabled={!touched || save.isPending}
+            disabled={!draft || save.isPending}
             onClick={() =>
               save.mutate({
                 membershipId,
                 conversationId: item.conversationId,
-                data: { items: draft },
+                data: { items: value },
               })
             }
           >

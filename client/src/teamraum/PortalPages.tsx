@@ -9,6 +9,7 @@ import {
   Check,
   CheckCheck,
   ChevronRight,
+  Users,
   Clock3,
   Copy,
   FileCheck2,
@@ -32,7 +33,11 @@ import { toast } from "sonner";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { startLogin } from "@/const";
 import { trpc } from "@/lib/trpc";
-import { formatDate, type SharedConversation } from "@shared/teamraum";
+import {
+  formatDate,
+  participantAccessLabels,
+  type SharedConversation,
+} from "@shared/teamraum";
 import { emptyEmployeeInput, magTopic, type EmployeeInput } from "@shared/mag";
 import { AssessmentPanel, PrivateHint } from "./MagAssessment";
 import type { AccessRole, SubmissionStatus } from "@shared/collaboration";
@@ -41,7 +46,7 @@ import { Avatar, Badge, Button, Modal, PageHeading } from "./ui";
 import HrDocument from "./HrDocument";
 import PortalReview, { PortalPdfButton } from "./PortalReview";
 import PortalGoals from "./PortalGoals";
-import PortalParticipations from "./PortalParticipations";
+import ParticipationCard from "./PortalParticipations";
 import PortalTeamMeetings from "./PortalTeamMeetings";
 import "./hr.css";
 import "./portal.css";
@@ -611,10 +616,21 @@ function EmployeeWorkspace({ membership }: { membership: Membership }) {
     { membershipId: membership.id },
     { retry: false }
   );
+  const [partDrafts, setPartDrafts] = useState<
+    Record<string, Record<string, string>>
+  >({});
+  const partInputs = trpc.portal.participantInputs.useQuery(
+    { membershipId: membership.id },
+    {
+      retry: false,
+      enabled: !!query.data?.participations?.some(x => x.access === "write"),
+    }
+  );
   const refresh = () => {
     void utils.portal.employee.invalidate({ membershipId: membership.id });
   };
-  const hasDrafts = Object.keys(drafts).length > 0;
+  const hasDrafts =
+    Object.keys(drafts).length > 0 || Object.keys(partDrafts).length > 0;
   useEffect(() => {
     if (!hasDrafts) return;
     const warn = (event: BeforeUnloadEvent) => event.preventDefault();
@@ -651,30 +667,53 @@ function EmployeeWorkspace({ membership }: { membership: Membership }) {
       </PortalState>
     );
   const data = query.data;
-  const upcoming = data.conversations
-    .filter(item => item.conversation.status !== "completed")
-    .sort((a, b) => a.conversation.date.localeCompare(b.conversation.date));
-  const completed = data.conversations
-    .filter(item => item.conversation.status === "completed")
-    .sort((a, b) => b.conversation.date.localeCompare(a.conversation.date));
+  // Own conversations and conversations the person only attends share one list.
+  type Entry =
+    | { kind: "own"; id: string; date: string; own: SharedConversation }
+    | {
+        kind: "part";
+        id: string;
+        date: string;
+        part: (typeof data.participations)[number];
+      };
+  const entries: Entry[] = [
+    ...data.conversations.map(
+      (own): Entry => ({
+        kind: "own",
+        id: own.conversation.id,
+        date: own.conversation.date,
+        own,
+      })
+    ),
+    ...data.participations.map(
+      (part): Entry => ({
+        kind: "part",
+        id: part.conversationId,
+        date: part.date,
+        part,
+      })
+    ),
+  ];
+  const isDone = (entry: Entry) =>
+    (entry.kind === "own"
+      ? entry.own.conversation.status
+      : entry.part.status) === "completed";
+  const upcoming = entries
+    .filter(entry => !isDone(entry))
+    .sort((a, b) => a.date.localeCompare(b.date));
+  const completed = entries
+    .filter(isDone)
+    .sort((a, b) => b.date.localeCompare(a.date));
   const current =
-    data.conversations.find(item => item.conversation.id === selected) ||
-    upcoming[0] ||
-    completed[0];
+    entries.find(entry => entry.id === selected) || upcoming[0] || completed[0];
   const teamMeetings = (
-    <>
-      <PortalTeamMeetings
-        meetings={data.teamMeetings}
-        membershipId={membership.id}
-        refresh={refresh}
-      />
-      <PortalParticipations
-        items={data.participations}
-        membershipId={membership.id}
-      />
-    </>
+    <PortalTeamMeetings
+      meetings={data.teamMeetings}
+      membershipId={membership.id}
+      refresh={refresh}
+    />
   );
-  if (!current && (data.teamMeetings.length || data.participations.length))
+  if (!current && data.teamMeetings.length)
     return (
       <>
         <div className="portal-person-strip">
@@ -713,94 +752,114 @@ function EmployeeWorkspace({ membership }: { membership: Membership }) {
       </div>
       {teamMeetings}
       <div className="portal-workspace">
-        <aside
-          className="portal-conversation-nav"
-          aria-label="Eigene Gespräche"
-        >
-          {[
-            ["Anstehend & in Arbeit", upcoming],
-            ["Abgeschlossene Gespräche", completed],
-          ].map(([label, items]) => {
-            const conversations = items as SharedConversation[];
-            return (
-              <section key={label as string}>
-                <h2>
-                  {label as string}
-                  <span>{conversations.length}</span>
-                </h2>
-                {conversations.length ? (
-                  conversations.map(item => (
+        <aside className="portal-conversation-nav" aria-label="Gespräche">
+          {(
+            [
+              ["Anstehend & in Arbeit", upcoming],
+              ["Abgeschlossene Gespräche", completed],
+            ] as [string, Entry[]][]
+          ).map(([label, items]) => (
+            <section key={label}>
+              <h2>
+                {label}
+                <span>{items.length}</span>
+              </h2>
+              {items.length ? (
+                items.map(entry => {
+                  const own = entry.kind === "own" ? entry.own : null;
+                  const part = entry.kind === "part" ? entry.part : null;
+                  const title = own
+                    ? own.conversation.title || own.conversation.type
+                    : part!.title;
+                  const kind = own ? own.conversation.type : part!.type;
+                  const done = isDone(entry);
+                  return (
                     <button
                       type="button"
-                      key={item.conversation.id}
-                      className={
-                        current.conversation.id === item.conversation.id
-                          ? "selected"
-                          : ""
-                      }
-                      aria-pressed={
-                        current.conversation.id === item.conversation.id
-                      }
-                      onClick={() => setSelected(item.conversation.id)}
+                      key={entry.id}
+                      className={current.id === entry.id ? "selected" : ""}
+                      aria-pressed={current.id === entry.id}
+                      onClick={() => setSelected(entry.id)}
                     >
                       <span className="portal-conversation-icon">
-                        {item.conversation.status === "completed" ? (
+                        {done ? (
                           <CheckCheck size={18} />
+                        ) : part ? (
+                          <Users size={18} />
                         ) : (
                           <MessageSquare size={18} />
                         )}
                       </span>
                       <span>
-                        <strong>
-                          {item.conversation.title || item.conversation.type}
-                        </strong>
+                        <strong>{title}</strong>
                         <small>
-                          {fullDate(item.conversation.date)} ·{" "}
-                          {item.conversation.type}
+                          {fullDate(entry.date)} · {kind}
                         </small>
-                        {item.conversation.hr?.status === "review" && (
+                        {part && (
+                          <em>
+                            Beteiligt · {participantAccessLabels[part.access]}
+                          </em>
+                        )}
+                        {own?.conversation.hr?.status === "review" && (
                           <em>Protokoll zur Prüfung</em>
                         )}
-                        {item.conversation.status !== "completed" &&
-                          inputs.data && (
-                            <em>
-                              {hasEmployeeInput(
-                                inputs.data[item.conversation.id]
-                              )
-                                ? "Selbsteinschätzung begonnen"
-                                : "Noch nicht vorbereitet"}
-                            </em>
-                          )}
+                        {own && !done && inputs.data && (
+                          <em>
+                            {hasEmployeeInput(inputs.data[entry.id])
+                              ? "Selbsteinschätzung begonnen"
+                              : "Noch nicht vorbereitet"}
+                          </em>
+                        )}
                       </span>
                       <ChevronRight size={14} />
                     </button>
-                  ))
-                ) : (
-                  <p className="portal-nav-empty">Noch keine Gespräche.</p>
-                )}
-              </section>
-            );
-          })}
+                  );
+                })
+              ) : (
+                <p className="portal-nav-empty">Noch keine Gespräche.</p>
+              )}
+            </section>
+          ))}
         </aside>
         <div className="portal-conversation-content">
-          <EmployeeConversation
-            key={current.conversation.id}
-            data={current}
-            membershipId={membership.id}
-            refresh={refresh}
-            saved={inputs.data?.[current.conversation.id] ?? null}
-            inputsLoading={inputs.isLoading}
-            inputsFailed={inputs.isError}
-            draft={drafts[current.conversation.id] ?? null}
-            setDraft={next =>
-              setDrafts(all => {
-                const rest = { ...all };
-                if (next) rest[current.conversation.id] = next;
-                else delete rest[current.conversation.id];
-                return rest;
-              })
-            }
-          />
+          {current.kind === "own" ? (
+            <EmployeeConversation
+              key={current.id}
+              data={current.own}
+              membershipId={membership.id}
+              refresh={refresh}
+              saved={inputs.data?.[current.id] ?? null}
+              inputsLoading={inputs.isLoading}
+              inputsFailed={inputs.isError}
+              draft={drafts[current.id] ?? null}
+              setDraft={next =>
+                setDrafts(all => {
+                  const rest = { ...all };
+                  if (next) rest[current.id] = next;
+                  else delete rest[current.id];
+                  return rest;
+                })
+              }
+            />
+          ) : (
+            <ParticipationCard
+              key={current.id}
+              item={current.part}
+              membershipId={membership.id}
+              saved={partInputs.data?.[current.id]?.items}
+              ready={current.part.access !== "write" || !partInputs.isLoading}
+              draft={partDrafts[current.id] ?? null}
+              setDraft={next =>
+                setPartDrafts(all => {
+                  const rest = { ...all };
+                  if (next) rest[current.id] = next;
+                  else delete rest[current.id];
+                  return rest;
+                })
+              }
+              onSaved={() => void partInputs.refetch()}
+            />
+          )}
         </div>
       </div>
     </>
