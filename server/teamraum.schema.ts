@@ -11,12 +11,14 @@ import {
   EMPLOYEE_INPUT_LIMITS,
   isMagTopicId,
   type EmployeeInput,
+  type ParticipantInput,
 } from "../shared/mag";
 import type {
   ActionItem,
   AgendaItem,
   Conversation,
   Note,
+  Participant,
   Person,
   TeamAgendaItem,
   TeamMeeting,
@@ -31,6 +33,7 @@ export const LIMITS = {
   actions: 2000,
   templates: 50,
   teamMeetings: 500,
+  participants: 30,
   agenda: AGENDA_LIMIT,
   notes: 200,
   topics: 100,
@@ -118,6 +121,24 @@ export const employeeInputSchema = z
   })
   .strict() satisfies z.ZodType<EmployeeInput>;
 
+export const participantInputSchema = z
+  .object({
+    items: z
+      .record(idSchema, z.string().max(EMPLOYEE_INPUT_LIMITS.text))
+      .refine(
+        items => Object.keys(items).length <= EMPLOYEE_INPUT_LIMITS.items,
+        "Zu viele Einträge."
+      ),
+  })
+  .strict() satisfies z.ZodType<ParticipantInput>;
+
+export const participantSchema = z
+  .object({
+    personId: idSchema,
+    access: z.enum(["present", "view", "write"]),
+  })
+  .strict() satisfies z.ZodType<Participant>;
+
 export const agendaSchema = z
   .object({
     id: idSchema,
@@ -149,6 +170,10 @@ export const conversationSchema = z
   .object({
     id: idSchema,
     personId: idSchema,
+    participants: z
+      .array(participantSchema)
+      .max(LIMITS.participants)
+      .optional(),
     type: conversationType,
     title: shortText.trim().min(1),
     date: scheduledDate,
@@ -289,6 +314,19 @@ export const workspaceSchema = z
         fail(
           ["conversations", index, "personId"],
           "Person fehlt im Workspace."
+        );
+      const extra = conversation.participants ?? [];
+      if (
+        new Set(extra.map(item => item.personId)).size !== extra.length ||
+        extra.some(
+          item =>
+            item.personId === conversation.personId ||
+            !people.has(item.personId)
+        )
+      )
+        fail(
+          ["conversations", index, "participants"],
+          "Weitere Personen müssen im Team sein und dürfen nur einmal vorkommen."
         );
       unique(conversation.agenda, ["conversations", index, "agenda"]);
       unique(conversation.notes, ["conversations", index, "notes"]);

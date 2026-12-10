@@ -1,4 +1,5 @@
 import { COOKIE_NAME } from "@shared/const";
+import { z } from "zod";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
@@ -7,6 +8,7 @@ import {
   conversationInputSchema,
   deleteInputSchema,
   hrCommandInputSchema,
+  idSchema,
   reviewHrInputSchema,
   saveWorkspaceSchema,
   setActionInputSchema,
@@ -42,6 +44,11 @@ export const appRouter = router({
       ),
   }),
   conversations: router({
+    participantInputs: protectedProcedure
+      .input(z.object({ conversationId: idSchema }).strict())
+      .query(({ ctx, input }) =>
+        teamraum.participantInputsFor(ctx.user.id, input.conversationId)
+      ),
     delete: protectedProcedure
       .input(deleteInputSchema)
       .mutation(({ ctx, input }) =>

@@ -335,9 +335,15 @@ describe("the manager's side", () => {
     const names = Object.keys(
       (appRouter as unknown as { _def: { procedures: object } })._def.procedures
     ).filter(name => /input/i.test(name));
-    expect(names.sort()).toEqual([
+    // Additional participants write into their own table; the manager is meant to read that one.
+    expect(names.filter(name => !/participant/i.test(name)).sort()).toEqual([
       "portal.employeeInputSave",
       "portal.employeeInputs",
+    ]);
+    expect(names.filter(name => /participant/i.test(name)).sort()).toEqual([
+      "conversations.participantInputs",
+      "portal.participantInputSave",
+      "portal.participantInputs",
     ]);
   });
 });

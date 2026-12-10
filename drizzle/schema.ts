@@ -1,6 +1,7 @@
 import {
   char,
   customType,
+  foreignKey,
   index,
   int,
   mysqlEnum,
@@ -10,7 +11,7 @@ import {
   uniqueIndex,
   varchar,
 } from "drizzle-orm/mysql-core";
-import type { EmployeeInput } from "../shared/mag";
+import type { EmployeeInput, ParticipantInput } from "../shared/mag";
 import type { Workspace } from "../shared/teamraum";
 
 /**
@@ -167,6 +168,36 @@ export const teamraumEmployeeInput = mysqlTable(
     ),
     index("teamraum_employee_input_person_idx").on(
       table.ownerId,
+      table.personId
+    ),
+  ]
+);
+
+/**
+ * What an additional participant with write access puts on a conversation's agenda points: one
+ * row per person. It is read through that person's own membership and by the workspace owner,
+ * never by other participants or by the person the conversation is with.
+ */
+export const teamraumParticipantInput = mysqlTable(
+  "teamraum_participant_input",
+  {
+    id: varchar("id", { length: 36 }).primaryKey(),
+    ownerId: int("ownerId").notNull(),
+    personId: varchar("personId", { length: 128 }).notNull(),
+    conversationId: varchar("conversationId", { length: 128 }).notNull(),
+    data: json<ParticipantInput>("data").notNull(),
+    updatedAt: timestamp("updatedAt", { mode: "date" }).notNull().defaultNow(),
+  },
+  table => [
+    // Named by hand: the generated name would exceed the 64 characters MySQL allows.
+    foreignKey({
+      name: "teamraum_participant_input_owner_fk",
+      columns: [table.ownerId],
+      foreignColumns: [teamraumWorkspaces.ownerId],
+    }).onDelete("cascade"),
+    uniqueIndex("teamraum_participant_input_person_idx").on(
+      table.ownerId,
+      table.conversationId,
       table.personId
     ),
   ]

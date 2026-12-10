@@ -29,6 +29,7 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
+import { trpc } from "@/lib/trpc";
 import { useDeleteConversation } from "./useDeleteConversation";
 import NotFound from "@/pages/NotFound";
 import { hrStatusLabel, hrStatusTone } from "@shared/hr";
@@ -266,7 +267,20 @@ export function ConversationPage({
     if (mode === "focus" && c?.status === "planned" && !c.archivedAt)
       updateConversation(id, { status: "active" });
   }, [id, mode]);
+  const hasWriters = !!c?.participants?.some(x => x.access === "write");
+  const contributions = trpc.conversations.participantInputs.useQuery(
+    { conversationId: id },
+    { enabled: hasWriters, refetchOnWindowFocus: true }
+  );
   if (!c || !p) return <NotFound />;
+  const writerInputs = (c.participants ?? [])
+    .filter(x => x.access === "write")
+    .map(x => ({
+      personId: x.personId,
+      name:
+        w.people.find(q => q.id === x.personId)?.name ?? "Teilnehmende Person",
+      items: contributions.data?.[x.personId]?.items ?? {},
+    }));
   const currentActions = w.actions.filter(a => a.conversationId === c.id);
   const openActions = previousOpenActions(w, c);
   const changeActionProgress = (
@@ -765,6 +779,16 @@ export function ConversationPage({
                           </span>
                         )}
                       </small>
+                      {writerInputs
+                        .filter(entry => entry.items[a.id])
+                        .map(entry => (
+                          <p
+                            key={entry.personId}
+                            className="participant-contribution"
+                          >
+                            <strong>{entry.name}:</strong> {entry.items[a.id]}
+                          </p>
+                        ))}
                       <DraftAssessmentPanel
                         key={a.id}
                         topicId={a.topic}

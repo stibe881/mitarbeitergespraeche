@@ -16,9 +16,11 @@ import { trpc } from "@/lib/trpc";
 import { useApp } from "./store";
 import { Button, Modal } from "./ui";
 import {
+  participantAccessLabels,
   uid,
   type Conversation,
   type ConversationType,
+  type ParticipantAccess,
 } from "@shared/teamraum";
 export default function Dialogs() {
   const {
@@ -45,7 +47,10 @@ export default function Dialogs() {
     [employeeNumber, setEmployeeNumber] = useState(""),
     [department, setDepartment] = useState(""),
     [focus, setFocus] = useState(""),
-    [actionConversationId, setActionConversationId] = useState("");
+    [actionConversationId, setActionConversationId] = useState(""),
+    [participants, setParticipants] = useState<
+      Record<string, ParticipantAccess>
+    >({});
   const revoke = trpc.shares.revoke.useMutation();
   useEffect(() => {
     if (!modal) return;
@@ -63,6 +68,11 @@ export default function Dialogs() {
       setDuration(c?.duration || template?.duration || 30);
       setLocation(c?.location || "");
       setDeadline(c?.preparationDeadline?.slice(0, 16) || "");
+      setParticipants(
+        Object.fromEntries(
+          (c?.participants ?? []).map(p => [p.personId, p.access])
+        )
+      );
     }
     if (modal.kind === "action") {
       const defaultPerson =
@@ -118,6 +128,9 @@ export default function Dialogs() {
       );
       return;
     }
+    const participantList = w.people
+      .filter(p => p.id !== personId && participants[p.id])
+      .map(p => ({ personId: p.id, access: participants[p.id] }));
     const template = w.templates.find(t => t.name === type);
     const c: Conversation = existing
       ? {
@@ -127,6 +140,7 @@ export default function Dialogs() {
           duration,
           location,
           preparationDeadline: deadline || undefined,
+          participants: participantList,
         }
       : {
           id: uid(),
@@ -146,6 +160,7 @@ export default function Dialogs() {
           })),
           notes: [],
           preparationDeadline: deadline || undefined,
+          participants: participantList,
         };
     setWorkspace(w => ({
       ...w,
@@ -329,6 +344,52 @@ export default function Dialogs() {
               onChange={e => setDeadline(e.target.value)}
             />
           </label>
+          {w.people.filter(p => p.id !== personId).length > 0 && (
+            <fieldset className="participants-field">
+              <legend>
+                Weitere Personen <span className="optional">optional</span>
+              </legend>
+              <p className="participants-hint">
+                Wer ausser der Hauptperson dabei ist und was diese Person sehen
+                oder schreiben darf.
+              </p>
+              {w.people
+                .filter(p => p.id !== personId)
+                .map(p => (
+                  <label key={p.id} className="participant-row">
+                    <span>{p.name}</span>
+                    <select
+                      aria-label={`Beteiligung von ${p.name}`}
+                      value={participants[p.id] ?? ""}
+                      onChange={e =>
+                        setParticipants(prev => {
+                          const next = { ...prev };
+                          if (e.target.value)
+                            next[p.id] = e.target.value as ParticipantAccess;
+                          else delete next[p.id];
+                          return next;
+                        })
+                      }
+                    >
+                      <option value="">Nicht beteiligt</option>
+                      {(
+                        Object.keys(
+                          participantAccessLabels
+                        ) as ParticipantAccess[]
+                      ).map(key => (
+                        <option key={key} value={key}>
+                          {participantAccessLabels[key]}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ))}
+              <p className="participants-hint">
+                «Agenda ergänzen» gibt jeder Person ein eigenes Feld pro
+                Agendapunkt. Ihre Beiträge sehen nur sie selbst und du.
+              </p>
+            </fieldset>
+          )}
           <div className="info-box">
             <LockKeyhole size={16} />
             <span>

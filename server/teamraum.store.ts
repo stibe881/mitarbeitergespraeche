@@ -3,6 +3,7 @@ import { TRPCError } from "@trpc/server";
 import { isDeepStrictEqual } from "node:util";
 import {
   teamraumEmployeeInput,
+  teamraumParticipantInput,
   teamraumShares,
   teamraumWorkspaces,
   teamraumAccess,
@@ -22,7 +23,8 @@ import {
   sanitizeSharedConversation,
   setEmployeeAction,
 } from "./teamraum.logic";
-import { workspaceSchema } from "./teamraum.schema";
+import { participantInputSchema, workspaceSchema } from "./teamraum.schema";
+import { emptyParticipantInput, type ParticipantInput } from "../shared/mag";
 
 type Database = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
@@ -345,6 +347,55 @@ function deletionBlocked(): never {
  * Deletes a whole conversation with its agenda, notes, actions, share links, the employee's own
  * input and any HR record that has not been handed over yet. Only the workspace owner reaches this.
  */
+/** What the additional participants wrote, for the manager only; keyed by person. */
+export async function participantInputsFor(
+  ownerId: number,
+  conversationId: string
+): Promise<Record<string, ParticipantInput>> {
+  return safeOperation(async db => {
+    const [workspace] = await db
+      .select({ data: teamraumWorkspaces.data })
+      .from(teamraumWorkspaces)
+      .where(eq(teamraumWorkspaces.ownerId, ownerId))
+      .limit(1);
+    const conversation = workspace?.data.conversations.find(
+      item => item.id === conversationId
+    );
+    if (!conversation) return {};
+    const writers = new Set(
+      (conversation.participants ?? [])
+        .filter(entry => entry.access === "write")
+        .map(entry => entry.personId)
+    );
+    const points = new Set(conversation.agenda.map(item => item.id));
+    const rows = await db
+      .select({
+        personId: teamraumParticipantInput.personId,
+        data: teamraumParticipantInput.data,
+      })
+      .from(teamraumParticipantInput)
+      .where(
+        and(
+          eq(teamraumParticipantInput.ownerId, ownerId),
+          eq(teamraumParticipantInput.conversationId, conversationId)
+        )
+      );
+    const result: Record<string, ParticipantInput> = {};
+    for (const row of rows) {
+      if (!writers.has(row.personId)) continue;
+      const parsed = participantInputSchema.safeParse(row.data);
+      const items = parsed.success ? parsed.data.items : {};
+      const shown = Object.fromEntries(
+        Object.entries(items).filter(([id]) => points.has(id))
+      );
+      result[row.personId] = parsed.success
+        ? { items: shown }
+        : emptyParticipantInput();
+    }
+    return result;
+  });
+}
+
 export async function deleteConversation(
   ownerId: number,
   conversationId: string,
@@ -383,6 +434,14 @@ export async function deleteConversation(
           and(
             eq(teamraumEmployeeInput.ownerId, ownerId),
             eq(teamraumEmployeeInput.conversationId, conversationId)
+          )
+        );
+      await tx
+        .delete(teamraumParticipantInput)
+        .where(
+          and(
+            eq(teamraumParticipantInput.ownerId, ownerId),
+            eq(teamraumParticipantInput.conversationId, conversationId)
           )
         );
       const nextRevision = await updateWorkspace(tx, ownerId, row);

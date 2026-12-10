@@ -5,6 +5,7 @@ import {
   teamraumAccess,
   teamraumAudit,
   teamraumEmployeeInput,
+  teamraumParticipantInput,
   teamraumShares,
   teamraumSubmissions,
   teamraumWorkspaces,
@@ -16,7 +17,12 @@ import { companySettings } from "../shared/collaboration";
 import type { HrReviewInput } from "../shared/hr";
 import { hrVersionSchema } from "../shared/hrSchema";
 import { applyHrCommand, applyHrReview } from "../shared/hrLogic";
-import { emptyEmployeeInput, type EmployeeInput } from "../shared/mag";
+import {
+  emptyEmployeeInput,
+  emptyParticipantInput,
+  type EmployeeInput,
+  type ParticipantInput,
+} from "../shared/mag";
 import type { Workspace } from "../shared/teamraum";
 import { getDb } from "./db";
 import { appendAudit } from "./portal.audit";
@@ -44,8 +50,16 @@ import {
   safeOperation,
   updateWorkspace,
 } from "./teamraum.store";
-import { employeeInputSchema, workspaceSchema } from "./teamraum.schema";
+import {
+  employeeInputSchema,
+  participantInputSchema,
+  workspaceSchema,
+} from "./teamraum.schema";
 import { proposeTeamAgenda } from "./teamMeeting.logic";
+import {
+  cleanParticipantInput,
+  writableConversation,
+} from "./participant.logic";
 
 type Actor = Pick<User, "id" | "name" | "email">;
 type Database = NonNullable<Awaited<ReturnType<typeof getDb>>>;
@@ -526,6 +540,90 @@ export function saveEmployeeInput(
           .where(eq(teamraumEmployeeInput.id, existing.id));
       else
         await tx.insert(teamraumEmployeeInput).values({
+          id: randomUUID(),
+          ownerId: grant.ownerId,
+          personId: grant.personId,
+          conversationId: conversation.id,
+          data: clean,
+        });
+      return { success: true } as const;
+    }
+  );
+}
+/** What the person wrote as an additional participant, by conversation. */
+export function participantInputs(actor: Actor, membershipId: string) {
+  return withMembership(
+    actor,
+    membershipId,
+    "employee",
+    false,
+    "participant.input.read",
+    `access:${membershipId}`,
+    async (tx, _data, grant) => {
+      const rows = await tx
+        .select({
+          conversationId: teamraumParticipantInput.conversationId,
+          data: teamraumParticipantInput.data,
+        })
+        .from(teamraumParticipantInput)
+        .where(
+          and(
+            eq(teamraumParticipantInput.ownerId, grant.ownerId),
+            eq(teamraumParticipantInput.personId, grant.personId)
+          )
+        );
+      const result: Record<string, ParticipantInput> = {};
+      for (const row of rows) {
+        const parsed = participantInputSchema.safeParse(row.data);
+        result[row.conversationId] = parsed.success
+          ? parsed.data
+          : emptyParticipantInput();
+      }
+      return result;
+    }
+  );
+}
+export function saveParticipantInput(
+  actor: Actor,
+  input: {
+    membershipId: string;
+    conversationId: string;
+    data: ParticipantInput;
+  }
+) {
+  return withMembership(
+    actor,
+    input.membershipId,
+    "employee",
+    false,
+    "participant.input",
+    `conversation:${input.conversationId}`,
+    async (tx, data, grant) => {
+      const conversation = writableConversation(
+        data,
+        grant.personId,
+        input.conversationId
+      );
+      const clean = cleanParticipantInput(conversation, input.data);
+      const [existing] = await tx
+        .select({ id: teamraumParticipantInput.id })
+        .from(teamraumParticipantInput)
+        .where(
+          and(
+            eq(teamraumParticipantInput.ownerId, grant.ownerId),
+            eq(teamraumParticipantInput.conversationId, conversation.id),
+            eq(teamraumParticipantInput.personId, grant.personId)
+          )
+        )
+        .limit(1)
+        .for("update");
+      if (existing)
+        await tx
+          .update(teamraumParticipantInput)
+          .set({ data: clean, updatedAt: new Date() })
+          .where(eq(teamraumParticipantInput.id, existing.id));
+      else
+        await tx.insert(teamraumParticipantInput).values({
           id: randomUUID(),
           ownerId: grant.ownerId,
           personId: grant.personId,

@@ -167,6 +167,9 @@ export const emptyEmployeeInput = (): EmployeeInput => ({
   general: { wellbeing: "", other: "" },
   items: {},
 });
+/** What an additional participant writes per agenda point: agenda id -> text. */
+export type ParticipantInput = { items: Record<string, string> };
+export const emptyParticipantInput = (): ParticipantInput => ({ items: {} });
 /** Maximum number of points on one agenda; the server enforces the same number. */
 export const AGENDA_LIMIT = 100;
 export const EMPLOYEE_INPUT_LIMITS = {

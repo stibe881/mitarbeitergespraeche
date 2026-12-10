@@ -29,6 +29,13 @@
       "when": 1796815556290,
       "tag": "0003_teamraum_employee_input",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "5",
+      "when": 1796883699602,
+      "tag": "0004_teamraum_participant_input",
+      "breakpoints": true
     }
   ]
 }

@@ -37,9 +37,20 @@ export type Note = {
   tag: "feedback" | "entwicklung" | "massnahme" | "hr";
   createdAt: string;
 };
+/** How far an additional person may take part in a conversation. */
+export type ParticipantAccess = "present" | "view" | "write";
+export const participantAccessLabels: Record<ParticipantAccess, string> = {
+  present: "Nur anwesend",
+  view: "Agenda einsehen",
+  write: "Agenda ergänzen",
+};
+/** An additional person (besides the one the conversation is with). */
+export type Participant = { personId: string; access: ParticipantAccess };
 export type Conversation = {
   id: string;
   personId: string;
+  /** Further people taking part; see ParticipantAccess for what each may see or write. */
+  participants?: Participant[];
   type: ConversationType;
   title: string;
   date: string;

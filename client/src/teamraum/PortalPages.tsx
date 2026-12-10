@@ -41,6 +41,7 @@ import { Avatar, Badge, Button, Modal, PageHeading } from "./ui";
 import HrDocument from "./HrDocument";
 import PortalReview, { PortalPdfButton } from "./PortalReview";
 import PortalGoals from "./PortalGoals";
+import PortalParticipations from "./PortalParticipations";
 import PortalTeamMeetings from "./PortalTeamMeetings";
 import "./hr.css";
 import "./portal.css";
@@ -660,13 +661,19 @@ function EmployeeWorkspace({ membership }: { membership: Membership }) {
     upcoming[0] ||
     completed[0];
   const teamMeetings = (
-    <PortalTeamMeetings
-      meetings={data.teamMeetings}
-      membershipId={membership.id}
-      refresh={refresh}
-    />
+    <>
+      <PortalTeamMeetings
+        meetings={data.teamMeetings}
+        membershipId={membership.id}
+        refresh={refresh}
+      />
+      <PortalParticipations
+        items={data.participations}
+        membershipId={membership.id}
+      />
+    </>
   );
-  if (!current && data.teamMeetings.length)
+  if (!current && (data.teamMeetings.length || data.participations.length))
     return (
       <>
         <div className="portal-person-strip">
