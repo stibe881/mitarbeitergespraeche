@@ -335,3 +335,35 @@
   min-height: 72px;
   resize: vertical;
 }
+
+.participant-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin-top: 6px;
+  color: #6b7280;
+}
+.participant-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #eef2ee;
+  color: #3c4a3a;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.participant-chip em {
+  font-style: normal;
+  font-size: 11px;
+  color: #6b7a68;
+}
+.participant-chip.write {
+  background: #e4eee0;
+}
+.participant-chip.write em {
+  color: #2f5a2b;
+  font-weight: 600;
+}

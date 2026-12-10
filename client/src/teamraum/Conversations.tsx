@@ -48,6 +48,7 @@ import {
 import "./hr.css";
 import { useApp } from "./store";
 import GoalProgress from "./GoalProgress";
+import ParticipantChips from "./ParticipantChips";
 import { Avatar, Badge, Button, Empty, PageHeading, SectionTitle } from "./ui";
 import {
   formatDate,
@@ -143,6 +144,7 @@ export function ConversationsPage() {
                   <h3>{p.name}</h3>
                 </Link>
                 <p>{c.type}</p>
+                <ParticipantChips conversation={c} people={w.people} />
               </div>
               <div className="conversation-details">
                 <span>
