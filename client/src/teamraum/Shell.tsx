@@ -134,10 +134,11 @@ export default function Shell({ children }: { children: ReactNode }) {
       )}
       <aside className={`sidebar ${mobile ? "mobile-open" : ""}`}>
         <Link href="/" className="brand">
-          <img src="/logo.svg" alt="" />
-          <span>
-            teamraum<span className="brand-dot">.</span>
-          </span>
+          <img
+            className="brand-logo"
+            src="/sonnenberg-logo.webp"
+            alt="SONNENBERG"
+          />
         </Link>
         <button
           className="workspace-switch"

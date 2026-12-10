@@ -141,10 +141,11 @@ function PortalShell({
       </a>
       <header className="portal-topbar">
         <Link href="/" className="brand">
-          <img src="/logo.svg" alt="" />
-          <span>
-            teamraum<span className="brand-dot">.</span>
-          </span>
+          <img
+            className="brand-logo"
+            src="/sonnenberg-logo.webp"
+            alt="SONNENBERG"
+          />
         </Link>
         <nav aria-label="Portalbereiche">
           <Link href="/" className={location === "/" ? "active" : ""}>

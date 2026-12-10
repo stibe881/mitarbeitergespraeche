@@ -4217,3 +4217,27 @@ button:disabled:hover {
     font-size: var(--fs-9, 9px);
   }
 }
+
+/* Organisation logo in the header: wide wordmark, not the square app icon. */
+.brand img.brand-logo,
+.sidebar .brand img.brand-logo,
+.shared-topbar > .brand > img.brand-logo,
+.portal-topbar .brand img.brand-logo {
+  width: auto;
+  height: 34px;
+  max-width: 100%;
+  border-radius: 0;
+  object-fit: contain;
+  object-position: left center;
+}
+.sidebar .brand,
+.shared-topbar > .brand,
+.portal-topbar .brand {
+  min-width: 0;
+}
+@media (max-width: 640px) {
+  .shared-topbar > .brand > img.brand-logo,
+  .portal-topbar .brand img.brand-logo {
+    height: 28px;
+  }
+}

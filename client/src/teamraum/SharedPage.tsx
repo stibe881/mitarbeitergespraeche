@@ -50,10 +50,11 @@ export default function SharedPage({ token }: { token: string }) {
     <div className="shared-page">
       <header className="shared-topbar">
         <a href="/" className="brand">
-          <img src="/logo.svg" alt="" />
-          <span>
-            teamraum<span className="brand-dot">.</span>
-          </span>
+          <img
+            className="brand-logo"
+            src="/sonnenberg-logo.webp"
+            alt="SONNENBERG"
+          />
         </a>
         <span>
           <ShieldCheck size={15} />
