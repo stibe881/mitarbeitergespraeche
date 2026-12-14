@@ -177,9 +177,7 @@ export function sanitizeSharedConversation(
   };
   if (source.preparationDeadline !== undefined)
     conversation.preparationDeadline = source.preparationDeadline;
-  if (source.energy !== undefined) conversation.energy = source.energy;
-  if (source.workload !== undefined) conversation.workload = source.workload;
-  if (source.blocker !== undefined) conversation.blocker = source.blocker;
+  // The check-in (energy, workload, blocker) belongs to the manager's private opening and is not copied.
   if (!source.hr && source.confirmedAt !== undefined)
     conversation.confirmedAt = source.confirmedAt;
   if (source.completedAt !== undefined)
