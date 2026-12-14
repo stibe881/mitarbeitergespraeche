@@ -799,6 +799,13 @@ export function ConversationPage({
               conversationId={c.id}
               name={p.name}
               started={c.status !== "planned"}
+              notes={c.introNotes}
+              readOnly={readOnly}
+              onNotes={(key, value) =>
+                updateConversation(c.id, {
+                  introNotes: { ...c.introNotes, [key]: value },
+                })
+              }
             />
             <section className="panel opening-panel">
               <div className="panel-heading">

@@ -61,6 +61,8 @@ export type Conversation = {
   notes: Note[];
   /** The manager's planned opening. Never shared with the employee; prefilled into the HR record. */
   opening?: string;
+  /** What the manager noted under the two Einstieg questions while talking. Private; prefilled into the HR record. */
+  introNotes?: { feeling?: string; formative?: string };
   preparationDeadline?: string;
   /** Set by the manager when the preparation is done; see shared/preparation.ts. */
   preparedAt?: string;

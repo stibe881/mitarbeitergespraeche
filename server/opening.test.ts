@@ -88,3 +88,70 @@ describe("opening of a conversation (Einstieg)", () => {
     );
   });
 });
+
+describe("notes under the two intro questions", () => {
+  const feeling = "Fühlt sich gut eingearbeitet.";
+  const formative = "Das neue Projekt, viel gelernt.";
+
+  it("are stored with the conversation and limited in length", () => {
+    const conversation = workspaceFixture().conversations[0];
+    expect(
+      conversationSchema.safeParse({
+        ...conversation,
+        introNotes: { feeling, formative },
+      }).success
+    ).toBe(true);
+    expect(
+      conversationSchema.safeParse({
+        ...conversation,
+        introNotes: { feeling: "x".repeat(OPENING_MAX_LENGTH + 1) },
+      }).success
+    ).toBe(false);
+    expect(
+      conversationSchema.safeParse({
+        ...conversation,
+        introNotes: { other: "x" },
+      }).success
+    ).toBe(false);
+  });
+
+  it("never reach the employee or other participants through sharing", () => {
+    const workspace = workspaceFixture();
+    workspace.conversations[0].introNotes = { feeling, formative };
+    const shared = sanitizeSharedConversation(
+      workspace,
+      workspace.conversations[0].id
+    );
+    expect(shared.conversation).not.toHaveProperty("introNotes");
+    expect(JSON.stringify(shared)).not.toContain(feeling);
+    expect(JSON.stringify(shared)).not.toContain(formative);
+  });
+
+  it("are added to the prefilled HR Einstieg together with the question", () => {
+    const workspace = workspaceFixture();
+    const conversation = workspace.conversations[0];
+    conversation.opening = opening;
+    conversation.introNotes = { feeling, formative: "  " };
+    const text = initialHr(workspace, conversation, "Leitung").draft.opening!;
+    expect(text.startsWith(opening)).toBe(true);
+    expect(text).toContain(
+      `Wie geht es mir in meiner Aufgabe im SONNENBERG?\n${feeling}`
+    );
+    expect(text).not.toContain("prägend");
+    expect(text.length).toBeLessThanOrEqual(OPENING_MAX_LENGTH);
+  });
+
+  it("alone fill the HR Einstieg when there is no own opening", () => {
+    const workspace = workspaceFixture();
+    const conversation = workspace.conversations[0];
+    delete conversation.opening;
+    conversation.introNotes = { formative };
+    expect(
+      initialHr(workspace, conversation, "Leitung").draft.opening
+    ).toContain(formative);
+    conversation.introNotes = {};
+    expect(
+      initialHr(workspace, conversation, "Leitung").draft
+    ).not.toHaveProperty("opening");
+  });
+});

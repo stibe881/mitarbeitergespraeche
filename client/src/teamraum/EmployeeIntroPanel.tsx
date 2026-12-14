@@ -12,10 +12,17 @@ export default function EmployeeIntroPanel({
   conversationId,
   name,
   started,
+  notes,
+  readOnly,
+  onNotes,
 }: {
   conversationId: string;
   name: string;
   started: boolean;
+  /** What the manager noted under each question while talking. */
+  notes?: { feeling?: string; formative?: string };
+  readOnly: boolean;
+  onNotes: (key: "feeling" | "formative", value: string) => void;
 }) {
   const query = trpc.conversations.employeeIntro.useQuery(
     { conversationId },
@@ -52,9 +59,6 @@ export default function EmployeeIntroPanel({
   if (!query.data?.released) return null;
   const intro = query.data.intro;
   const first = name.split(" ")[0];
-  const entries = (["feeling", "formative"] as const).filter(key =>
-    intro?.[key]?.trim()
-  );
   return (
     <section
       className="panel intro-panel"
@@ -67,18 +71,39 @@ export default function EmployeeIntroPanel({
           <span>Das hat {first} vor dem Gespräch aufgeschrieben.</span>
         </div>
       </header>
-      {entries.length ? (
-        entries.map(key => (
+      {(["feeling", "formative"] as const).map(key => {
+        const answer = intro?.[key]?.trim();
+        const note = notes?.[key] ?? "";
+        return (
           <div key={key} className="intro-answer">
             <h3>{EMPLOYEE_INTRO_QUESTIONS[key]}</h3>
-            <p>{intro![key]}</p>
+            {answer ? (
+              <p>{answer}</p>
+            ) : (
+              <p className="muted intro-empty">
+                {first} hat dazu vorab nichts aufgeschrieben.
+              </p>
+            )}
+            {readOnly ? (
+              note.trim() && (
+                <p className="intro-note">
+                  <strong>Im Gespräch festgehalten:</strong> {note}
+                </p>
+              )
+            ) : (
+              <textarea
+                className="intro-note-field"
+                aria-label={`Im Gespräch festgehalten: ${EMPLOYEE_INTRO_QUESTIONS[key]}`}
+                maxLength={2000}
+                rows={2}
+                placeholder={`Im Gespräch festhalten: was ${first} dazu sagt …`}
+                value={note}
+                onChange={e => onNotes(key, e.target.value)}
+              />
+            )}
           </div>
-        ))
-      ) : (
-        <p className="muted">
-          {first} hat zum Einstieg noch nichts aufgeschrieben.
-        </p>
-      )}
+        );
+      })}
     </section>
   );
 }
