@@ -60,6 +60,7 @@ function sharedHrContent(content: HrContent): HrContent {
     conversationType: content.conversationType,
     periodStart: content.periodStart,
     periodEnd: content.periodEnd,
+    ...(content.opening !== undefined ? { opening: content.opening } : {}),
     summary: content.summary,
     achievements: content.achievements,
     challenges: content.challenges,

@@ -22,10 +22,14 @@ export function hrDocumentSections(data: HrContent): [string, string][] {
     ["Feedback der Mitarbeitenden", data.employeeFeedback],
     ["Entwicklung & Unterstützung", data.development],
   ];
+  const opening: [string, string][] = data.opening?.trim()
+    ? [["Einstieg", data.opening]]
+    : [];
   const topics = data.topics ?? [];
-  if (!topics.length) return fixed;
+  if (!topics.length) return [...opening, ...fixed];
   const [summary, ...rest] = fixed;
   return [
+    ...opening,
     ...(summary[1].trim() ? [summary] : []),
     ...topics.map(topic => [topic.title, topic.text] as [string, string]),
     ...rest.filter(([, value]) => value.trim()),

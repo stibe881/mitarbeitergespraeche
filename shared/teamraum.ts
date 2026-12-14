@@ -59,6 +59,8 @@ export type Conversation = {
   status: "planned" | "active" | "completed";
   agenda: AgendaItem[];
   notes: Note[];
+  /** The manager's planned opening. Never shared with the employee; prefilled into the HR record. */
+  opening?: string;
   preparationDeadline?: string;
   /** Set by the manager when the preparation is done; see shared/preparation.ts. */
   preparedAt?: string;
@@ -148,6 +150,8 @@ export type SharedConversation = {
   actions: ActionItem[];
   hrReviewPending?: boolean;
 };
+/** Length limit of the manager's opening (Conversation.opening and HrContent.opening). */
+export const OPENING_MAX_LENGTH = 2000;
 export const uid = () => crypto.randomUUID();
 export const isOverdue = (action: ActionItem) =>
   !action.done && action.due < new Date().toLocaleDateString("sv-SE");

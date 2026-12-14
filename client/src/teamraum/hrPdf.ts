@@ -252,13 +252,17 @@ export function buildHrPdf(
     ["Entwicklung", source.development],
   ];
   // Same rule as the on-screen record: with agenda points, the fixed headings appear only when filled.
+  const opening: [string, string][] = source.opening?.trim()
+    ? [["Einstieg", source.opening]]
+    : [];
   const entries: [string, string][] = topics.length
     ? [
+        ...opening,
         ...fixed.slice(0, 1).filter(([, value]) => value.trim()),
         ...topics.map(topic => [topic.title, topic.text] as [string, string]),
         ...fixed.slice(1).filter(([, value]) => value.trim()),
       ]
-    : fixed;
+    : [...opening, ...fixed];
   for (const [title, value] of entries) section(title, value);
 
   heading("Ziele & Vereinbarungen");

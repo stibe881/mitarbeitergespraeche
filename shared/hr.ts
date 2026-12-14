@@ -29,6 +29,8 @@ export type HrContent = {
   conversationType: string;
   periodStart: string;
   periodEnd: string;
+  /** The manager's opening, prefilled from the preparation. Absent on older records. */
+  opening?: string;
   summary: string;
   achievements: string;
   challenges: string;
@@ -188,6 +190,9 @@ export function initialHr(
       conversationType: conversation.type,
       periodStart: `${date.slice(0, 4)}-01-01`,
       periodEnd: date,
+      ...(conversation.opening?.trim()
+        ? { opening: conversation.opening.trim() }
+        : {}),
       summary: "",
       achievements: "",
       challenges: "",
