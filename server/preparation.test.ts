@@ -24,14 +24,14 @@ describe("preparation status of a planned conversation", () => {
     c.agenda = [point(), point(), point(), point()];
     const result = preparationOf(c, NOW);
     expect(result.prepared).toBe(false);
-    expect(result.label).toBe("Noch nicht vorbereitet");
+    expect(result.label).toBe("In Vorbereitung");
     expect(result.tone).toBe("amber");
   });
   it("follows the manager's explicit confirmation", () => {
     const c = { ...base(), preparedAt: "2026-12-09T10:00:00.000Z" };
     expect(preparationOf(c, NOW)).toMatchObject({
       prepared: true,
-      label: "Vorbereitet",
+      label: "Bereit fürs Gespräch",
       tone: "sage",
       overdue: false,
     });
@@ -71,5 +71,45 @@ describe("preparation status of a planned conversation", () => {
     expect(
       conversationSchema.safeParse({ ...ok, preparedAt: "gestern" }).success
     ).toBe(false);
+  });
+});
+
+describe("readiness of a conversation with MAG points", () => {
+  const mag = () => {
+    const c = base();
+    c.agenda = [
+      point({ topic: "mag-5-1", managerRating: 3 }),
+      point({ topic: "mag-5-4" }),
+      point({ author: "employee" }),
+    ];
+    return c;
+  };
+  it("is in preparation while an own assessment is missing, even when confirmed", () => {
+    const c = { ...mag(), preparedAt: "2026-12-09T10:00:00.000Z" };
+    expect(preparationOf(c, NOW)).toMatchObject({
+      prepared: false,
+      byAssessment: true,
+      assessment: "open",
+      label: "In Vorbereitung",
+      tone: "amber",
+    });
+  });
+  it("is ready once every MAG point carries an own assessment", () => {
+    const c = mag();
+    c.agenda[1] = { ...c.agenda[1], managerNote: "Gut unterwegs" };
+    expect(preparationOf(c, NOW)).toMatchObject({
+      prepared: true,
+      assessment: "ok",
+      label: "Bereit fürs Gespräch",
+      tone: "sage",
+      overdue: false,
+    });
+  });
+  it("still turns overdue after the deadline while assessments are missing", () => {
+    const c = { ...mag(), preparationDeadline: "2026-12-09" };
+    expect(preparationOf(c, NOW)).toMatchObject({
+      overdue: true,
+      label: "Vorbereitung überfällig",
+    });
   });
 });

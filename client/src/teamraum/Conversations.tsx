@@ -130,6 +130,8 @@ export function ConversationsPage() {
         {conversations.map(c => {
           const p = w.people.find(p => p.id === c.personId);
           if (!p) return null;
+          const prep = preparationOf(c);
+          const ready = c.status === "planned" && prep.prepared;
           const today =
             c.date.slice(0, 10) === new Date().toLocaleDateString("sv-SE");
           return (
@@ -165,33 +167,56 @@ export function ConversationsPage() {
                   {c.agenda.length === 1 ? "Agendapunkt" : "Agendapunkte"}
                 </span>
                 {c.status === "planned" &&
-                  preparationOf(c).hints.map(hint => (
-                    <span key={hint} className="prep-hint">
+                  prep.hints.map((hint, index) => (
+                    <span
+                      key={hint}
+                      className={`prep-hint ${
+                        index === 0 && prep.byAssessment ? prep.assessment : ""
+                      }`}
+                    >
+                      {index === 0 && prep.assessment === "ok" && (
+                        <Check size={12} />
+                      )}
                       {hint}
                     </span>
                   ))}
               </div>
               {c.status === "planned" ? (
-                <Badge tone={preparationOf(c).tone}>
-                  {preparationOf(c).label}
-                </Badge>
+                <Badge tone={prep.tone}>{prep.label}</Badge>
               ) : (
                 <Badge tone={c.status === "completed" ? "sage" : "blue"}>
                   {c.status === "completed" ? "Abgeschlossen" : "Läuft"}
                 </Badge>
               )}
-              <Link
-                className="btn secondary"
-                href={
-                  c.status === "completed"
-                    ? `/protokoll/${c.id}`
-                    : `/gespraech/${c.id}`
-                }
-              >
-                {c.status === "completed" ? "Protokoll ansehen" : "Vorbereiten"}
-                <ArrowRight size={15} />
-              </Link>
+              {c.status === "completed" ? (
+                <Link className="btn secondary" href={`/protokoll/${c.id}`}>
+                  Protokoll ansehen
+                  <ArrowRight size={15} />
+                </Link>
+              ) : c.status === "active" || ready ? (
+                <Link className="btn primary" href={`/fokus/${c.id}`}>
+                  <Play size={13} fill="currentColor" />
+                  {c.status === "active"
+                    ? "Gespräch fortsetzen"
+                    : "Gespräch starten"}
+                </Link>
+              ) : (
+                <Link className="btn secondary" href={`/gespraech/${c.id}`}>
+                  Vorbereiten
+                  <ArrowRight size={15} />
+                </Link>
+              )}
               <div className="row-tools">
+                {(ready || c.status === "active") && (
+                  <Link
+                    className="icon-button"
+                    href={`/gespraech/${c.id}`}
+                    aria-label={`Vorbereitung für ${p.name} öffnen`}
+                    title="Vorbereitung öffnen"
+                  >
+                    <ClipboardList size={15} />
+                  </Link>
+                )}
                 {c.status !== "completed" && (
                   <button
                     type="button"
@@ -480,7 +505,7 @@ export function ConversationPage({
               >
                 Termin ändern
               </Button>
-              {c.preparedAt ? (
+              {preparationOf(c).byAssessment ? null : c.preparedAt ? (
                 <Button
                   variant="ghost"
                   onClick={() =>
