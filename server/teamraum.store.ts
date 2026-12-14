@@ -232,6 +232,57 @@ export async function getWorkspace(
   });
 }
 
+const sameQuestions = (
+  a?: { feeling: string; formative: string },
+  b?: { feeling: string; formative: string }
+) => a?.feeling === b?.feeling && a?.formative === b?.formative;
+
+/**
+ * Which of these conversations the employee has already answered the Einstieg for. Only the fact
+ * that an answer exists is read, never its text.
+ */
+async function answeredIntros(
+  tx: Transaction,
+  ownerId: number,
+  conversationIds: string[]
+): Promise<Set<string>> {
+  if (!conversationIds.length) return new Set();
+  const rows = await tx
+    .select({
+      conversationId: teamraumEmployeeInput.conversationId,
+      data: teamraumEmployeeInput.data,
+    })
+    .from(teamraumEmployeeInput)
+    .where(
+      and(
+        eq(teamraumEmployeeInput.ownerId, ownerId),
+        inArray(teamraumEmployeeInput.conversationId, conversationIds)
+      )
+    );
+  const answered = new Set<string>();
+  for (const row of rows) {
+    const parsed = employeeInputSchema.safeParse(row.data);
+    const intro = parsed.success ? parsed.data.intro : undefined;
+    if (intro?.feeling.trim() || intro?.formative.trim())
+      answered.add(row.conversationId);
+  }
+  return answered;
+}
+
+/** Whether the employee has answered the Einstieg questions; the answers stay hidden. */
+export async function introAnswered(
+  ownerId: number,
+  conversationId: string
+): Promise<{ answered: boolean }> {
+  return safeOperation(async db =>
+    db.transaction(async tx => ({
+      answered: (await answeredIntros(tx, ownerId, [conversationId])).has(
+        conversationId
+      ),
+    }))
+  );
+}
+
 export async function saveWorkspace(
   ownerId: number,
   data: Workspace,
@@ -267,6 +318,30 @@ export async function saveWorkspace(
       const current = await lockWorkspace(tx, ownerId);
       if (!current || current.revision !== revision) conflict();
       protectHrOnWorkspaceSave(current.data, data);
+      // Once the employee has answered, the questions of that conversation stay as they were. The
+      // page already locks them; this also covers an answer arriving while the manager edits.
+      const reworded = data.conversations.filter(item => {
+        const before = current.data.conversations.find(c => c.id === item.id);
+        return (
+          before && !sameQuestions(before.introQuestions, item.introQuestions)
+        );
+      });
+      if (reworded.length) {
+        const answered = await answeredIntros(
+          tx,
+          ownerId,
+          reworded.map(item => item.id)
+        );
+        for (const item of reworded) {
+          if (!answered.has(item.id)) continue;
+          const before = current.data.conversations.find(
+            c => c.id === item.id
+          )!;
+          if (before.introQuestions)
+            item.introQuestions = before.introQuestions;
+          else delete item.introQuestions;
+        }
+      }
       const newConversations = new Map(
         data.conversations.map(item => [item.id, item])
       );

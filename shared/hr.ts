@@ -212,7 +212,7 @@ function openingFor(
   workspace: Workspace,
   conversation: Conversation
 ): { opening?: string } {
-  const questions = introQuestionsOf(workspace);
+  const questions = introQuestionsOf(workspace, conversation);
   const parts = [conversation.opening?.trim()].filter(Boolean) as string[];
   for (const key of ["feeling", "formative"] as const) {
     const note = conversation.introNotes?.[key]?.trim();

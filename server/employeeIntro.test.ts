@@ -3,7 +3,11 @@ import { portalDatabase } from "./portal.test-db";
 import { workspaceFixture } from "./teamraum.test-fixtures";
 import { cleanEmployeeInput } from "./portal.logic";
 import { employeeInputSchema } from "./teamraum.schema";
-import { employeeIntroFor } from "./teamraum.store";
+import {
+  employeeIntroFor,
+  introAnswered,
+  saveWorkspace,
+} from "./teamraum.store";
 import { emptyEmployeeInput, type EmployeeInput } from "../shared/mag";
 import type { Workspace } from "../shared/teamraum";
 
@@ -102,5 +106,80 @@ describe("what the manager gets of the Einstieg", () => {
     data.conversations[0].archivedAt = "2026-01-01T00:00:00.000Z";
     portalDatabase([[{ data }]]);
     expect((await employeeIntroFor(73, idOf(data))).released).toBe(false);
+  });
+});
+
+describe("rewording the questions of one conversation", () => {
+  const own = {
+    feeling: "Wie läuft es im Moment bei dir?",
+    formative: "Was war dir dieses Jahr wichtig?",
+  };
+  const withOwn = (data: Workspace): Workspace => {
+    const next = structuredClone(data);
+    next.conversations[0].introQuestions = own;
+    return next;
+  };
+  const savedData = (records: { type: string; values?: unknown }[]) =>
+    (records.find(r => r.type === "update")!.values as { data: Workspace })
+      .data;
+
+  it("reports only whether an answer exists", async () => {
+    const data = workspaceFixture();
+    portalDatabase([[{ conversationId: idOf(data), data: storedInput() }]]);
+    const result = await introAnswered(73, idOf(data));
+    expect(result).toEqual({ answered: true });
+    expect(JSON.stringify(result)).not.toContain("Mir geht es gut");
+  });
+
+  it("counts an empty or missing answer as not answered", async () => {
+    const data = workspaceFixture();
+    const empty = { ...storedInput(), intro: { feeling: " ", formative: "" } };
+    portalDatabase([[{ conversationId: idOf(data), data: empty }]]);
+    expect(await introAnswered(73, idOf(data))).toEqual({ answered: false });
+    portalDatabase([[]]);
+    expect(await introAnswered(73, idOf(data))).toEqual({ answered: false });
+  });
+
+  it("saves new wording while nobody has answered", async () => {
+    const current = workspaceFixture();
+    const { records } = portalDatabase([[{ data: current, revision: 4 }], []]);
+    await saveWorkspace(73, withOwn(current), 4);
+    expect(savedData(records).conversations[0].introQuestions).toEqual(own);
+  });
+
+  it("keeps the earlier wording once the employee has answered", async () => {
+    const current = workspaceFixture();
+    const { records } = portalDatabase([
+      [{ data: current, revision: 4 }],
+      [{ conversationId: idOf(current), data: storedInput() }],
+    ]);
+    await saveWorkspace(73, withOwn(current), 4);
+    expect(savedData(records).conversations[0]).not.toHaveProperty(
+      "introQuestions"
+    );
+
+    const before = withOwn(current);
+    const next = structuredClone(before);
+    next.conversations[0].introQuestions = {
+      feeling: "Etwas ganz anderes?",
+      formative: "Und noch etwas?",
+    };
+    const second = portalDatabase([
+      [{ data: before, revision: 5 }],
+      [{ conversationId: idOf(current), data: storedInput() }],
+    ]);
+    await saveWorkspace(73, next, 5);
+    expect(savedData(second.records).conversations[0].introQuestions).toEqual(
+      own
+    );
+  });
+
+  it("does not look at the answers when no wording changed", async () => {
+    const current = workspaceFixture();
+    const { records } = portalDatabase([[{ data: current, revision: 4 }]]);
+    await saveWorkspace(73, structuredClone(current), 4);
+    expect(
+      records.filter(r => r.type === "select").map(r => r.table)
+    ).not.toContain("teamraum_employee_input");
   });
 });

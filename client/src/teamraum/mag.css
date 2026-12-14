@@ -491,3 +491,25 @@
   flex-wrap: wrap;
   gap: 10px;
 }
+
+.intro-edit {
+  display: grid;
+  gap: 12px;
+}
+.intro-edit textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #d9e0d2;
+  border-radius: 8px;
+  font: inherit;
+  resize: vertical;
+}
+.intro-edit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.intro-locked {
+  margin: 0;
+  font-size: 13px;
+}

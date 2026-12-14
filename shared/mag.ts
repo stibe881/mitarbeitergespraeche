@@ -181,15 +181,20 @@ export const EMPLOYEE_INTRO_QUESTIONS: EmployeeIntro = {
   formative: "Was war im vergangenen Jahr besonders prägend oder wichtig?",
 };
 export const INTRO_QUESTION_MAX_LENGTH = 300;
-/** The two questions in force: the manager's wording where set, the standard otherwise. */
+type IntroQuestionSource = { introQuestions?: Partial<EmployeeIntro> } | null;
+/**
+ * The two questions in force. A conversation's own wording wins, then the workspace's, then the
+ * standard.
+ */
 export function introQuestionsOf(
-  source?: { introQuestions?: Partial<EmployeeIntro> } | null
+  workspace?: IntroQuestionSource,
+  conversation?: IntroQuestionSource
 ): EmployeeIntro {
-  const own = source?.introQuestions;
-  return {
-    feeling: own?.feeling?.trim() || EMPLOYEE_INTRO_QUESTIONS.feeling,
-    formative: own?.formative?.trim() || EMPLOYEE_INTRO_QUESTIONS.formative,
-  };
+  const pick = (key: keyof EmployeeIntro) =>
+    conversation?.introQuestions?.[key]?.trim() ||
+    workspace?.introQuestions?.[key]?.trim() ||
+    EMPLOYEE_INTRO_QUESTIONS[key];
+  return { feeling: pick("feeling"), formative: pick("formative") };
 }
 export type EmployeeInput = {
   general: { wellbeing: string; other: string };

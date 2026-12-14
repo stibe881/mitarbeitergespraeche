@@ -63,6 +63,11 @@ export type Conversation = {
   opening?: string;
   /** What the manager noted under the two Einstieg questions while talking. Private; prefilled into the HR record. */
   introNotes?: { feeling?: string; formative?: string };
+  /**
+   * This conversation's own wording of the two Einstieg questions. Only set while the employee has
+   * not answered; absent means the workspace's wording applies.
+   */
+  introQuestions?: { feeling: string; formative: string };
   preparationDeadline?: string;
   /** Set by the manager when the preparation is done; see shared/preparation.ts. */
   preparedAt?: string;

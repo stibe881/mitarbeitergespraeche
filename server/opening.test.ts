@@ -218,3 +218,48 @@ describe("the manager's own intro questions", () => {
     expect(text).not.toContain(EMPLOYEE_INTRO_QUESTIONS.feeling);
   });
 });
+
+describe("questions of a single conversation", () => {
+  const own = {
+    feeling: "Wie läuft es im Moment bei dir?",
+    formative: "Was war dir dieses Jahr wichtig?",
+  };
+  const workspaceWording = {
+    feeling: "Wie erlebst du gerade deinen Alltag?",
+    formative: "Was hat dich dieses Jahr beschäftigt?",
+  };
+
+  it("win over the workspace wording, which wins over the standard", () => {
+    expect(
+      introQuestionsOf(
+        { introQuestions: workspaceWording },
+        { introQuestions: own }
+      )
+    ).toEqual(own);
+    expect(introQuestionsOf({ introQuestions: workspaceWording }, {})).toEqual(
+      workspaceWording
+    );
+    expect(introQuestionsOf({}, {})).toEqual(EMPLOYEE_INTRO_QUESTIONS);
+  });
+
+  it("are validated, shared with the employee and used in the HR Einstieg", () => {
+    const workspace = workspaceFixture();
+    workspace.introQuestions = workspaceWording;
+    const conversation = workspace.conversations[0];
+    conversation.introQuestions = own;
+    expect(conversationSchema.safeParse(conversation).success).toBe(true);
+    expect(
+      conversationSchema.safeParse({
+        ...conversation,
+        introQuestions: { ...own, feeling: "" },
+      }).success
+    ).toBe(false);
+    expect(
+      sanitizeSharedConversation(workspace, conversation.id).introQuestions
+    ).toEqual(own);
+    conversation.introNotes = { feeling: "Gut." };
+    expect(
+      initialHr(workspace, conversation, "Leitung").draft.opening
+    ).toContain(`${own.feeling}\nGut.`);
+  });
+});

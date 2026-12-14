@@ -192,7 +192,7 @@ export function sanitizeSharedConversation(
   }
   return {
     conversation,
-    introQuestions: introQuestionsOf(data),
+    introQuestions: introQuestionsOf(data, source),
     person: {
       name: person.name,
       initials: person.initials,

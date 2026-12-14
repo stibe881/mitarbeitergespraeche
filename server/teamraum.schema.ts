@@ -192,6 +192,13 @@ export const conversationSchema = z
     agenda: z.array(agendaSchema).max(LIMITS.agenda),
     notes: z.array(noteSchema).max(LIMITS.notes),
     opening: z.string().max(OPENING_MAX_LENGTH).optional(),
+    introQuestions: z
+      .object({
+        feeling: z.string().trim().min(1).max(INTRO_QUESTION_MAX_LENGTH),
+        formative: z.string().trim().min(1).max(INTRO_QUESTION_MAX_LENGTH),
+      })
+      .strict()
+      .optional(),
     introNotes: z
       .object({
         feeling: z.string().max(OPENING_MAX_LENGTH).optional(),

@@ -799,6 +799,10 @@ export function ConversationPage({
               conversationId={c.id}
               name={p.name}
               started={c.status !== "planned"}
+              ownQuestions={c.introQuestions}
+              onQuestions={next =>
+                updateConversation(c.id, { introQuestions: next })
+              }
               notes={c.introNotes}
               readOnly={readOnly}
               onNotes={(key, value) =>

@@ -87,7 +87,8 @@ export default function IntroQuestionsCard() {
       <p className="muted intro-questions-hint">
         Bereits geschriebene Antworten bleiben erhalten, auch wenn du eine Frage
         änderst. Die neue Frage sehen Mitarbeitende sofort, auch bei geplanten
-        Gesprächen.
+        Gesprächen. Gespräche, bei denen du die Fragen in der Vorbereitung
+        geändert hast, behalten ihre eigenen Fragen.
       </p>
       {notice && (
         <p className="sec-save-notice" role="status">
