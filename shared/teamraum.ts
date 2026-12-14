@@ -6,6 +6,12 @@ export type ConversationType =
   | "Entwicklungsgespräch"
   | "Jahresgespräch"
   | "Onboarding";
+export const CONVERSATION_TYPES: readonly ConversationType[] = [
+  "Weekly 1-on-1",
+  "Entwicklungsgespräch",
+  "Jahresgespräch",
+  "Onboarding",
+];
 export type Person = {
   id: string;
   name: string;
@@ -164,6 +170,22 @@ export type SharedConversation = {
 /** Length limit of the manager's opening (Conversation.opening and HrContent.opening). */
 export const OPENING_MAX_LENGTH = 2000;
 export const uid = () => crypto.randomUUID();
+/**
+ * A new conversation is titled with its type. When the type is changed later, a title that names
+ * the old type (or is just a type name) follows it; a title the manager wrote freely stays.
+ */
+export function retitleForType(
+  title: string,
+  previousType: string,
+  nextType: string,
+  knownTypes: readonly string[] = []
+): string {
+  if (previousType === nextType && !knownTypes.includes(title)) return title;
+  if (knownTypes.includes(title)) return nextType;
+  return title.includes(previousType)
+    ? title.split(previousType).join(nextType)
+    : title;
+}
 export const isOverdue = (action: ActionItem) =>
   !action.done && action.due < new Date().toLocaleDateString("sv-SE");
 

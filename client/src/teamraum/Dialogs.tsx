@@ -16,7 +16,9 @@ import { trpc } from "@/lib/trpc";
 import { useApp } from "./store";
 import { Button, Modal } from "./ui";
 import {
+  CONVERSATION_TYPES,
   participantAccessLabels,
+  retitleForType,
   uid,
   type Conversation,
   type ConversationType,
@@ -136,6 +138,10 @@ export default function Dialogs() {
       ? {
           ...existing,
           type,
+          title: retitleForType(existing.title, existing.type, type, [
+            ...w.templates.map(t => t.name),
+            ...CONVERSATION_TYPES,
+          ]),
           date: fullDate,
           duration,
           location,

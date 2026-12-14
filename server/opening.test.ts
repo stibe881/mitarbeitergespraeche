@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { initialHr } from "../shared/hr";
 import { hrContentSchema } from "../shared/hrSchema";
-import { OPENING_MAX_LENGTH } from "../shared/teamraum";
+import {
+  CONVERSATION_TYPES,
+  OPENING_MAX_LENGTH,
+  retitleForType,
+} from "../shared/teamraum";
 import { hrDocumentSections } from "../client/src/teamraum/HrDocument";
 import {
   EMPLOYEE_INTRO_QUESTIONS,
@@ -261,5 +265,45 @@ describe("questions of a single conversation", () => {
     expect(
       initialHr(workspace, conversation, "Leitung").draft.opening
     ).toContain(`${own.feeling}\nGut.`);
+  });
+});
+
+describe("title follows a changed conversation type", () => {
+  const known = CONVERSATION_TYPES;
+  it("replaces a title that is just the old type", () => {
+    expect(
+      retitleForType("Weekly 1-on-1", "Weekly 1-on-1", "Jahresgespräch", known)
+    ).toBe("Jahresgespräch");
+  });
+  it("replaces the old type inside a longer title", () => {
+    expect(
+      retitleForType(
+        "Weekly 1-on-1 Joel",
+        "Weekly 1-on-1",
+        "Jahresgespräch",
+        known
+      )
+    ).toBe("Jahresgespräch Joel");
+  });
+  it("leaves a freely written title alone", () => {
+    expect(
+      retitleForType(
+        "Standortgespräch Q4",
+        "Weekly 1-on-1",
+        "Jahresgespräch",
+        known
+      )
+    ).toBe("Standortgespräch Q4");
+  });
+  it("repairs a title that still shows a type the conversation no longer has", () => {
+    // Conversation already saved as Jahresgespräch but still titled with the old type.
+    expect(
+      retitleForType("Weekly 1-on-1", "Jahresgespräch", "Jahresgespräch", known)
+    ).toBe("Jahresgespräch");
+  });
+  it("changes nothing when neither type nor title differ", () => {
+    expect(
+      retitleForType("Mein Titel", "Jahresgespräch", "Jahresgespräch", known)
+    ).toBe("Mein Titel");
   });
 });
