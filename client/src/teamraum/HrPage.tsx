@@ -652,16 +652,17 @@ export default function HrPage({ id }: { id: string }) {
                     {topics.map(topic => {
                       const item = c.agenda.find(a => a.id === topic.id);
                       const mag = item ? magTopic(item.topic) : undefined;
-                      const view = item
-                        ? [
-                            item.managerRating
-                              ? `Meine Einschätzung: ${MAG_SCALE[item.managerRating - 1]}`
-                              : "",
-                            item.managerNote?.trim() || "",
-                          ]
-                            .filter(Boolean)
-                            .join("\n")
-                        : "";
+                      const view =
+                        item && !mag?.employeeOnly
+                          ? [
+                              item.managerRating
+                                ? `Meine Einschätzung: ${MAG_SCALE[item.managerRating - 1]}`
+                                : "",
+                              item.managerNote?.trim() || "",
+                            ]
+                              .filter(Boolean)
+                              .join("\n")
+                          : "";
                       return (
                         <div className="field hr-topic" key={topic.id}>
                           <label htmlFor={`hr-topic-${topic.id}`}>
@@ -672,6 +673,20 @@ export default function HrPage({ id }: { id: string }) {
                             )}
                             {!item && <em> · nicht mehr in der Agenda</em>}
                           </label>
+                          {mag?.employeeOnly && (
+                            <div className="hr-topic-employee">
+                              <span>
+                                <Users size={11} /> Rückmeldung von{" "}
+                                {form.employeeName ||
+                                  "der mitarbeitenden Person"}{" "}
+                                · im Protokoll für alle sichtbar
+                              </span>
+                              <p>
+                                {topic.employeeText ||
+                                  "Keine Rückmeldung erfasst."}
+                              </p>
+                            </div>
+                          )}
                           <textarea
                             id={`hr-topic-${topic.id}`}
                             maxLength={10000}
@@ -680,7 +695,11 @@ export default function HrPage({ id }: { id: string }) {
                             onChange={e =>
                               setTopicText(topic.id, e.target.value)
                             }
-                            placeholder="Ergebnis, Vereinbarung oder Einschätzung zu diesem Punkt"
+                            placeholder={
+                              mag?.employeeOnly
+                                ? "Optional: Was wurde zu dieser Rückmeldung besprochen oder vereinbart?"
+                                : "Ergebnis, Vereinbarung oder Einschätzung zu diesem Punkt"
+                            }
                           />
                           {view && (
                             <div className="hr-topic-own">

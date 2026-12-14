@@ -7,7 +7,11 @@ import {
 } from "lucide-react";
 import { formatDate } from "@shared/teamraum";
 import type { HrContent, HrVersion, HrReview } from "@shared/hr";
-import { hrReviewMethodLabel, isEmbeddedCompanyLogo } from "@shared/hr";
+import {
+  hrReviewMethodLabel,
+  hrTopicText,
+  isEmbeddedCompanyLogo,
+} from "@shared/hr";
 import { Badge } from "./ui";
 /**
  * With agenda points the record reads point by point; the fixed headings only appear when they
@@ -31,7 +35,10 @@ export function hrDocumentSections(data: HrContent): [string, string][] {
   return [
     ...opening,
     ...(summary[1].trim() ? [summary] : []),
-    ...topics.map(topic => [topic.title, topic.text] as [string, string]),
+    ...topics.map(
+      topic =>
+        [topic.title, hrTopicText(topic, data.employeeName)] as [string, string]
+    ),
     ...rest.filter(([, value]) => value.trim()),
   ];
 }

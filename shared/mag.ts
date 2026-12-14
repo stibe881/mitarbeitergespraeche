@@ -11,6 +11,11 @@ export type MagTopic = {
   criteria: string[];
   /** Topics without a scale only take a note (the feedback to the manager). */
   rated: boolean;
+  /**
+   * Only the employee writes about this point (the feedback to the manager). The manager sees it
+   * on the agenda but keeps no own assessment; the employee's text goes into the HR record.
+   */
+  employeeOnly: boolean;
 };
 
 export const MAG_SCALE = [
@@ -40,7 +45,8 @@ const topic = (
   number: string,
   title: string,
   criteria: string[],
-  rated = true
+  rated = true,
+  employeeOnly = false
 ): MagTopic => ({
   id: `mag-${number.replace(".", "-")}`,
   number,
@@ -48,6 +54,7 @@ const topic = (
   title,
   criteria,
   rated,
+  employeeOnly,
 });
 
 export const MAG_TOPICS: readonly MagTopic[] = [
@@ -146,7 +153,8 @@ export const MAG_TOPICS: readonly MagTopic[] = [
       "Verfügt über Methoden- und Sozialkompetenzen",
       "Spricht offen und proaktiv Konflikte an",
     ],
-    false
+    false,
+    true
   ),
 ];
 
@@ -154,6 +162,9 @@ const byId = new Map(MAG_TOPICS.map(item => [item.id, item]));
 export const magTopic = (id: string | undefined): MagTopic | undefined =>
   id ? byId.get(id) : undefined;
 export const isMagTopicId = (id: string) => byId.has(id);
+/** Points only the employee fills in; see MagTopic.employeeOnly. */
+export const isEmployeeOnlyTopic = (id: string | undefined) =>
+  magTopic(id)?.employeeOnly === true;
 /** The text a topic gets on the agenda. */
 export const magAgendaText = (item: MagTopic) => `${item.number} ${item.title}`;
 

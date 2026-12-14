@@ -1,6 +1,10 @@
 import { jsPDF } from "jspdf";
 import type { HrContent, HrReview, HrVersion } from "@shared/hr";
-import { hrReviewMethodLabel, isEmbeddedCompanyLogo } from "@shared/hr";
+import {
+  hrReviewMethodLabel,
+  hrTopicText,
+  isEmbeddedCompanyLogo,
+} from "@shared/hr";
 
 type PdfOptions = { version?: HrVersion; draft?: boolean; demo?: boolean };
 type PdfFonts = { regular: string; bold: string };
@@ -259,7 +263,13 @@ export function buildHrPdf(
     ? [
         ...opening,
         ...fixed.slice(0, 1).filter(([, value]) => value.trim()),
-        ...topics.map(topic => [topic.title, topic.text] as [string, string]),
+        ...topics.map(
+          topic =>
+            [topic.title, hrTopicText(topic, source.employeeName)] as [
+              string,
+              string,
+            ]
+        ),
         ...fixed.slice(1).filter(([, value]) => value.trim()),
       ]
     : [...opening, ...fixed];

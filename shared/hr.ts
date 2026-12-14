@@ -1,4 +1,5 @@
 import type { AgendaItem, Conversation, Workspace } from "./teamraum";
+import { isEmployeeOnlyTopic } from "./mag";
 import { companySettings } from "./collaboration";
 export type HrStatus =
   | "draft"
@@ -15,8 +16,17 @@ export type HrGoal = {
   due: string;
   support: string;
 };
-/** One agenda point of the conversation and what was officially recorded about it. */
-export type HrTopic = { id: string; title: string; text: string };
+/**
+ * One agenda point of the conversation and what was officially recorded about it. employeeText
+ * is what the employee wrote for a point only they fill in (the feedback to the manager). The
+ * server copies it from the employee's own input; the manager cannot write or change it.
+ */
+export type HrTopic = {
+  id: string;
+  title: string;
+  text: string;
+  employeeText?: string;
+};
 export type HrContent = {
   companyName: string;
   companyLogo?: string;
@@ -149,16 +159,52 @@ export function syncHrTopics(
   topics: readonly HrTopic[] = []
 ): HrTopic[] {
   const written = new Map(topics.map(topic => [topic.id, topic]));
-  const current = agenda.map(item => ({
-    id: item.id,
-    title: item.text,
-    text: written.get(item.id)?.text ?? "",
-  }));
+  const current = agenda.map(item => {
+    const before = written.get(item.id);
+    return {
+      id: item.id,
+      title: item.text,
+      text: before?.text ?? "",
+      ...(before?.employeeText ? { employeeText: before.employeeText } : {}),
+    };
+  });
   const known = new Set(agenda.map(item => item.id));
   const orphans = topics.filter(
     topic => !known.has(topic.id) && topic.text.trim() !== ""
   );
   return [...current, ...orphans];
+}
+/**
+ * Puts the employee's own text for employee-only points into the record and drops any such text
+ * elsewhere, so the record always carries exactly what the employee wrote. notes: agenda id -> text.
+ */
+export function withEmployeeFeedback(
+  content: HrContent,
+  agenda: readonly AgendaItem[],
+  notes: Readonly<Record<string, string>>
+): HrContent {
+  if (!content.topics) return content;
+  const employeeOnly = new Set(
+    agenda.filter(item => isEmployeeOnlyTopic(item.topic)).map(item => item.id)
+  );
+  return {
+    ...content,
+    topics: content.topics.map(({ employeeText: _old, ...topic }) => {
+      const note = employeeOnly.has(topic.id)
+        ? (notes[topic.id] ?? "").trim()
+        : "";
+      return note ? { ...topic, employeeText: note } : topic;
+    }),
+  };
+}
+/** The text a point shows in the record: the employee's feedback first, then the result. */
+export function hrTopicText(topic: HrTopic, employeeName: string): string {
+  const feedback = topic.employeeText?.trim();
+  if (!feedback) return topic.text;
+  const label = `Rückmeldung von ${employeeName.trim() || "der mitarbeitenden Person"}:`;
+  return [`${label}\n${feedback}`, topic.text.trim()]
+    .filter(Boolean)
+    .join("\n\n");
 }
 export function initialHr(
   workspace: Workspace,

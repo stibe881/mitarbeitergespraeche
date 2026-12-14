@@ -73,6 +73,9 @@ function sharedHrContent(content: HrContent): HrContent {
             id: topic.id,
             title: topic.title,
             text: topic.text,
+            ...(topic.employeeText !== undefined
+              ? { employeeText: topic.employeeText }
+              : {}),
           })),
         }
       : {}),
