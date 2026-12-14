@@ -20,7 +20,10 @@ export function preparationOf(
   conversation: Conversation,
   now: number = Date.now()
 ): Preparation {
-  const points = conversation.agenda.filter(item => magTopic(item.topic));
+  // The feedback to the manager is the employee's alone, so it is not part of the manager's count.
+  const points = conversation.agenda.filter(
+    item => magTopic(item.topic) && !magTopic(item.topic)?.employeeOnly
+  );
   const assessed = points.filter(
     item =>
       item.managerRating !== undefined || (item.managerNote ?? "").trim() !== ""

@@ -52,7 +52,7 @@ describe("preparation status of a planned conversation", () => {
         .overdue
     ).toBe(false);
   });
-  it("counts the manager's own MAG assessments and the employee's topics", () => {
+  it("counts the manager's own MAG assessments, without the employee-only feedback point", () => {
     const c = base();
     c.agenda = [
       point({ topic: "mag-5-1", managerRating: 3 }),
@@ -61,7 +61,7 @@ describe("preparation status of a planned conversation", () => {
       point({ author: "employee" }),
     ];
     expect(preparationOf(c, NOW).hints).toEqual([
-      "Eigene MAG-Einschätzung 2 von 3",
+      "Eigene MAG-Einschätzung 1 von 2",
       "1 Thema von der Mitarbeitenden Person",
     ]);
   });

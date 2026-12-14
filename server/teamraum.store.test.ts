@@ -522,7 +522,7 @@ describe("HR-only persistence and immutable proof", () => {
     data.conversations[0].status = "completed";
     data.conversations[0].date = "2026-12-01";
     const before = structuredClone(data);
-    const { records } = scriptedDatabase([[{ data, revision: 4 }]]);
+    const { records } = scriptedDatabase([[{ data, revision: 4 }], []]);
     const result = await store.commandHr(
       73,
       { type: "create", conversationId: HR_CONVERSATION },
@@ -541,6 +541,64 @@ describe("HR-only persistence and immutable proof", () => {
       records.find(record => record.type === "update")?.where?.params
     ).toEqual([73, 4]);
     expect(records.at(-1)?.type).toBe("commit");
+  });
+
+  it("copies only the employee's own MAG 9 feedback into the draft", async () => {
+    const data = workspaceFixture();
+    const conversation = data.conversations[0];
+    conversation.status = "completed";
+    conversation.date = "2026-12-01";
+    conversation.agenda = [
+      {
+        id: "p-feedback",
+        text: "9 Rückmeldung an die vorgesetzte Person",
+        author: "manager",
+        priority: "normal",
+        done: false,
+        topic: "mag-9",
+      },
+      {
+        id: "p-skill",
+        text: "5.1 Fachwissen",
+        author: "manager",
+        priority: "normal",
+        done: false,
+        topic: "mag-5-1",
+      },
+    ];
+    const input = {
+      general: { wellbeing: "", other: "" },
+      items: {
+        "p-feedback": { rating: null, note: "Mehr Zeit für Rückmeldungen" },
+        "p-skill": { rating: 4, note: "Bleibt privat" },
+      },
+    };
+    const { records } = scriptedDatabase([
+      [{ data, revision: 4 }],
+      [{ data: input }],
+    ]);
+    const result = await store.commandHr(
+      73,
+      { type: "create", conversationId: HR_CONVERSATION },
+      4,
+      HR_ACTOR
+    );
+    expect(result.data.conversations[0].hr!.draft.topics).toEqual([
+      {
+        id: "p-feedback",
+        title: "9 Rückmeldung an die vorgesetzte Person",
+        text: "",
+        employeeText: "Mehr Zeit für Rückmeldungen",
+      },
+      { id: "p-skill", title: "5.1 Fachwissen", text: "" },
+    ]);
+    const lookup = records.filter(record => record.type === "select")[1];
+    expect(lookup.table).toBe("teamraum_employee_input");
+    expect(lookup.where?.params).toEqual([
+      73,
+      HR_CONVERSATION,
+      conversation.personId,
+    ]);
   });
 
   it("rejects stale revisions, absent owners, foreign conversations and failed CAS writes", async () => {

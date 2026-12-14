@@ -8,7 +8,11 @@ import {
   teamraumWorkspaces,
   teamraumAccess,
 } from "../drizzle/schema";
-import type { HrCommand, HrReviewInput } from "../shared/hr";
+import {
+  withEmployeeFeedback,
+  type HrCommand,
+  type HrReviewInput,
+} from "../shared/hr";
 import { applyHrCommand, applyHrReview } from "../shared/hrLogic";
 import type { SharedConversation, Workspace } from "../shared/teamraum";
 import { getDb } from "./db";
@@ -23,7 +27,11 @@ import {
   sanitizeSharedConversation,
   setEmployeeAction,
 } from "./teamraum.logic";
-import { participantInputSchema, workspaceSchema } from "./teamraum.schema";
+import {
+  employeeInputSchema,
+  participantInputSchema,
+  workspaceSchema,
+} from "./teamraum.schema";
 import { emptyParticipantInput, type ParticipantInput } from "../shared/mag";
 
 type Database = NonNullable<Awaited<ReturnType<typeof getDb>>>;
@@ -306,6 +314,39 @@ export async function saveWorkspace(
   });
 }
 
+/** Copies the employee's notes on employee-only points into the editable HR draft. */
+async function fillEmployeeFeedback(
+  tx: Transaction,
+  ownerId: number,
+  data: Workspace,
+  conversationId: string
+) {
+  const conversation = data.conversations.find(
+    item => item.id === conversationId
+  );
+  const record = conversation?.hr;
+  if (!conversation || !record) return;
+  if (record.status !== "draft" && record.status !== "changes_requested")
+    return;
+  const [row] = await tx
+    .select({ data: teamraumEmployeeInput.data })
+    .from(teamraumEmployeeInput)
+    .where(
+      and(
+        eq(teamraumEmployeeInput.ownerId, ownerId),
+        eq(teamraumEmployeeInput.conversationId, conversationId),
+        eq(teamraumEmployeeInput.personId, conversation.personId)
+      )
+    )
+    .limit(1);
+  const parsed = row ? employeeInputSchema.safeParse(row.data) : undefined;
+  const notes: Record<string, string> = {};
+  if (parsed?.success)
+    for (const [id, entry] of Object.entries(parsed.data.items))
+      notes[id] = entry.note;
+  record.draft = withEmployeeFeedback(record.draft, conversation.agenda, notes);
+}
+
 export async function commandHr(
   ownerId: number,
   command: HrCommand,
@@ -321,7 +362,23 @@ export async function commandHr(
           ?.archivedAt
       )
         invalidShare();
+      // The employee's feedback to the manager enters the record only here, from the employee's
+      // own input. Before a review it is refreshed, so the record never misses or alters it.
+      if (command.type === "requestReview")
+        await fillEmployeeFeedback(
+          tx,
+          ownerId,
+          row.data,
+          command.conversationId
+        );
       row.data = runHr(() => applyHrCommand(row.data, command, actorName));
+      if (command.type === "create" || command.type === "save")
+        await fillEmployeeFeedback(
+          tx,
+          ownerId,
+          row.data,
+          command.conversationId
+        );
       const nextRevision = await updateWorkspace(tx, ownerId, row);
       await appendAudit(
         tx,

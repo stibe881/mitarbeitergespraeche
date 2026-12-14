@@ -36,12 +36,14 @@ import { hrStatusLabel, hrStatusTone } from "@shared/hr";
 import { preparationOf } from "@shared/preparation";
 import {
   AGENDA_LIMIT,
+  isEmployeeOnlyTopic,
   magAgendaText,
   magTopic,
   type MagTopic,
 } from "@shared/mag";
 import {
   DraftAssessmentPanel,
+  EmployeeOnlyNotice,
   MagPicker,
   type Assessment,
 } from "./MagAssessment";
@@ -791,20 +793,24 @@ export function ConversationPage({
                             <strong>{entry.name}:</strong> {entry.items[a.id]}
                           </p>
                         ))}
-                      <DraftAssessmentPanel
-                        key={a.id}
-                        topicId={a.topic}
-                        initial={{
-                          rating: a.managerRating ?? null,
-                          note: a.managerNote ?? "",
-                        }}
-                        disabled={readOnly}
-                        title="Meine Einschätzung und Bemerkung"
-                        privateText="Nur du siehst das. Die Mitarbeiterin oder der Mitarbeiter bekommt es nie zu sehen, auch nicht über die Freigabe."
-                        ratingLabel="Meine Einschätzung"
-                        noteLabel="Meine Bemerkung"
-                        onCommit={next => saveAssessment(a.id, next)}
-                      />
+                      {isEmployeeOnlyTopic(a.topic) ? (
+                        <EmployeeOnlyNotice />
+                      ) : (
+                        <DraftAssessmentPanel
+                          key={a.id}
+                          topicId={a.topic}
+                          initial={{
+                            rating: a.managerRating ?? null,
+                            note: a.managerNote ?? "",
+                          }}
+                          disabled={readOnly}
+                          title="Meine Einschätzung und Bemerkung"
+                          privateText="Nur du siehst das. Die Mitarbeiterin oder der Mitarbeiter bekommt es nie zu sehen, auch nicht über die Freigabe."
+                          ratingLabel="Meine Einschätzung"
+                          noteLabel="Meine Bemerkung"
+                          onCommit={next => saveAssessment(a.id, next)}
+                        />
+                      )}
                     </div>
                     {!readOnly && (
                       <div className="agenda-controls">
