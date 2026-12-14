@@ -31,13 +31,16 @@ export function PrivateHint({ children }: { children: string }) {
 }
 
 /** Shown to the manager instead of an own assessment on a point only the employee fills in. */
-export function EmployeeOnlyNotice() {
+export function EmployeeOnlyNotice({
+  detail = "Die Rückmeldung erscheint im HR-Protokoll und ist dort für alle sichtbar.",
+}: {
+  detail?: string;
+}) {
   return (
     <p className="mag-employee-only">
       <UserRound size={13} aria-hidden />
       <span>
-        <strong>Nur von Mitarbeitenden auszufüllen.</strong> Die Rückmeldung
-        erscheint im HR-Protokoll und ist dort für alle sichtbar.
+        <strong>Nur von Mitarbeitenden auszufüllen.</strong> {detail}
       </span>
     </p>
   );
