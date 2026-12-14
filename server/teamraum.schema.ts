@@ -104,6 +104,13 @@ export const employeeInputSchema = z
         other: z.string().max(EMPLOYEE_INPUT_LIMITS.text),
       })
       .strict(),
+    intro: z
+      .object({
+        feeling: z.string().max(EMPLOYEE_INPUT_LIMITS.text),
+        formative: z.string().max(EMPLOYEE_INPUT_LIMITS.text),
+      })
+      .strict()
+      .optional(),
     items: z
       .record(
         idSchema,

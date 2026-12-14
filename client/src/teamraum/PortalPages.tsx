@@ -38,7 +38,12 @@ import {
   participantAccessLabels,
   type SharedConversation,
 } from "@shared/teamraum";
-import { emptyEmployeeInput, magTopic, type EmployeeInput } from "@shared/mag";
+import {
+  EMPLOYEE_INTRO_QUESTIONS,
+  emptyEmployeeInput,
+  magTopic,
+  type EmployeeInput,
+} from "@shared/mag";
 import { AssessmentPanel, PrivateHint } from "./MagAssessment";
 import type { AccessRole, SubmissionStatus } from "@shared/collaboration";
 import { useApp } from "./store";
@@ -599,6 +604,8 @@ function hasEmployeeInput(input: EmployeeInput | undefined) {
   if (!input) return false;
   return (
     input.general.wellbeing.trim() !== "" ||
+    (input.intro?.feeling.trim() ?? "") !== "" ||
+    (input.intro?.formative.trim() ?? "") !== "" ||
     input.general.other.trim() !== "" ||
     Object.keys(input.items).length > 0
   );
@@ -892,7 +899,11 @@ function EmployeeConversation({
     onSuccess: async () => {
       await utils.portal.employeeInputs.invalidate({ membershipId });
       setDraft(null);
-      toast.success("Gespeichert. Nur du siehst diese Angaben.");
+      toast.success(
+        c.status === "planned"
+          ? "Gespeichert. Nur du siehst diese Angaben."
+          : "Gespeichert."
+      );
     },
     onError: () => {
       void utils.portal.access.invalidate();
@@ -968,6 +979,51 @@ function EmployeeConversation({
           )}
         </div>
       </section>
+      <section className="portal-card" aria-label="Einstieg">
+        <div className="portal-section-heading">
+          <div>
+            <div className="eyebrow">
+              {c.status === "planned"
+                ? "NUR FÜR DICH SICHTBAR"
+                : "FÜR EUER GESPRÄCH"}
+            </div>
+            <h2>Mein Einstieg</h2>
+          </div>
+          {c.status === "planned" ? (
+            <LockKeyhole size={21} />
+          ) : (
+            <MessageSquare size={21} />
+          )}
+        </div>
+        <PrivateHint>
+          {c.status === "planned"
+            ? "Das siehst nur du. Sobald euer Gespräch beginnt, sieht deine vorgesetzte Person diese beiden Antworten, damit ihr gemeinsam einsteigen könnt."
+            : "Euer Gespräch hat begonnen. Deine vorgesetzte Person sieht diese beiden Antworten. Alles andere in deiner Selbsteinschätzung bleibt bei dir."}
+        </PrivateHint>
+        <div className="mag-fields">
+          {(["feeling", "formative"] as const).map(key => (
+            <label className="field" key={key}>
+              {EMPLOYEE_INTRO_QUESTIONS[key]}
+              <textarea
+                rows={4}
+                maxLength={5000}
+                disabled={locked}
+                value={value.intro?.[key] ?? ""}
+                onChange={event =>
+                  change({
+                    ...value,
+                    intro: {
+                      feeling: value.intro?.feeling ?? "",
+                      formative: value.intro?.formative ?? "",
+                      [key]: event.target.value,
+                    },
+                  })
+                }
+              />
+            </label>
+          ))}
+        </div>
+      </section>
       <section className="portal-card">
         <div className="portal-section-heading">
           <div>
@@ -988,21 +1044,26 @@ function EmployeeConversation({
           </p>
         )}
         <div className="mag-fields">
-          <label className="field">
-            Wie geht es mir in meiner Aufgabe?
-            <textarea
-              rows={4}
-              maxLength={5000}
-              disabled={locked}
-              value={value.general.wellbeing}
-              onChange={event =>
-                change({
-                  ...value,
-                  general: { ...value.general, wellbeing: event.target.value },
-                })
-              }
-            />
-          </label>
+          {value.general.wellbeing.trim() !== "" && (
+            <label className="field">
+              Frühere Notiz: Wie geht es mir in meiner Aufgabe?
+              <textarea
+                rows={4}
+                maxLength={5000}
+                disabled={locked}
+                value={value.general.wellbeing}
+                onChange={event =>
+                  change({
+                    ...value,
+                    general: {
+                      ...value.general,
+                      wellbeing: event.target.value,
+                    },
+                  })
+                }
+              />
+            </label>
+          )}
           <label className="field">
             Was ich sonst noch sagen möchte
             <textarea

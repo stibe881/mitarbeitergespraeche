@@ -140,11 +140,16 @@ export function cleanEmployeeInput(
     if (rating === null && !note) continue;
     items[point.id] = { rating, note };
   }
+  const intro = input.intro && {
+    feeling: input.intro.feeling.trim(),
+    formative: input.intro.formative.trim(),
+  };
   return {
     general: {
       wellbeing: input.general.wellbeing.trim(),
       other: input.general.other.trim(),
     },
+    ...(intro && (intro.feeling || intro.formative) ? { intro } : {}),
     items,
   };
 }

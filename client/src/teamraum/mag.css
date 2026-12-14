@@ -377,3 +377,34 @@
   text-transform: uppercase;
   color: #6b7a68;
 }
+
+.intro-panel {
+  padding: 18px 20px;
+  display: grid;
+  gap: 12px;
+}
+.intro-panel > header {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  color: #244f3d;
+}
+.intro-panel > header span {
+  display: block;
+  font-size: 12.5px;
+  color: #6b7280;
+}
+.intro-answer h3 {
+  margin: 0 0 4px;
+  font-size: 13px;
+  color: #4b5563;
+}
+.intro-answer p {
+  margin: 0;
+  padding: 10px 12px;
+  border-left: 3px solid #8aa5c8;
+  background: #f4f7fb;
+  border-radius: 6px;
+  white-space: pre-wrap;
+  font-size: 14px;
+}

@@ -23,8 +23,16 @@ import {
   sanitizeSharedConversation,
   setEmployeeAction,
 } from "./teamraum.logic";
-import { participantInputSchema, workspaceSchema } from "./teamraum.schema";
-import { emptyParticipantInput, type ParticipantInput } from "../shared/mag";
+import {
+  employeeInputSchema,
+  participantInputSchema,
+  workspaceSchema,
+} from "./teamraum.schema";
+import {
+  emptyParticipantInput,
+  type EmployeeIntro,
+  type ParticipantInput,
+} from "../shared/mag";
 
 type Database = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
@@ -347,6 +355,50 @@ function deletionBlocked(): never {
  * Deletes a whole conversation with its agenda, notes, actions, share links, the employee's own
  * input and any HR record that has not been handed over yet. Only the workspace owner reaches this.
  */
+/**
+ * The employee's two Einstieg answers, for the manager, and only once the conversation has
+ * started. Nothing else the employee wrote is read here, whatever the row contains.
+ */
+export async function employeeIntroFor(
+  ownerId: number,
+  conversationId: string
+): Promise<{ released: boolean; intro: EmployeeIntro | null }> {
+  return safeOperation(async db => {
+    const [workspace] = await db
+      .select({ data: teamraumWorkspaces.data })
+      .from(teamraumWorkspaces)
+      .where(eq(teamraumWorkspaces.ownerId, ownerId))
+      .limit(1);
+    const conversation = workspace?.data.conversations.find(
+      item => item.id === conversationId
+    );
+    if (
+      !conversation ||
+      conversation.archivedAt ||
+      conversation.status === "planned"
+    )
+      return { released: false, intro: null };
+    const [row] = await db
+      .select({ data: teamraumEmployeeInput.data })
+      .from(teamraumEmployeeInput)
+      .where(
+        and(
+          eq(teamraumEmployeeInput.ownerId, ownerId),
+          eq(teamraumEmployeeInput.conversationId, conversationId)
+        )
+      )
+      .limit(1);
+    const parsed = row ? employeeInputSchema.safeParse(row.data) : null;
+    const intro = parsed?.success ? parsed.data.intro : undefined;
+    return {
+      released: true,
+      intro: intro
+        ? { feeling: intro.feeling, formative: intro.formative }
+        : null,
+    };
+  });
+}
+
 /** What the additional participants wrote, for the manager only; keyed by person. */
 export async function participantInputsFor(
   ownerId: number,

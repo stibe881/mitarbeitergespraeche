@@ -48,6 +48,7 @@ import {
 import "./hr.css";
 import { useApp } from "./store";
 import GoalProgress from "./GoalProgress";
+import EmployeeIntroPanel from "./EmployeeIntroPanel";
 import ParticipantChips from "./ParticipantChips";
 import { Avatar, Badge, Button, Empty, PageHeading, SectionTitle } from "./ui";
 import {
@@ -723,6 +724,11 @@ export function ConversationPage({
       ) : (
         <div className={`work-layout ${mode === "focus" ? "is-focus" : ""}`}>
           <div className="agenda-column">
+            <EmployeeIntroPanel
+              conversationId={c.id}
+              name={p.name}
+              started={c.status !== "planned"}
+            />
             <section className="panel agenda-panel">
               <div className="panel-heading">
                 <div>

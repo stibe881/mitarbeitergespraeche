@@ -159,8 +159,19 @@ export const magAgendaText = (item: MagTopic) => `${item.number} ${item.title}`;
 
 /** What an employee writes. It is stored apart from the workspace, so the manager never receives it. */
 export type EmployeeItemInput = { rating: number | null; note: string };
+/**
+ * The employee's «Einstieg». Unlike the rest of the input, the manager gets to read these two
+ * answers once the conversation has started, so they live in their own field.
+ */
+export type EmployeeIntro = { feeling: string; formative: string };
+export const EMPLOYEE_INTRO_QUESTIONS = {
+  feeling: "Wie geht es mir in meiner Aufgabe im SONNENBERG?",
+  formative: "Was war im vergangenen Jahr besonders prägend oder wichtig?",
+} as const;
 export type EmployeeInput = {
   general: { wellbeing: string; other: string };
+  /** Missing in input written before the Einstieg existed. */
+  intro?: EmployeeIntro;
   items: Record<string, EmployeeItemInput>;
 };
 export const emptyEmployeeInput = (): EmployeeInput => ({

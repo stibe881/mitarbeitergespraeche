@@ -44,6 +44,11 @@ export const appRouter = router({
       ),
   }),
   conversations: router({
+    employeeIntro: protectedProcedure
+      .input(z.object({ conversationId: idSchema }).strict())
+      .query(({ ctx, input }) =>
+        teamraum.employeeIntroFor(ctx.user.id, input.conversationId)
+      ),
     participantInputs: protectedProcedure
       .input(z.object({ conversationId: idSchema }).strict())
       .query(({ ctx, input }) =>
