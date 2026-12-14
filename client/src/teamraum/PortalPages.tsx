@@ -39,7 +39,7 @@ import {
   type SharedConversation,
 } from "@shared/teamraum";
 import {
-  EMPLOYEE_INTRO_QUESTIONS,
+  introQuestionsOf,
   emptyEmployeeInput,
   isEmployeeOnlyTopic,
   magTopic,
@@ -1004,7 +1004,7 @@ function EmployeeConversation({
         <div className="mag-fields">
           {(["feeling", "formative"] as const).map(key => (
             <label className="field" key={key}>
-              {EMPLOYEE_INTRO_QUESTIONS[key]}
+              {introQuestionsOf(data)[key]}
               <textarea
                 rows={4}
                 maxLength={5000}

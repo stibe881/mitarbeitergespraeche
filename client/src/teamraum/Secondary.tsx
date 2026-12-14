@@ -39,6 +39,7 @@ import {
 } from "@shared/teamraum";
 import GoalProgress from "./GoalProgress";
 import NotFound from "@/pages/NotFound";
+import IntroQuestionsCard from "./IntroQuestionsCard";
 import { useApp } from "./store";
 import { useUndoStart } from "./useUndoStart";
 import { useDeleteConversation } from "./useDeleteConversation";
@@ -624,6 +625,7 @@ export function TemplatesPage() {
           );
         })}
       </div>
+      <IntroQuestionsCard />
       {!workspace.templates.length && (
         <div className="panel">
           <Empty

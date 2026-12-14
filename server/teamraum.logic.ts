@@ -6,6 +6,7 @@ import type {
   SharedConversation,
   Workspace,
 } from "../shared/teamraum";
+import { introQuestionsOf } from "../shared/mag";
 import { LIMITS, tokenSchema } from "./teamraum.schema";
 
 export const SHARE_LIFETIME_MS = 7 * 24 * 60 * 60 * 1000;
@@ -191,6 +192,7 @@ export function sanitizeSharedConversation(
   }
   return {
     conversation,
+    introQuestions: introQuestionsOf(data),
     person: {
       name: person.name,
       initials: person.initials,

@@ -1,6 +1,7 @@
 import { MessageCircleHeart } from "lucide-react";
 import { trpc } from "@/lib/trpc";
-import { EMPLOYEE_INTRO_QUESTIONS } from "@shared/mag";
+import { introQuestionsOf } from "@shared/mag";
+import { useApp } from "./store";
 import { EmployeeOnlyNotice } from "./MagAssessment";
 import "./mag.css";
 
@@ -24,6 +25,8 @@ export default function EmployeeIntroPanel({
   readOnly: boolean;
   onNotes: (key: "feeling" | "formative", value: string) => void;
 }) {
+  const { workspace } = useApp();
+  const questions = introQuestionsOf(workspace);
   const query = trpc.conversations.employeeIntro.useQuery(
     { conversationId },
     {
@@ -49,7 +52,7 @@ export default function EmployeeIntroPanel({
         </header>
         {(["feeling", "formative"] as const).map(key => (
           <div key={key} className="intro-answer">
-            <h3>{EMPLOYEE_INTRO_QUESTIONS[key]}</h3>
+            <h3>{questions[key]}</h3>
           </div>
         ))}
         <EmployeeOnlyNotice detail="Die Antworten siehst du, sobald das Gespräch beginnt." />
@@ -76,7 +79,7 @@ export default function EmployeeIntroPanel({
         const note = notes?.[key] ?? "";
         return (
           <div key={key} className="intro-answer">
-            <h3>{EMPLOYEE_INTRO_QUESTIONS[key]}</h3>
+            <h3>{questions[key]}</h3>
             {answer ? (
               <p>{answer}</p>
             ) : (
@@ -93,7 +96,7 @@ export default function EmployeeIntroPanel({
             ) : (
               <textarea
                 className="intro-note-field"
-                aria-label={`Im Gespräch festgehalten: ${EMPLOYEE_INTRO_QUESTIONS[key]}`}
+                aria-label={`Im Gespräch festgehalten: ${questions[key]}`}
                 maxLength={2000}
                 rows={2}
                 placeholder={`Im Gespräch festhalten: was ${first} dazu sagt …`}

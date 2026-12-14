@@ -175,10 +175,22 @@ export type EmployeeItemInput = { rating: number | null; note: string };
  * answers once the conversation has started, so they live in their own field.
  */
 export type EmployeeIntro = { feeling: string; formative: string };
-export const EMPLOYEE_INTRO_QUESTIONS = {
+/** The standard questions. The manager may reword them; see introQuestionsOf. */
+export const EMPLOYEE_INTRO_QUESTIONS: EmployeeIntro = {
   feeling: "Wie geht es mir in meiner Aufgabe im SONNENBERG?",
   formative: "Was war im vergangenen Jahr besonders prägend oder wichtig?",
-} as const;
+};
+export const INTRO_QUESTION_MAX_LENGTH = 300;
+/** The two questions in force: the manager's wording where set, the standard otherwise. */
+export function introQuestionsOf(
+  source?: { introQuestions?: Partial<EmployeeIntro> } | null
+): EmployeeIntro {
+  const own = source?.introQuestions;
+  return {
+    feeling: own?.feeling?.trim() || EMPLOYEE_INTRO_QUESTIONS.feeling,
+    formative: own?.formative?.trim() || EMPLOYEE_INTRO_QUESTIONS.formative,
+  };
+}
 export type EmployeeInput = {
   general: { wellbeing: string; other: string };
   /** Missing in input written before the Einstieg existed. */

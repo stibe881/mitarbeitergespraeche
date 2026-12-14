@@ -3,7 +3,12 @@ import { initialHr } from "../shared/hr";
 import { hrContentSchema } from "../shared/hrSchema";
 import { OPENING_MAX_LENGTH } from "../shared/teamraum";
 import { hrDocumentSections } from "../client/src/teamraum/HrDocument";
-import { conversationSchema } from "./teamraum.schema";
+import {
+  EMPLOYEE_INTRO_QUESTIONS,
+  INTRO_QUESTION_MAX_LENGTH,
+  introQuestionsOf,
+} from "../shared/mag";
+import { conversationSchema, workspaceSchema } from "./teamraum.schema";
 import { sanitizeSharedConversation, sanitizeSharedHr } from "./teamraum.logic";
 import { workspaceFixture } from "./teamraum.test-fixtures";
 import { completeHrContent } from "./hr.test-fixtures";
@@ -153,5 +158,63 @@ describe("notes under the two intro questions", () => {
     expect(
       initialHr(workspace, conversation, "Leitung").draft
     ).not.toHaveProperty("opening");
+  });
+});
+
+describe("the manager's own intro questions", () => {
+  const own = {
+    feeling: "Wie erlebst du gerade deinen Alltag?",
+    formative: "Was hat dich dieses Jahr beschäftigt?",
+  };
+
+  it("fall back to the standard wording where nothing is set", () => {
+    expect(introQuestionsOf(undefined)).toEqual(EMPLOYEE_INTRO_QUESTIONS);
+    expect(introQuestionsOf({})).toEqual(EMPLOYEE_INTRO_QUESTIONS);
+    expect(
+      introQuestionsOf({
+        introQuestions: { feeling: "  ", formative: own.formative },
+      })
+    ).toEqual({
+      feeling: EMPLOYEE_INTRO_QUESTIONS.feeling,
+      formative: own.formative,
+    });
+  });
+
+  it("are validated in the workspace", () => {
+    const workspace = workspaceFixture();
+    expect(
+      workspaceSchema.safeParse({ ...workspace, introQuestions: own }).success
+    ).toBe(true);
+    for (const bad of [
+      { ...own, feeling: "" },
+      { ...own, formative: "x".repeat(INTRO_QUESTION_MAX_LENGTH + 1) },
+      { ...own, extra: "x" },
+      { feeling: own.feeling },
+    ])
+      expect(
+        workspaceSchema.safeParse({ ...workspace, introQuestions: bad }).success
+      ).toBe(false);
+  });
+
+  it("reach the employee through the shared conversation", () => {
+    const workspace = workspaceFixture();
+    const id = workspace.conversations[0].id;
+    expect(sanitizeSharedConversation(workspace, id).introQuestions).toEqual(
+      EMPLOYEE_INTRO_QUESTIONS
+    );
+    workspace.introQuestions = own;
+    expect(sanitizeSharedConversation(workspace, id).introQuestions).toEqual(
+      own
+    );
+  });
+
+  it("are the questions named in the prefilled HR Einstieg", () => {
+    const workspace = workspaceFixture();
+    workspace.introQuestions = own;
+    const conversation = workspace.conversations[0];
+    conversation.introNotes = { feeling: "Gut." };
+    const text = initialHr(workspace, conversation, "Leitung").draft.opening!;
+    expect(text).toContain(`${own.feeling}\nGut.`);
+    expect(text).not.toContain(EMPLOYEE_INTRO_QUESTIONS.feeling);
   });
 });

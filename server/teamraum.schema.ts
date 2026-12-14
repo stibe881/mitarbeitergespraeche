@@ -9,6 +9,7 @@ import type { CompanySettings } from "../shared/collaboration";
 import {
   AGENDA_LIMIT,
   EMPLOYEE_INPUT_LIMITS,
+  INTRO_QUESTION_MAX_LENGTH,
   isMagTopicId,
   type EmployeeInput,
   type ParticipantInput,
@@ -307,6 +308,13 @@ export const workspaceSchema = z
       .max(LIMITS.teamMeetings)
       .optional(),
     teamMeetingTemplate: teamMeetingTemplateSchema.optional(),
+    introQuestions: z
+      .object({
+        feeling: z.string().trim().min(1).max(INTRO_QUESTION_MAX_LENGTH),
+        formative: z.string().trim().min(1).max(INTRO_QUESTION_MAX_LENGTH),
+      })
+      .strict()
+      .optional(),
     company: companySettingsSchema.optional(),
   })
   .strict()

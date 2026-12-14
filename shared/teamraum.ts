@@ -144,6 +144,8 @@ export type Workspace = {
   templates: Template[];
   teamMeetings?: TeamMeeting[];
   teamMeetingTemplate?: TeamMeetingTemplate;
+  /** The manager's wording of the two Einstieg questions; the standard applies where absent. */
+  introQuestions?: { feeling: string; formative: string };
   company?: CompanySettings;
 };
 export type SharedConversation = {
@@ -151,6 +153,8 @@ export type SharedConversation = {
   person: Pick<Person, "name" | "initials" | "role" | "color">;
   actions: ActionItem[];
   hrReviewPending?: boolean;
+  /** The Einstieg questions in force, so the employee sees the manager's wording. */
+  introQuestions?: { feeling: string; formative: string };
 };
 /** Length limit of the manager's opening (Conversation.opening and HrContent.opening). */
 export const OPENING_MAX_LENGTH = 2000;

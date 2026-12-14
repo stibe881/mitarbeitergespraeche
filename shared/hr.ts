@@ -1,5 +1,5 @@
 import type { AgendaItem, Conversation, Workspace } from "./teamraum";
-import { EMPLOYEE_INTRO_QUESTIONS, isEmployeeOnlyTopic } from "./mag";
+import { introQuestionsOf, isEmployeeOnlyTopic } from "./mag";
 import { companySettings } from "./collaboration";
 export type HrStatus =
   | "draft"
@@ -208,11 +208,15 @@ export function hrTopicText(topic: HrTopic, employeeName: string): string {
 }
 
 /** The prefilled HR "Einstieg": the manager's opening plus what was noted under the two intro questions. */
-function openingFor(conversation: Conversation): { opening?: string } {
+function openingFor(
+  workspace: Workspace,
+  conversation: Conversation
+): { opening?: string } {
+  const questions = introQuestionsOf(workspace);
   const parts = [conversation.opening?.trim()].filter(Boolean) as string[];
   for (const key of ["feeling", "formative"] as const) {
     const note = conversation.introNotes?.[key]?.trim();
-    if (note) parts.push(`${EMPLOYEE_INTRO_QUESTIONS[key]}\n${note}`);
+    if (note) parts.push(`${questions[key]}\n${note}`);
   }
   const text = parts.join("\n\n").slice(0, 2000);
   return text ? { opening: text } : {};
@@ -248,7 +252,7 @@ export function initialHr(
       conversationType: conversation.type,
       periodStart: `${date.slice(0, 4)}-01-01`,
       periodEnd: date,
-      ...openingFor(conversation),
+      ...openingFor(workspace, conversation),
       summary: "",
       achievements: "",
       challenges: "",

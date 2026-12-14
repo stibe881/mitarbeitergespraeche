@@ -462,3 +462,32 @@
 .mag-employee-only strong {
   font-weight: 600;
 }
+
+.intro-questions-card {
+  margin-top: 24px;
+  padding: 20px 22px;
+  display: grid;
+  gap: 14px;
+}
+.intro-questions-card h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.intro-questions-card textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #d9e0d2;
+  border-radius: 8px;
+  font: inherit;
+  resize: vertical;
+}
+.intro-questions-hint {
+  margin: 0;
+  font-size: 13px;
+}
+.intro-questions-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
