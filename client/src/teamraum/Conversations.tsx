@@ -25,12 +25,14 @@ import {
   Tag,
   Trash2,
   Pencil,
+  Undo2,
   Users,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import { useDeleteConversation } from "./useDeleteConversation";
+import { useUndoStart } from "./useUndoStart";
 import NotFound from "@/pages/NotFound";
 import { hrStatusLabel, hrStatusTone } from "@shared/hr";
 import { preparationOf } from "@shared/preparation";
@@ -64,6 +66,7 @@ import {
 export function ConversationsPage() {
   const { workspace: w, openPlan } = useApp();
   const { remove, busy: hrBusy } = useDeleteConversation();
+  const undoStart = useUndoStart();
   const [filter, setFilter] = useState("planned"),
     [search, setSearch] = useState("");
   const conversations = w.conversations
@@ -193,6 +196,17 @@ export function ConversationsPage() {
                 <ArrowRight size={15} />
               </Link>
               <div className="row-tools">
+                {c.status === "active" && (
+                  <button
+                    type="button"
+                    className="icon-button"
+                    aria-label={`Start des Gesprächs mit ${p.name} rückgängig machen`}
+                    title="Start rückgängig machen"
+                    onClick={() => undoStart(c, p.name)}
+                  >
+                    <Undo2 size={15} />
+                  </button>
+                )}
                 {c.status !== "completed" && (
                   <button
                     type="button"
@@ -253,6 +267,7 @@ export function ConversationPage({
     shareConversation,
     saveStatus,
   } = useApp();
+  const undoStart = useUndoStart();
   const [, navigate] = useLocation();
   const c = w.conversations.find(c => c.id === id);
   const p = w.people.find(p => p.id === c?.personId);
@@ -512,10 +527,21 @@ export function ConversationPage({
             </>
           )}
           {mode === "focus" && !readOnly && (
-            <Button onClick={finish}>
-              <Check size={16} />
-              Gespräch abschliessen
-            </Button>
+            <>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  if (undoStart(c, p.name)) navigate(`/gespraech/${c.id}`);
+                }}
+              >
+                <Undo2 size={15} />
+                Start rückgängig
+              </Button>
+              <Button onClick={finish}>
+                <Check size={16} />
+                Gespräch abschliessen
+              </Button>
+            </>
           )}
           {readOnly && !c.archivedAt && (
             <Button onClick={() => void shareConversation(c.id)}>

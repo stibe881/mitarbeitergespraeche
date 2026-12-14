@@ -10,6 +10,7 @@ import {
   Clock3,
   FileText,
   ListChecks,
+  Undo2,
   Mail,
   MapPin,
   MessageCircle,
@@ -39,6 +40,7 @@ import {
 import GoalProgress from "./GoalProgress";
 import NotFound from "@/pages/NotFound";
 import { useApp } from "./store";
+import { useUndoStart } from "./useUndoStart";
 import { useDeleteConversation } from "./useDeleteConversation";
 import {
   Avatar,
@@ -1016,6 +1018,7 @@ function PersonDetail({ person }: { person: Person }) {
     setEditingFocus(false);
     setFocusSaved(true);
   };
+  const undoStart = useUndoStart();
   const openConversation = () => {
     if (!next || next.archivedAt) return;
     if (next.status !== "active")
@@ -1186,6 +1189,15 @@ function PersonDetail({ person }: { person: Person }) {
                       Agenda ansehen
                       <ArrowRight size={15} />
                     </Link>
+                    {next.status === "active" && !next.archivedAt && (
+                      <Button
+                        variant="secondary"
+                        onClick={() => undoStart(next, person.name)}
+                      >
+                        <Undo2 size={15} />
+                        Start rückgängig
+                      </Button>
+                    )}
                     <Button onClick={openConversation}>
                       <MessageCircle size={16} />
                       {next.status === "active"
