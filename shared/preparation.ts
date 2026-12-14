@@ -2,19 +2,27 @@ import { magTopic } from "./mag";
 import type { Conversation } from "./teamraum";
 
 export type Preparation = {
-  /** The manager confirmed the preparation (an explicit step, not derived from the agenda). */
+  /**
+   * Ready for the conversation. With MAG points on the agenda this follows the manager's own
+   * assessments alone (all of them recorded); without, the manager's explicit confirmation.
+   */
   prepared: boolean;
+  /** The agenda has MAG points, so readiness follows the assessments, not a confirmation. */
+  byAssessment: boolean;
   /** Not prepared although the preparation deadline has passed. */
   overdue: boolean;
   /** Facts worth a glance, e.g. how many MAG points already carry the manager's own rating. */
   hints: string[];
+  /** Whether the hints show something done ("ok") or still open ("open"); "none" for no MAG points. */
+  assessment: "ok" | "open" | "none";
   tone: "sage" | "amber" | "rose";
   label: string;
 };
 
 /**
  * A template fills the agenda on its own, so a full agenda says nothing about preparation.
- * "Prepared" therefore only follows the manager's own confirmation; the hints are context.
+ * With MAG points, "ready" therefore means every point carries the manager's own assessment;
+ * without, it follows the manager's own confirmation.
  */
 export function preparationOf(
   conversation: Conversation,
@@ -40,20 +48,25 @@ export function preparationOf(
         ? "1 Thema von der Mitarbeitenden Person"
         : `${fromEmployee} Themen von der Mitarbeitenden Person`
     );
-  const prepared = Boolean(conversation.preparedAt);
+  const byAssessment = points.length > 0;
+  const prepared = byAssessment
+    ? assessed === points.length
+    : Boolean(conversation.preparedAt);
   const deadline = conversation.preparationDeadline
     ? Date.parse(conversation.preparationDeadline)
     : NaN;
   const overdue = !prepared && Number.isFinite(deadline) && deadline < now;
   return {
     prepared,
+    byAssessment,
     overdue,
     hints,
+    assessment: !byAssessment ? "none" : prepared ? "ok" : "open",
     tone: prepared ? "sage" : overdue ? "rose" : "amber",
     label: prepared
-      ? "Vorbereitet"
+      ? "Bereit fürs Gespräch"
       : overdue
         ? "Vorbereitung überfällig"
-        : "Noch nicht vorbereitet",
+        : "In Vorbereitung",
   };
 }
