@@ -4241,3 +4241,33 @@ button:disabled:hover {
     height: 28px;
   }
 }
+.opening-panel .panel-heading .badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.opening-body {
+  padding: 0 22px 18px;
+}
+.opening-body textarea {
+  width: 100%;
+  border: 1px solid #e2e8e1;
+  border-radius: 8px;
+  color: #3b5142;
+  background: #fff;
+  padding: 11px 12px;
+  font: inherit;
+  font-size: var(--fs-12, 12px);
+  line-height: 1.6;
+  outline: none;
+  resize: vertical;
+  box-sizing: border-box;
+}
+.opening-body textarea:focus {
+  border-color: #90aa98;
+  box-shadow: 0 0 0 3px #2d5b480b;
+}
+.opening-body > p {
+  font-size: var(--fs-12, 12px);
+  white-space: pre-wrap;
+}

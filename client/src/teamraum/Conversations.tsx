@@ -54,6 +54,7 @@ import {
   formatDate,
   uid,
   isOverdue,
+  OPENING_MAX_LENGTH,
   previousOpenActions,
   withActionProgress,
   type ActionProgressUpdate,
@@ -723,6 +724,41 @@ export function ConversationPage({
       ) : (
         <div className={`work-layout ${mode === "focus" ? "is-focus" : ""}`}>
           <div className="agenda-column">
+            <section className="panel opening-panel">
+              <div className="panel-heading">
+                <div>
+                  <h2>Einstieg</h2>
+                  <p>Wie möchtest du ins Gespräch einsteigen?</p>
+                </div>
+                <Badge tone="neutral">
+                  <LockKeyhole size={11} />
+                  Nur für dich
+                </Badge>
+              </div>
+              <div className="opening-body">
+                {readOnly ? (
+                  <p className={c.opening?.trim() ? "" : "muted"}>
+                    {c.opening?.trim() || "Kein Einstieg festgehalten."}
+                  </p>
+                ) : (
+                  <textarea
+                    aria-label="Einstieg"
+                    maxLength={OPENING_MAX_LENGTH}
+                    rows={mode === "focus" ? 2 : 3}
+                    placeholder="z. B. Dank für das vergangene Jahr, Ziel und Ablauf des Gesprächs, wie es dir gerade geht …"
+                    value={c.opening ?? ""}
+                    onChange={e =>
+                      updateConversation(c.id, { opening: e.target.value })
+                    }
+                  />
+                )}
+                <div className="privacy-hint">
+                  <LockKeyhole size={11} />
+                  Nicht in der geteilten Agenda. Wird ins HR-Protokoll
+                  übernommen.
+                </div>
+              </div>
+            </section>
             <section className="panel agenda-panel">
               <div className="panel-heading">
                 <div>

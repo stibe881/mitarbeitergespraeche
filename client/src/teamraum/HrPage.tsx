@@ -24,7 +24,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import NotFound from "@/pages/NotFound";
-import { uid, formatDate } from "@shared/teamraum";
+import { uid, formatDate, OPENING_MAX_LENGTH } from "@shared/teamraum";
 import { MAG_SCALE, magTopic } from "@shared/mag";
 import {
   hrMissingFields,
@@ -620,6 +620,35 @@ export default function HrPage({ id }: { id: string }) {
                     </Button>
                   </div>
                   <div className="hr-editor-results">
+                    <div className="field hr-topic">
+                      <label htmlFor="hr-opening">Einstieg</label>
+                      <textarea
+                        id="hr-opening"
+                        maxLength={OPENING_MAX_LENGTH}
+                        rows={3}
+                        value={form.opening ?? ""}
+                        onChange={e => setField("opening", e.target.value)}
+                        placeholder="Wie das Gespräch eröffnet wurde"
+                      />
+                      {c.opening?.trim() &&
+                        c.opening.trim() !== (form.opening ?? "").trim() && (
+                          <div className="hr-topic-own">
+                            <span>
+                              <LockKeyhole size={11} /> Einstieg aus deiner
+                              Vorbereitung
+                            </span>
+                            <p>{c.opening.trim()}</p>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setField("opening", c.opening!.trim())
+                              }
+                            >
+                              In Protokoll übernehmen
+                            </button>
+                          </div>
+                        )}
+                    </div>
                     {topics.map(topic => {
                       const item = c.agenda.find(a => a.id === topic.id);
                       const mag = item ? magTopic(item.topic) : undefined;
