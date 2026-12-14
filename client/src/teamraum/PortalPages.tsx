@@ -41,6 +41,7 @@ import {
 import {
   EMPLOYEE_INTRO_QUESTIONS,
   emptyEmployeeInput,
+  isEmployeeOnlyTopic,
   magTopic,
   type EmployeeInput,
 } from "@shared/mag";
@@ -1122,15 +1123,24 @@ function EmployeeConversation({
                   topicId={item.topic}
                   value={value.items[item.id] ?? { rating: null, note: "" }}
                   disabled={locked}
-                  title="Meine Einschätzung und Bemerkung"
-                  privateText="Nur du siehst das. Deine vorgesetzte Person bekommt es nie zu sehen."
+                  title={
+                    isEmployeeOnlyTopic(item.topic)
+                      ? "Meine Rückmeldung · erscheint im HR-Protokoll"
+                      : "Meine Einschätzung und Bemerkung"
+                  }
+                  privateText={
+                    isEmployeeOnlyTopic(item.topic)
+                      ? "Diese Rückmeldung füllst nur du aus. Sie wird ins HR-Protokoll übernommen und ist dort für alle sichtbar, auch für deine vorgesetzte Person."
+                      : "Nur du siehst das. Deine vorgesetzte Person bekommt es nie zu sehen."
+                  }
+                  shared={isEmployeeOnlyTopic(item.topic)}
                   ratingLabel={
                     magTopic(item.topic)?.rated
                       ? "Wie schätze ich mich hier ein?"
                       : "Meine Einschätzung"
                   }
                   noteLabel={
-                    item.topic === "mag-9"
+                    isEmployeeOnlyTopic(item.topic)
                       ? "Was möchte ich meiner vorgesetzten Person rückmelden?"
                       : "Meine Bemerkung"
                   }

@@ -1461,6 +1461,28 @@
   font-style: normal;
   color: var(--muted-foreground, #6b7280);
 }
+.hr-topic-employee {
+  margin: 2px 0 6px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f1f5ec;
+  border: 1px solid #dfe8d5;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+}
+.hr-topic-employee > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: #5d7350;
+}
+.hr-topic-employee p {
+  margin: 0;
+  white-space: pre-wrap;
+}
 .hr-topic-own {
   margin-top: 6px;
   padding: 10px 12px;

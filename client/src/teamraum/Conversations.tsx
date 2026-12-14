@@ -38,12 +38,14 @@ import { hrStatusLabel, hrStatusTone } from "@shared/hr";
 import { preparationOf } from "@shared/preparation";
 import {
   AGENDA_LIMIT,
+  isEmployeeOnlyTopic,
   magAgendaText,
   magTopic,
   type MagTopic,
 } from "@shared/mag";
 import {
   DraftAssessmentPanel,
+  EmployeeOnlyNotice,
   MagPicker,
   type Assessment,
 } from "./MagAssessment";
@@ -57,6 +59,7 @@ import {
   formatDate,
   uid,
   isOverdue,
+  OPENING_MAX_LENGTH,
   previousOpenActions,
   withActionProgress,
   type ActionProgressUpdate,
@@ -134,6 +137,8 @@ export function ConversationsPage() {
         {conversations.map(c => {
           const p = w.people.find(p => p.id === c.personId);
           if (!p) return null;
+          const prep = preparationOf(c);
+          const ready = c.status === "planned" && prep.prepared;
           const today =
             c.date.slice(0, 10) === new Date().toLocaleDateString("sv-SE");
           return (
@@ -169,32 +174,45 @@ export function ConversationsPage() {
                   {c.agenda.length === 1 ? "Agendapunkt" : "Agendapunkte"}
                 </span>
                 {c.status === "planned" &&
-                  preparationOf(c).hints.map(hint => (
-                    <span key={hint} className="prep-hint">
+                  prep.hints.map((hint, index) => (
+                    <span
+                      key={hint}
+                      className={`prep-hint ${
+                        index === 0 && prep.byAssessment ? prep.assessment : ""
+                      }`}
+                    >
+                      {index === 0 && prep.assessment === "ok" && (
+                        <Check size={12} />
+                      )}
                       {hint}
                     </span>
                   ))}
               </div>
               {c.status === "planned" ? (
-                <Badge tone={preparationOf(c).tone}>
-                  {preparationOf(c).label}
-                </Badge>
+                <Badge tone={prep.tone}>{prep.label}</Badge>
               ) : (
                 <Badge tone={c.status === "completed" ? "sage" : "blue"}>
                   {c.status === "completed" ? "Abgeschlossen" : "Läuft"}
                 </Badge>
               )}
-              <Link
-                className="btn secondary"
-                href={
-                  c.status === "completed"
-                    ? `/protokoll/${c.id}`
-                    : `/gespraech/${c.id}`
-                }
-              >
-                {c.status === "completed" ? "Protokoll ansehen" : "Vorbereiten"}
-                <ArrowRight size={15} />
-              </Link>
+              {c.status === "completed" ? (
+                <Link className="btn secondary" href={`/protokoll/${c.id}`}>
+                  Protokoll ansehen
+                  <ArrowRight size={15} />
+                </Link>
+              ) : c.status === "active" || ready ? (
+                <Link className="btn primary" href={`/fokus/${c.id}`}>
+                  <Play size={13} fill="currentColor" />
+                  {c.status === "active"
+                    ? "Gespräch fortsetzen"
+                    : "Gespräch starten"}
+                </Link>
+              ) : (
+                <Link className="btn secondary" href={`/gespraech/${c.id}`}>
+                  Vorbereiten
+                  <ArrowRight size={15} />
+                </Link>
+              )}
               <div className="row-tools">
                 {c.status === "active" && (
                   <button
@@ -206,6 +224,16 @@ export function ConversationsPage() {
                   >
                     <Undo2 size={15} />
                   </button>
+                )}
+                {(ready || c.status === "active") && (
+                  <Link
+                    className="icon-button"
+                    href={`/gespraech/${c.id}`}
+                    aria-label={`Vorbereitung für ${p.name} öffnen`}
+                    title="Vorbereitung öffnen"
+                  >
+                    <ClipboardList size={15} />
+                  </Link>
                 )}
                 {c.status !== "completed" && (
                   <button
@@ -276,7 +304,6 @@ export function ConversationPage({
     [visibility, setVisibility] = useState<"shared" | "private">("shared"),
     [tag, setTag] = useState<Note["tag"]>("feedback"),
     [tagFilter, setTagFilter] = useState("all"),
-    [checkin, setCheckin] = useState(false),
     [magOpen, setMagOpen] = useState(false),
     [addingAuthor, setAddingAuthor] = useState<"manager" | "employee">(
       "manager"
@@ -338,6 +365,24 @@ export function ConversationPage({
     });
     setAgendaText("");
     toast.success("Thema zur Agenda hinzugefügt");
+  };
+  const moveBlockerToAgenda = () => {
+    const text = c.blocker?.trim().slice(0, 500);
+    if (!text) return;
+    updateConversation(c.id, {
+      agenda: [
+        ...c.agenda,
+        {
+          id: uid(),
+          text,
+          author: "manager",
+          priority: "high",
+          done: false,
+        },
+      ],
+      blocker: undefined,
+    });
+    toast.success("Blocker als Thema zur Agenda hinzugefügt");
   };
   const addMagTopics = (topics: MagTopic[]) => {
     updateConversation(c.id, {
@@ -496,7 +541,7 @@ export function ConversationPage({
               >
                 Termin ändern
               </Button>
-              {c.preparedAt ? (
+              {preparationOf(c).byAssessment ? null : c.preparedAt ? (
                 <Button
                   variant="ghost"
                   onClick={() =>
@@ -755,6 +800,114 @@ export function ConversationPage({
               name={p.name}
               started={c.status !== "planned"}
             />
+            <section className="panel opening-panel">
+              <div className="panel-heading">
+                <div>
+                  <h2>Einstieg</h2>
+                  <p>Wie möchtest du ins Gespräch einsteigen?</p>
+                </div>
+                <Badge tone="neutral">
+                  <LockKeyhole size={11} />
+                  Nur für dich
+                </Badge>
+              </div>
+              <div className="opening-body">
+                {readOnly ? (
+                  <p className={c.opening?.trim() ? "" : "muted"}>
+                    {c.opening?.trim() || "Kein Einstieg festgehalten."}
+                  </p>
+                ) : (
+                  <textarea
+                    aria-label="Einstieg"
+                    maxLength={OPENING_MAX_LENGTH}
+                    rows={mode === "focus" ? 2 : 3}
+                    placeholder="z. B. Dank für das vergangene Jahr, Ziel und Ablauf des Gesprächs, wie es dir gerade geht …"
+                    value={c.opening ?? ""}
+                    onChange={e =>
+                      updateConversation(c.id, { opening: e.target.value })
+                    }
+                  />
+                )}
+                {mode === "focus" && !readOnly && (
+                  <div className="checkin-fields">
+                    <div className="checkin-title">
+                      <Smile size={15} />
+                      <div>
+                        <strong>Wie kommst du heute an?</strong>
+                        <span>Ein kurzer Check-in. Ganz ohne Bewertung.</span>
+                      </div>
+                    </div>
+                    <label className="field">
+                      Energielevel
+                      <div className="energy-levels">
+                        {[1, 2, 3, 4, 5].map(n => (
+                          <button
+                            key={n}
+                            type="button"
+                            className={c.energy === n ? "active" : ""}
+                            onClick={() =>
+                              updateConversation(c.id, {
+                                energy: c.energy === n ? undefined : n,
+                              })
+                            }
+                          >
+                            {n}
+                          </button>
+                        ))}
+                      </div>
+                      <small>1 = wenig Energie · 5 = voller Energie</small>
+                    </label>
+                    <label className="field">
+                      Aktuelle Auslastung
+                      <select
+                        value={c.workload || ""}
+                        onChange={e =>
+                          updateConversation(c.id, {
+                            workload: e.target.value || undefined,
+                          })
+                        }
+                      >
+                        <option value="">Optional auswählen</option>
+                        <option>Gut im Gleichgewicht</option>
+                        <option>Viel zu tun</option>
+                        <option>Zu wenig Freiraum</option>
+                        <option>Kapazität für Neues</option>
+                      </select>
+                    </label>
+                    <small>
+                      Steht gerade etwas im Weg? Nimm es als Thema in die Agenda
+                      auf.
+                    </small>
+                  </div>
+                )}
+                {readOnly && (c.energy || c.workload) && (
+                  <p className="checkin-summary">
+                    Check-in:{" "}
+                    {[c.energy ? `Energie ${c.energy}/5` : "", c.workload ?? ""]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                )}
+                {c.blocker?.trim() && (
+                  <div className="checkin-legacy-blocker">
+                    <span>
+                      Blocker aus dem früheren Check-in:{" "}
+                      <strong>{c.blocker}</strong>
+                    </span>
+                    {!readOnly && (
+                      <Button variant="secondary" onClick={moveBlockerToAgenda}>
+                        Als Agenda-Thema übernehmen
+                      </Button>
+                    )}
+                  </div>
+                )}
+                <div className="privacy-hint">
+                  <LockKeyhole size={11} />
+                  Nicht in der geteilten Agenda. Wird ins HR-Protokoll
+                  übernommen.
+                </div>
+              </div>
+            </section>
             <section className="panel agenda-panel">
               <div className="panel-heading">
                 <div>
@@ -823,20 +976,24 @@ export function ConversationPage({
                             <strong>{entry.name}:</strong> {entry.items[a.id]}
                           </p>
                         ))}
-                      <DraftAssessmentPanel
-                        key={a.id}
-                        topicId={a.topic}
-                        initial={{
-                          rating: a.managerRating ?? null,
-                          note: a.managerNote ?? "",
-                        }}
-                        disabled={readOnly}
-                        title="Meine Einschätzung und Bemerkung"
-                        privateText="Nur du siehst das. Die Mitarbeiterin oder der Mitarbeiter bekommt es nie zu sehen, auch nicht über die Freigabe."
-                        ratingLabel="Meine Einschätzung"
-                        noteLabel="Meine Bemerkung"
-                        onCommit={next => saveAssessment(a.id, next)}
-                      />
+                      {isEmployeeOnlyTopic(a.topic) ? (
+                        <EmployeeOnlyNotice />
+                      ) : (
+                        <DraftAssessmentPanel
+                          key={a.id}
+                          topicId={a.topic}
+                          initial={{
+                            rating: a.managerRating ?? null,
+                            note: a.managerNote ?? "",
+                          }}
+                          disabled={readOnly}
+                          title="Meine Einschätzung und Bemerkung"
+                          privateText="Nur du siehst das. Die Mitarbeiterin oder der Mitarbeiter bekommt es nie zu sehen, auch nicht über die Freigabe."
+                          ratingLabel="Meine Einschätzung"
+                          noteLabel="Meine Bemerkung"
+                          onCommit={next => saveAssessment(a.id, next)}
+                        />
+                      )}
                     </div>
                     {!readOnly && (
                       <div className="agenda-controls">
@@ -1038,68 +1195,6 @@ export function ConversationPage({
                     </p>
                   )}
                 </div>
-              </section>
-            )}
-            {mode === "focus" && (
-              <section className="panel checkin-panel">
-                <button
-                  onClick={() => setCheckin(!checkin)}
-                  className="checkin-toggle"
-                >
-                  <Smile size={19} />
-                  <div>
-                    <strong>Wie kommst du heute an?</strong>
-                    <span>Ein kurzer Check-in. Ganz ohne Bewertung.</span>
-                  </div>
-                  <ChevronDown size={17} />
-                </button>
-                {checkin && (
-                  <div className="checkin-fields">
-                    <label className="field">
-                      Energielevel
-                      <div className="energy-levels">
-                        {[1, 2, 3, 4, 5].map(n => (
-                          <button
-                            key={n}
-                            className={c.energy === n ? "active" : ""}
-                            onClick={() =>
-                              updateConversation(c.id, { energy: n })
-                            }
-                          >
-                            {n}
-                          </button>
-                        ))}
-                      </div>
-                      <small>1 = wenig Energie · 5 = voller Energie</small>
-                    </label>
-                    <label className="field">
-                      Aktuelle Auslastung
-                      <select
-                        value={c.workload || ""}
-                        onChange={e =>
-                          updateConversation(c.id, { workload: e.target.value })
-                        }
-                      >
-                        <option value="">Optional auswählen</option>
-                        <option>Gut im Gleichgewicht</option>
-                        <option>Viel zu tun</option>
-                        <option>Zu wenig Freiraum</option>
-                        <option>Kapazität für Neues</option>
-                      </select>
-                    </label>
-                    <label className="field">
-                      Gibt es einen Blocker?
-                      <input
-                        maxLength={1000}
-                        placeholder="Was steht gerade im Weg?"
-                        value={c.blocker || ""}
-                        onChange={e =>
-                          updateConversation(c.id, { blocker: e.target.value })
-                        }
-                      />
-                    </label>
-                  </div>
-                )}
               </section>
             )}
           </div>

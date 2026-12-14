@@ -13,6 +13,7 @@ import {
   type EmployeeInput,
   type ParticipantInput,
 } from "../shared/mag";
+import { OPENING_MAX_LENGTH } from "../shared/teamraum";
 import type {
   ActionItem,
   AgendaItem,
@@ -189,6 +190,7 @@ export const conversationSchema = z
     status: z.enum(["planned", "active", "completed"]),
     agenda: z.array(agendaSchema).max(LIMITS.agenda),
     notes: z.array(noteSchema).max(LIMITS.notes),
+    opening: z.string().max(OPENING_MAX_LENGTH).optional(),
     preparationDeadline: scheduledDate.optional(),
     preparedAt: instant.optional(),
     hrRemovedAt: instant.optional(),

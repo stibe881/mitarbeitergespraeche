@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { hrMissingFields, initialHr, syncHrTopics } from "../shared/hr";
+import {
+  hrMissingFields,
+  initialHr,
+  syncHrTopics,
+  withEmployeeFeedback,
+  type HrTopic,
+} from "../shared/hr";
+import { isEmployeeOnlyTopic } from "../shared/mag";
 import { hrContentSchema } from "../shared/hrSchema";
 import { hrDocumentSections } from "../client/src/teamraum/HrDocument";
 import { workspaceFixture } from "./teamraum.test-fixtures";
@@ -84,5 +91,69 @@ describe("HR protocol follows the agenda", () => {
     const text = JSON.stringify(hrDocumentSections(content));
     expect(text).toContain("Zusammenarbeit");
     expect(text).toContain("Läuft gut.");
+  });
+});
+
+describe("feedback to the manager (MAG 9) is the employee's alone", () => {
+  const points = [
+    { ...agenda("5.1 Fachwissen")[0], id: "a", topic: "mag-5-1" },
+    { ...agenda("9 Rückmeldung")[0], id: "b", topic: "mag-9" },
+  ];
+  const content = (topics: HrTopic[]) => ({
+    ...completeHrContent(),
+    employeeName: "Mia Muster",
+    topics,
+  });
+
+  it("marks only MAG 9 as employee-only", () => {
+    expect(isEmployeeOnlyTopic("mag-9")).toBe(true);
+    expect(isEmployeeOnlyTopic("mag-5-1")).toBe(false);
+    expect(isEmployeeOnlyTopic(undefined)).toBe(false);
+  });
+  it("takes the employee's note for MAG 9 and nothing for other points", () => {
+    const result = withEmployeeFeedback(content(syncHrTopics(points)), points, {
+      a: "privat",
+      b: "  Danke für die Unterstützung  ",
+    });
+    expect(result.topics).toEqual([
+      { id: "a", title: "5.1 Fachwissen", text: "" },
+      {
+        id: "b",
+        title: "9 Rückmeldung",
+        text: "",
+        employeeText: "Danke für die Unterstützung",
+      },
+    ]);
+  });
+  it("replaces text the manager tried to put there", () => {
+    const forged = content([
+      { id: "a", title: "A", text: "", employeeText: "erfunden" },
+      { id: "b", title: "B", text: "Besprochen", employeeText: "erfunden" },
+    ]);
+    expect(withEmployeeFeedback(forged, points, {}).topics).toEqual([
+      { id: "a", title: "A", text: "" },
+      { id: "b", title: "B", text: "Besprochen" },
+    ]);
+  });
+  it("keeps the employee's text when the editor syncs the agenda", () => {
+    const written = [
+      { id: "b", title: "9", text: "", employeeText: "Feedback" },
+    ];
+    expect(syncHrTopics(points, written)[1].employeeText).toBe("Feedback");
+  });
+  it("shows the feedback in the record for everyone, before the result", () => {
+    const record = content([
+      {
+        id: "b",
+        title: "9 Rückmeldung",
+        text: "Wir treffen uns monatlich.",
+        employeeText: "Mehr Zeit für Rückmeldungen",
+      },
+    ]);
+    expect(hrDocumentSections(record)).toContainEqual([
+      "9 Rückmeldung",
+      "Rückmeldung von Mia Muster:\nMehr Zeit für Rückmeldungen\n\nWir treffen uns monatlich.",
+    ]);
+    expect(hrContentSchema.safeParse(record).success).toBe(true);
   });
 });

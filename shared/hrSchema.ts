@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { OPENING_MAX_LENGTH } from "./teamraum";
 import {
   COMPANY_LOGO_MAX_LENGTH,
   hrMissingFields,
@@ -66,6 +67,7 @@ const hrTopicSchema = z
     id: z.string().trim().min(1).max(128),
     title: z.string().max(500),
     text,
+    employeeText: text.optional(),
   })
   .strict() satisfies z.ZodType<HrTopic>;
 
@@ -83,6 +85,7 @@ export const hrContentSchema = z
     conversationType: shortText,
     periodStart: draftDate,
     periodEnd: draftDate,
+    opening: z.string().max(OPENING_MAX_LENGTH).optional(),
     summary: text,
     achievements: text,
     challenges: text,

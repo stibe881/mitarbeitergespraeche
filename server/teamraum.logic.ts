@@ -60,6 +60,7 @@ function sharedHrContent(content: HrContent): HrContent {
     conversationType: content.conversationType,
     periodStart: content.periodStart,
     periodEnd: content.periodEnd,
+    ...(content.opening !== undefined ? { opening: content.opening } : {}),
     summary: content.summary,
     achievements: content.achievements,
     challenges: content.challenges,
@@ -72,6 +73,9 @@ function sharedHrContent(content: HrContent): HrContent {
             id: topic.id,
             title: topic.title,
             text: topic.text,
+            ...(topic.employeeText !== undefined
+              ? { employeeText: topic.employeeText }
+              : {}),
           })),
         }
       : {}),
@@ -176,9 +180,7 @@ export function sanitizeSharedConversation(
   };
   if (source.preparationDeadline !== undefined)
     conversation.preparationDeadline = source.preparationDeadline;
-  if (source.energy !== undefined) conversation.energy = source.energy;
-  if (source.workload !== undefined) conversation.workload = source.workload;
-  if (source.blocker !== undefined) conversation.blocker = source.blocker;
+  // The check-in (energy, workload, blocker) belongs to the manager's private opening and is not copied.
   if (!source.hr && source.confirmedAt !== undefined)
     conversation.confirmedAt = source.confirmedAt;
   if (source.completedAt !== undefined)

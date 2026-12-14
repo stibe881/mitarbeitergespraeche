@@ -1,5 +1,12 @@
 import { useState } from "react";
-import { ChevronDown, ChevronUp, LockKeyhole, Plus } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronUp,
+  Eye,
+  LockKeyhole,
+  Plus,
+  UserRound,
+} from "lucide-react";
 import {
   EMPLOYEE_INPUT_LIMITS,
   MAG_SCALE,
@@ -19,6 +26,19 @@ export function PrivateHint({ children }: { children: string }) {
     <p className="mag-private">
       <LockKeyhole size={12} aria-hidden />
       {children}
+    </p>
+  );
+}
+
+/** Shown to the manager instead of an own assessment on a point only the employee fills in. */
+export function EmployeeOnlyNotice() {
+  return (
+    <p className="mag-employee-only">
+      <UserRound size={13} aria-hidden />
+      <span>
+        <strong>Nur von Mitarbeitenden auszufüllen.</strong> Die Rückmeldung
+        erscheint im HR-Protokoll und ist dort für alle sichtbar.
+      </span>
     </p>
   );
 }
@@ -103,6 +123,7 @@ export function AssessmentPanel({
   privateText,
   ratingLabel,
   noteLabel,
+  shared = false,
   onChange,
   onCommit,
 }: {
@@ -111,6 +132,8 @@ export function AssessmentPanel({
   disabled?: boolean;
   title: string;
   privateText: string;
+  /** The text is not private (it goes into the HR record): an eye instead of a lock. */
+  shared?: boolean;
   ratingLabel: string;
   noteLabel: string;
   onChange: (next: Assessment) => void;
@@ -127,7 +150,11 @@ export function AssessmentPanel({
         aria-expanded={open}
         onClick={() => setOpen(current => !current)}
       >
-        <LockKeyhole size={13} aria-hidden />
+        {shared ? (
+          <Eye size={13} aria-hidden />
+        ) : (
+          <LockKeyhole size={13} aria-hidden />
+        )}
         <span>{title}</span>
         {filled && <em>Ausgefüllt</em>}
         {open ? (
@@ -138,7 +165,14 @@ export function AssessmentPanel({
       </button>
       {open && (
         <div className="mag-panel-body">
-          <PrivateHint>{privateText}</PrivateHint>
+          {shared ? (
+            <p className="mag-private">
+              <Eye size={12} aria-hidden />
+              {privateText}
+            </p>
+          ) : (
+            <PrivateHint>{privateText}</PrivateHint>
+          )}
           <AssessmentFields
             topic={topic}
             value={value}

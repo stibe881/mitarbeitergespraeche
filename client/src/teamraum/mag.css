@@ -235,6 +235,23 @@
 .prep-hint {
   color: #7d8f6d;
 }
+.prep-hint.ok {
+  color: #5f7d52;
+}
+/* Status and button keep their full width; the badges line up across rows. */
+.conversation-row > .badge,
+.conversation-row > .btn {
+  flex-shrink: 0;
+}
+@media (min-width: 1201px) {
+  .conversation-row > .badge {
+    min-width: 132px;
+    justify-content: center;
+  }
+  .conversation-row > .btn {
+    min-width: 156px;
+  }
+}
 .meeting-meta {
   flex-wrap: wrap;
   gap: 4px 12px;
@@ -407,4 +424,25 @@
   border-radius: 6px;
   white-space: pre-wrap;
   font-size: 14px;
+}
+
+/* A point only the employee fills in: the manager sees it, but has nothing to write. */
+.mag-employee-only {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 9px;
+  padding: 8px 11px;
+  border: 1px dashed #d6dfcb;
+  border-radius: 8px;
+  background: #f7f9f4;
+  color: #5d7350;
+  font-size: var(--fs-10, 10px);
+  line-height: 1.5;
+}
+.mag-employee-only svg {
+  flex-shrink: 0;
+}
+.mag-employee-only strong {
+  font-weight: 600;
 }

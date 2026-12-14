@@ -2204,32 +2204,10 @@ button:disabled:hover {
 .add-action-button:hover {
   background: #f2f7ea;
 }
-.checkin-toggle {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  text-align: left;
-  padding: 18px 22px;
-  width: 100%;
-  color: #94ad78;
-}
-.checkin-toggle > div {
-  flex: 1;
-}
-.checkin-toggle strong {
-  display: block;
-  font-size: var(--fs-11, 11px);
-  font-weight: 500;
-  color: #839b69;
-}
-.checkin-toggle span {
-  display: block;
-  font-size: var(--fs-9, 9px);
-  color: #b1c199;
-  margin-top: 4px;
-}
 .checkin-fields {
-  padding: 0 22px 20px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid #edf3e5;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -3899,7 +3877,7 @@ button:disabled:hover {
   font-size: var(--fs-11, 11px);
   color: #8b9881;
 }
-.checkin-toggle strong,
+.checkin-title strong,
 .protocol-confirmation strong,
 .share-security strong {
   color: #668253;
@@ -4240,4 +4218,66 @@ button:disabled:hover {
   .portal-topbar .brand img.brand-logo {
     height: 28px;
   }
+}
+.opening-panel .panel-heading .badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.opening-body {
+  padding: 0 22px 18px;
+}
+.opening-body textarea {
+  width: 100%;
+  border: 1px solid #e2e8e1;
+  border-radius: 8px;
+  color: #3b5142;
+  background: #fff;
+  padding: 11px 12px;
+  font: inherit;
+  font-size: var(--fs-12, 12px);
+  line-height: 1.6;
+  outline: none;
+  resize: vertical;
+  box-sizing: border-box;
+}
+.opening-body textarea:focus {
+  border-color: #90aa98;
+  box-shadow: 0 0 0 3px #2d5b480b;
+}
+.opening-body > p {
+  font-size: var(--fs-12, 12px);
+  white-space: pre-wrap;
+}
+.checkin-title {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  color: #94ad78;
+}
+.checkin-title strong {
+  display: block;
+  font-size: var(--fs-11, 11px);
+  font-weight: 500;
+}
+.checkin-title span {
+  display: block;
+  font-size: var(--fs-9, 9px);
+  color: #b1c199;
+  margin-top: 3px;
+}
+.checkin-summary {
+  margin-top: 10px;
+  font-size: var(--fs-11, 11px);
+  color: #7f9372;
+}
+.checkin-legacy-blocker {
+  margin-top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: var(--fs-11, 11px);
+  color: #7f9372;
 }
