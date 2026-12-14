@@ -35,6 +35,23 @@ describe("opening of a conversation (Einstieg)", () => {
     expect(JSON.stringify(shared)).not.toContain(opening);
   });
 
+  it("keeps the check-in (energy, workload, blocker) private as well", () => {
+    const workspace = workspaceFixture();
+    Object.assign(workspace.conversations[0], {
+      energy: 2,
+      workload: "Viel zu tun",
+      blocker: "Fehlender Zugang zum System",
+    });
+    const shared = sanitizeSharedConversation(
+      workspace,
+      workspace.conversations[0].id
+    );
+    expect(shared.conversation).not.toHaveProperty("energy");
+    expect(shared.conversation).not.toHaveProperty("workload");
+    expect(shared.conversation).not.toHaveProperty("blocker");
+    expect(JSON.stringify(shared)).not.toContain("Fehlender Zugang");
+  });
+
   it("is prefilled into a new HR record", () => {
     const workspace = workspaceFixture();
     const conversation = workspace.conversations[0];

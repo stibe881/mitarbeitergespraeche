@@ -263,7 +263,6 @@ export function ConversationPage({
     [visibility, setVisibility] = useState<"shared" | "private">("shared"),
     [tag, setTag] = useState<Note["tag"]>("feedback"),
     [tagFilter, setTagFilter] = useState("all"),
-    [checkin, setCheckin] = useState(false),
     [magOpen, setMagOpen] = useState(false),
     [addingAuthor, setAddingAuthor] = useState<"manager" | "employee">(
       "manager"
@@ -325,6 +324,24 @@ export function ConversationPage({
     });
     setAgendaText("");
     toast.success("Thema zur Agenda hinzugefügt");
+  };
+  const moveBlockerToAgenda = () => {
+    const text = c.blocker?.trim().slice(0, 500);
+    if (!text) return;
+    updateConversation(c.id, {
+      agenda: [
+        ...c.agenda,
+        {
+          id: uid(),
+          text,
+          author: "manager",
+          priority: "high",
+          done: false,
+        },
+      ],
+      blocker: undefined,
+    });
+    toast.success("Blocker als Thema zur Agenda hinzugefügt");
   };
   const addMagTopics = (topics: MagTopic[]) => {
     updateConversation(c.id, {
@@ -754,6 +771,82 @@ export function ConversationPage({
                     }
                   />
                 )}
+                {mode === "focus" && !readOnly && (
+                  <div className="checkin-fields">
+                    <div className="checkin-title">
+                      <Smile size={15} />
+                      <div>
+                        <strong>Wie kommst du heute an?</strong>
+                        <span>Ein kurzer Check-in. Ganz ohne Bewertung.</span>
+                      </div>
+                    </div>
+                    <label className="field">
+                      Energielevel
+                      <div className="energy-levels">
+                        {[1, 2, 3, 4, 5].map(n => (
+                          <button
+                            key={n}
+                            type="button"
+                            className={c.energy === n ? "active" : ""}
+                            onClick={() =>
+                              updateConversation(c.id, {
+                                energy: c.energy === n ? undefined : n,
+                              })
+                            }
+                          >
+                            {n}
+                          </button>
+                        ))}
+                      </div>
+                      <small>1 = wenig Energie · 5 = voller Energie</small>
+                    </label>
+                    <label className="field">
+                      Aktuelle Auslastung
+                      <select
+                        value={c.workload || ""}
+                        onChange={e =>
+                          updateConversation(c.id, {
+                            workload: e.target.value || undefined,
+                          })
+                        }
+                      >
+                        <option value="">Optional auswählen</option>
+                        <option>Gut im Gleichgewicht</option>
+                        <option>Viel zu tun</option>
+                        <option>Zu wenig Freiraum</option>
+                        <option>Kapazität für Neues</option>
+                      </select>
+                    </label>
+                    <small>
+                      Steht gerade etwas im Weg? Nimm es als Thema in die
+                      Agenda auf.
+                    </small>
+                  </div>
+                )}
+                {readOnly && (c.energy || c.workload) && (
+                  <p className="checkin-summary">
+                    Check-in:{" "}
+                    {[
+                      c.energy ? `Energie ${c.energy}/5` : "",
+                      c.workload ?? "",
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                )}
+                {c.blocker?.trim() && (
+                  <div className="checkin-legacy-blocker">
+                    <span>
+                      Blocker aus dem früheren Check-in:{" "}
+                      <strong>{c.blocker}</strong>
+                    </span>
+                    {!readOnly && (
+                      <Button variant="secondary" onClick={moveBlockerToAgenda}>
+                        Als Agenda-Thema übernehmen
+                      </Button>
+                    )}
+                  </div>
+                )}
                 <div className="privacy-hint">
                   <LockKeyhole size={11} />
                   Nicht in der geteilten Agenda. Wird ins HR-Protokoll
@@ -1048,68 +1141,6 @@ export function ConversationPage({
                     </p>
                   )}
                 </div>
-              </section>
-            )}
-            {mode === "focus" && (
-              <section className="panel checkin-panel">
-                <button
-                  onClick={() => setCheckin(!checkin)}
-                  className="checkin-toggle"
-                >
-                  <Smile size={19} />
-                  <div>
-                    <strong>Wie kommst du heute an?</strong>
-                    <span>Ein kurzer Check-in. Ganz ohne Bewertung.</span>
-                  </div>
-                  <ChevronDown size={17} />
-                </button>
-                {checkin && (
-                  <div className="checkin-fields">
-                    <label className="field">
-                      Energielevel
-                      <div className="energy-levels">
-                        {[1, 2, 3, 4, 5].map(n => (
-                          <button
-                            key={n}
-                            className={c.energy === n ? "active" : ""}
-                            onClick={() =>
-                              updateConversation(c.id, { energy: n })
-                            }
-                          >
-                            {n}
-                          </button>
-                        ))}
-                      </div>
-                      <small>1 = wenig Energie · 5 = voller Energie</small>
-                    </label>
-                    <label className="field">
-                      Aktuelle Auslastung
-                      <select
-                        value={c.workload || ""}
-                        onChange={e =>
-                          updateConversation(c.id, { workload: e.target.value })
-                        }
-                      >
-                        <option value="">Optional auswählen</option>
-                        <option>Gut im Gleichgewicht</option>
-                        <option>Viel zu tun</option>
-                        <option>Zu wenig Freiraum</option>
-                        <option>Kapazität für Neues</option>
-                      </select>
-                    </label>
-                    <label className="field">
-                      Gibt es einen Blocker?
-                      <input
-                        maxLength={1000}
-                        placeholder="Was steht gerade im Weg?"
-                        value={c.blocker || ""}
-                        onChange={e =>
-                          updateConversation(c.id, { blocker: e.target.value })
-                        }
-                      />
-                    </label>
-                  </div>
-                )}
               </section>
             )}
           </div>
