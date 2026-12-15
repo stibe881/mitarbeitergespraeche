@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   hrMissingFields,
+  hrTopicText,
   initialHr,
   syncHrTopics,
   withEmployeeFeedback,
@@ -112,8 +113,8 @@ describe("feedback to the manager (MAG 9) is the employee's alone", () => {
   });
   it("takes the employee's note for MAG 9 and nothing for other points", () => {
     const result = withEmployeeFeedback(content(syncHrTopics(points)), points, {
-      a: "privat",
-      b: "  Danke für die Unterstützung  ",
+      a: { note: "privat" },
+      b: { note: "  Danke für die Unterstützung  " },
     });
     expect(result.topics).toEqual([
       { id: "a", title: "5.1 Fachwissen", text: "" },
@@ -124,6 +125,70 @@ describe("feedback to the manager (MAG 9) is the employee's alone", () => {
         employeeText: "Danke für die Unterstützung",
       },
     ]);
+  });
+  it("takes a remark on an ordinary point only when the employee shared it", () => {
+    const base = content(syncHrTopics(points));
+    const shared = withEmployeeFeedback(base, points, {
+      a: { note: " Möchte Datenanalyse vertiefen ", shared: true },
+    });
+    expect(shared.topics![0]).toEqual({
+      id: "a",
+      title: "5.1 Fachwissen",
+      text: "",
+      employeeText: "Möchte Datenanalyse vertiefen",
+      employeeShared: true,
+    });
+    const unshared = withEmployeeFeedback(base, points, {
+      a: { note: "Bleibt privat", shared: false },
+    });
+    expect(JSON.stringify(unshared)).not.toContain("Bleibt privat");
+    const noText = withEmployeeFeedback(base, points, {
+      a: { note: "  ", shared: true },
+    });
+    expect(noText.topics![0]).not.toHaveProperty("employeeText");
+  });
+  it("withdraws a remark again when the employee stops sharing it", () => {
+    const withRemark = withEmployeeFeedback(
+      content(syncHrTopics(points)),
+      points,
+      { a: { note: "Teilen", shared: true } }
+    );
+    const synced = syncHrTopics(points, withRemark.topics);
+    expect(synced[0].employeeShared).toBe(true);
+    const later = withEmployeeFeedback(
+      { ...withRemark, topics: synced },
+      points,
+      { a: { note: "Teilen", shared: false } }
+    );
+    expect(later.topics![0]).not.toHaveProperty("employeeText");
+    expect(later.topics![0]).not.toHaveProperty("employeeShared");
+  });
+  it("ignores remarks on points that are no longer on the agenda", () => {
+    const result = withEmployeeFeedback(content(syncHrTopics(points)), points, {
+      gone: { note: "Weg", shared: true },
+    });
+    expect(JSON.stringify(result)).not.toContain("Weg");
+  });
+  it("labels a shared remark differently from the feedback point", () => {
+    const remark = hrTopicText(
+      {
+        id: "a",
+        title: "A",
+        text: "Besprochen",
+        employeeText: "Mein Anliegen",
+        employeeShared: true,
+      },
+      "Erwin Mitarbeiter"
+    );
+    expect(remark).toBe(
+      "Bemerkung von Erwin Mitarbeiter:\nMein Anliegen\n\nBesprochen"
+    );
+    expect(
+      hrTopicText(
+        { id: "b", title: "B", text: "", employeeText: "Danke" },
+        "Erwin Mitarbeiter"
+      )
+    ).toContain("Rückmeldung von Erwin Mitarbeiter:");
   });
   it("replaces text the manager tried to put there", () => {
     const forged = content([

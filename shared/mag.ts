@@ -169,7 +169,15 @@ export const isEmployeeOnlyTopic = (id: string | undefined) =>
 export const magAgendaText = (item: MagTopic) => `${item.number} ${item.title}`;
 
 /** What an employee writes. It is stored apart from the workspace, so the manager never receives it. */
-export type EmployeeItemInput = { rating: number | null; note: string };
+export type EmployeeItemInput = {
+  rating: number | null;
+  note: string;
+  /**
+   * The employee decided to share this remark with the manager (once the conversation has
+   * started) and to have it appear in the HR record. The rating never leaves the employee.
+   */
+  shared?: boolean;
+};
 /**
  * The employee's «Einstieg». Unlike the rest of the input, the manager gets to read these two
  * answers once the conversation has started, so they live in their own field.

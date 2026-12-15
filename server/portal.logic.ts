@@ -138,7 +138,11 @@ export function cleanEmployeeInput(
     const rating = magTopic(point.topic)?.rated ? entry.rating : null;
     const note = entry.note.trim();
     if (rating === null && !note) continue;
-    items[point.id] = { rating, note };
+    items[point.id] = {
+      rating,
+      note,
+      ...(entry.shared && note ? { shared: true } : {}),
+    };
   }
   const intro = input.intro && {
     feeling: input.intro.feeling.trim(),

@@ -673,6 +673,18 @@ export default function HrPage({ id }: { id: string }) {
                             )}
                             {!item && <em> · nicht mehr in der Agenda</em>}
                           </label>
+                          {!mag?.employeeOnly && topic.employeeText && (
+                            <div className="hr-topic-employee">
+                              <span>
+                                <Users size={11} /> Bemerkung von{" "}
+                                {form.employeeName ||
+                                  "der mitarbeitenden Person"}{" "}
+                                · von der Person geteilt, im Protokoll für alle
+                                sichtbar
+                              </span>
+                              <p>{topic.employeeText}</p>
+                            </div>
+                          )}
                           {mag?.employeeOnly && (
                             <div className="hr-topic-employee">
                               <span>

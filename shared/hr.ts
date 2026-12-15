@@ -26,6 +26,8 @@ export type HrTopic = {
   title: string;
   text: string;
   employeeText?: string;
+  /** employeeText is a remark the employee chose to share, not the feedback point (see hrTopicText). */
+  employeeShared?: true;
 };
 export type HrContent = {
   companyName: string;
@@ -166,6 +168,9 @@ export function syncHrTopics(
       title: item.text,
       text: before?.text ?? "",
       ...(before?.employeeText ? { employeeText: before.employeeText } : {}),
+      ...(before?.employeeText && before.employeeShared
+        ? { employeeShared: true as const }
+        : {}),
     };
   });
   const known = new Set(agenda.map(item => item.id));
@@ -175,33 +180,44 @@ export function syncHrTopics(
   return [...current, ...orphans];
 }
 /**
- * Puts the employee's own text for employee-only points into the record and drops any such text
- * elsewhere, so the record always carries exactly what the employee wrote. notes: agenda id -> text.
+ * Puts the employee's own text into the record and drops any such text elsewhere, so the record
+ * always carries exactly what the employee decided to give. items: agenda id -> the employee's
+ * entry. Employee-only points always carry the text; every other point only a remark the employee
+ * explicitly shared.
  */
 export function withEmployeeFeedback(
   content: HrContent,
   agenda: readonly AgendaItem[],
-  notes: Readonly<Record<string, string>>
+  items: Readonly<Record<string, { note: string; shared?: boolean }>>
 ): HrContent {
   if (!content.topics) return content;
   const employeeOnly = new Set(
     agenda.filter(item => isEmployeeOnlyTopic(item.topic)).map(item => item.id)
   );
+  const known = new Set(agenda.map(item => item.id));
   return {
     ...content,
-    topics: content.topics.map(({ employeeText: _old, ...topic }) => {
-      const note = employeeOnly.has(topic.id)
-        ? (notes[topic.id] ?? "").trim()
-        : "";
-      return note ? { ...topic, employeeText: note } : topic;
-    }),
+    topics: content.topics.map(
+      ({ employeeText: _text, employeeShared: _shared, ...topic }) => {
+        const entry = known.has(topic.id) ? items[topic.id] : undefined;
+        const note = (entry?.note ?? "").trim();
+        if (!entry || !note) return topic;
+        if (employeeOnly.has(topic.id)) return { ...topic, employeeText: note };
+        return entry.shared
+          ? { ...topic, employeeText: note, employeeShared: true as const }
+          : topic;
+      }
+    ),
   };
 }
 /** The text a point shows in the record: the employee's feedback first, then the result. */
 export function hrTopicText(topic: HrTopic, employeeName: string): string {
   const feedback = topic.employeeText?.trim();
   if (!feedback) return topic.text;
-  const label = `Rückmeldung von ${employeeName.trim() || "der mitarbeitenden Person"}:`;
+  const who = employeeName.trim() || "der mitarbeitenden Person";
+  const label = topic.employeeShared
+    ? `Bemerkung von ${who}:`
+    : `Rückmeldung von ${who}:`;
   return [`${label}\n${feedback}`, topic.text.trim()]
     .filter(Boolean)
     .join("\n\n");

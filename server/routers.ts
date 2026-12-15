@@ -49,6 +49,11 @@ export const appRouter = router({
       .query(({ ctx, input }) =>
         teamraum.employeeIntroFor(ctx.user.id, input.conversationId)
       ),
+    sharedRemarks: protectedProcedure
+      .input(z.object({ conversationId: idSchema }).strict())
+      .query(({ ctx, input }) =>
+        teamraum.sharedRemarksFor(ctx.user.id, input.conversationId)
+      ),
     introAnswered: protectedProcedure
       .input(z.object({ conversationId: idSchema }).strict())
       .query(({ ctx, input }) =>

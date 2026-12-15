@@ -77,6 +77,7 @@ function sharedHrContent(content: HrContent): HrContent {
             ...(topic.employeeText !== undefined
               ? { employeeText: topic.employeeText }
               : {}),
+            ...(topic.employeeShared ? { employeeShared: true as const } : {}),
           })),
         }
       : {}),

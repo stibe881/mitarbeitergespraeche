@@ -317,7 +317,20 @@ export function ConversationPage({
     { conversationId: id },
     { enabled: hasWriters, refetchOnWindowFocus: true }
   );
+  // Remarks the employee chose to share; the server gives them out only once the conversation
+  // has started, and asks again until it knows about the start.
+  const remarksQuery = trpc.conversations.sharedRemarks.useQuery(
+    { conversationId: id },
+    {
+      enabled: Boolean(c) && c?.status !== "planned" && !c?.archivedAt,
+      refetchOnWindowFocus: true,
+      refetchInterval: current => (current.state.data?.released ? false : 2000),
+    }
+  );
   if (!c || !p) return <NotFound />;
+  const sharedRemarks: Record<string, string> = remarksQuery.data?.released
+    ? remarksQuery.data.remarks
+    : {};
   const writerInputs = (c.participants ?? [])
     .filter(x => x.access === "write")
     .map(x => ({
@@ -987,6 +1000,12 @@ export function ConversationPage({
                             <strong>{entry.name}:</strong> {entry.items[a.id]}
                           </p>
                         ))}
+                      {sharedRemarks[a.id] && (
+                        <p className="employee-remark">
+                          <strong>Bemerkung von {p.name.split(" ")[0]}:</strong>{" "}
+                          {sharedRemarks[a.id]}
+                        </p>
+                      )}
                       {isEmployeeOnlyTopic(a.topic) ? (
                         <EmployeeOnlyNotice />
                       ) : (

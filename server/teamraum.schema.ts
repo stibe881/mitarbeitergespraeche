@@ -120,6 +120,7 @@ export const employeeInputSchema = z
           .object({
             rating: z.number().int().min(1).max(5).nullable(),
             note: z.string().max(EMPLOYEE_INPUT_LIMITS.text),
+            shared: z.boolean().optional(),
           })
           .strict()
       )

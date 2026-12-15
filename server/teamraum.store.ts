@@ -419,11 +419,11 @@ async function fillEmployeeFeedback(
     )
     .limit(1);
   const parsed = row ? employeeInputSchema.safeParse(row.data) : undefined;
-  const notes: Record<string, string> = {};
+  const items: Record<string, { note: string; shared?: boolean }> = {};
   if (parsed?.success)
     for (const [id, entry] of Object.entries(parsed.data.items))
-      notes[id] = entry.note;
-  record.draft = withEmployeeFeedback(record.draft, conversation.agenda, notes);
+      items[id] = { note: entry.note, shared: entry.shared };
+  record.draft = withEmployeeFeedback(record.draft, conversation.agenda, items);
 }
 
 export async function commandHr(
@@ -524,6 +524,53 @@ export async function employeeIntroFor(
         ? { feeling: intro.feeling, formative: intro.formative }
         : null,
     };
+  });
+}
+
+/**
+ * The remarks the employee chose to share per agenda point, for the manager, and only once the
+ * conversation has started. Unshared remarks, ratings and everything else stay unread.
+ */
+export async function sharedRemarksFor(
+  ownerId: number,
+  conversationId: string
+): Promise<{ released: boolean; remarks: Record<string, string> }> {
+  return safeOperation(async db => {
+    const [workspace] = await db
+      .select({ data: teamraumWorkspaces.data })
+      .from(teamraumWorkspaces)
+      .where(eq(teamraumWorkspaces.ownerId, ownerId))
+      .limit(1);
+    const conversation = workspace?.data.conversations.find(
+      item => item.id === conversationId
+    );
+    if (
+      !conversation ||
+      conversation.archivedAt ||
+      conversation.status === "planned"
+    )
+      return { released: false, remarks: {} };
+    const [row] = await db
+      .select({ data: teamraumEmployeeInput.data })
+      .from(teamraumEmployeeInput)
+      .where(
+        and(
+          eq(teamraumEmployeeInput.ownerId, ownerId),
+          eq(teamraumEmployeeInput.conversationId, conversationId),
+          eq(teamraumEmployeeInput.personId, conversation.personId)
+        )
+      )
+      .limit(1);
+    const parsed = row ? employeeInputSchema.safeParse(row.data) : null;
+    const remarks: Record<string, string> = {};
+    if (parsed?.success) {
+      const known = new Set(conversation.agenda.map(item => item.id));
+      for (const [id, entry] of Object.entries(parsed.data.items)) {
+        const note = entry.note.trim();
+        if (known.has(id) && entry.shared && note) remarks[id] = note;
+      }
+    }
+    return { released: true, remarks };
   });
 }
 

@@ -7,6 +7,7 @@ import {
   employeeIntroFor,
   introAnswered,
   saveWorkspace,
+  sharedRemarksFor,
 } from "./teamraum.store";
 import { emptyEmployeeInput, type EmployeeInput } from "../shared/mag";
 import type { Workspace } from "../shared/teamraum";
@@ -181,5 +182,75 @@ describe("rewording the questions of one conversation", () => {
     expect(
       records.filter(r => r.type === "select").map(r => r.table)
     ).not.toContain("teamraum_employee_input");
+  });
+});
+
+describe("remarks the employee shares per agenda point", () => {
+  const pointId = () => workspaceFixture().conversations[0].agenda[0].id;
+  const stored = (id: string) => ({
+    general: { wellbeing: "PRIVAT-ALLGEMEIN", other: "PRIVAT-ANDERES" },
+    items: {
+      [id]: { rating: 4, note: "Teile ich gern.", shared: true },
+      weg: { rating: null, note: "Punkt existiert nicht", shared: true },
+    },
+  });
+
+  it("keeps the share flag only on a remark that has text", () => {
+    const conversation = workspaceFixture().conversations[0];
+    const id = conversation.agenda[0].id;
+    const cleaned = cleanEmployeeInput(conversation, {
+      ...emptyEmployeeInput(),
+      items: { [id]: { rating: 3, note: "  ", shared: true } },
+    });
+    expect(cleaned.items[id]).toBeUndefined();
+    const kept = cleanEmployeeInput(conversation, {
+      ...emptyEmployeeInput(),
+      items: { [id]: { rating: null, note: " Ja ", shared: true } },
+    });
+    expect(kept.items[id]).toEqual({ rating: null, note: "Ja", shared: true });
+    const off = cleanEmployeeInput(conversation, {
+      ...emptyEmployeeInput(),
+      items: { [id]: { rating: null, note: "Ja", shared: false } },
+    });
+    expect(off.items[id]).toEqual({ rating: null, note: "Ja" });
+  });
+
+  it("is handed to the manager only after the conversation started", async () => {
+    const planned = withStatus("planned");
+    const { records } = portalDatabase([[{ data: planned }]]);
+    expect(await sharedRemarksFor(73, idOf(planned))).toEqual({
+      released: false,
+      remarks: {},
+    });
+    expect(
+      records.filter(r => r.type === "select").map(r => r.table)
+    ).not.toContain("teamraum_employee_input");
+  });
+
+  it.each(["active", "completed"] as const)(
+    "gives only shared remarks of existing points once %s, never ratings or other text",
+    async status => {
+      const data = withStatus(status);
+      const id = pointId();
+      portalDatabase([[{ data }], [{ data: stored(id) }]]);
+      const result = await sharedRemarksFor(73, idOf(data));
+      expect(result).toEqual({
+        released: true,
+        remarks: { [id]: "Teile ich gern." },
+      });
+      const text = JSON.stringify(result);
+      expect(text).not.toContain("PRIVAT");
+      expect(text).not.toContain("Punkt existiert nicht");
+      expect(text).not.toContain("4");
+    }
+  );
+
+  it("leaves out remarks that were not shared", async () => {
+    const data = withStatus("active");
+    const id = pointId();
+    const input = stored(id);
+    input.items[id].shared = false;
+    portalDatabase([[{ data }], [{ data: input }]]);
+    expect((await sharedRemarksFor(73, idOf(data))).remarks).toEqual({});
   });
 });

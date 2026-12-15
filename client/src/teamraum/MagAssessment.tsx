@@ -19,7 +19,12 @@ import {
 import { Button, Modal } from "./ui";
 import "./mag.css";
 
-export type Assessment = { rating: number | null; note: string };
+export type Assessment = {
+  rating: number | null;
+  note: string;
+  /** Employee only: the remark is shared with the manager and goes into the HR record. */
+  shared?: boolean;
+};
 
 export function PrivateHint({ children }: { children: string }) {
   return (
@@ -127,6 +132,7 @@ export function AssessmentPanel({
   ratingLabel,
   noteLabel,
   shared = false,
+  shareable = false,
   onChange,
   onCommit,
 }: {
@@ -137,6 +143,8 @@ export function AssessmentPanel({
   privateText: string;
   /** The text is not private (it goes into the HR record): an eye instead of a lock. */
   shared?: boolean;
+  /** The employee may choose to share the remark (not the rating) with the manager. */
+  shareable?: boolean;
   ratingLabel: string;
   noteLabel: string;
   onChange: (next: Assessment) => void;
@@ -159,7 +167,11 @@ export function AssessmentPanel({
           <LockKeyhole size={13} aria-hidden />
         )}
         <span>{title}</span>
-        {filled && <em>Ausgefüllt</em>}
+        {shareable && value.shared && value.note.trim() ? (
+          <em>Bemerkung geteilt</em>
+        ) : (
+          filled && <em>Ausgefüllt</em>
+        )}
         {open ? (
           <ChevronUp size={14} aria-hidden />
         ) : (
@@ -185,6 +197,24 @@ export function AssessmentPanel({
             onChange={onChange}
             onCommit={onCommit}
           />
+          {shareable && (
+            <label className="mag-share">
+              <input
+                type="checkbox"
+                checked={Boolean(value.shared) && value.note.trim() !== ""}
+                disabled={disabled || value.note.trim() === ""}
+                onChange={event =>
+                  onChange({ ...value, shared: event.target.checked })
+                }
+              />
+              <span>
+                <strong>Bemerkung mit meiner vorgesetzten Person teilen</strong>
+                Sie sieht sie, sobald das Gespräch beginnt, und sie erscheint im
+                HR-Protokoll bei diesem Punkt. Deine Einschätzung oben bleibt
+                privat.
+              </span>
+            </label>
+          )}
           {topic?.rated && <p className="mag-scale-hint">{MAG_SCALE_HINT}</p>}
         </div>
       )}

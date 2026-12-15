@@ -513,3 +513,36 @@
   margin: 0;
   font-size: 13px;
 }
+
+.mag-share {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid #d6dfcb;
+  border-radius: 8px;
+  background: #f7f9f4;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #44563b;
+  cursor: pointer;
+}
+.mag-share input {
+  margin-top: 3px;
+  flex-shrink: 0;
+}
+.mag-share strong {
+  display: block;
+  font-weight: 600;
+}
+.employee-remark {
+  margin: 8px 0 0;
+  padding: 9px 12px;
+  border-left: 3px solid #8aa5c8;
+  background: #f4f7fb;
+  border-radius: 6px;
+  font-size: 14px;
+  color: #374151;
+  white-space: pre-wrap;
+}

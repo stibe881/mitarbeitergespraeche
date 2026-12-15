@@ -68,6 +68,7 @@ const hrTopicSchema = z
     title: z.string().max(500),
     text,
     employeeText: text.optional(),
+    employeeShared: z.literal(true).optional(),
   })
   .strict() satisfies z.ZodType<HrTopic>;
 

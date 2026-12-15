@@ -1131,9 +1131,10 @@ function EmployeeConversation({
                   privateText={
                     isEmployeeOnlyTopic(item.topic)
                       ? "Diese Rückmeldung füllst nur du aus. Sie wird ins HR-Protokoll übernommen und ist dort für alle sichtbar, auch für deine vorgesetzte Person."
-                      : "Nur du siehst das. Deine vorgesetzte Person bekommt es nie zu sehen."
+                      : "Das siehst nur du, solange du deine Bemerkung nicht ausdrücklich teilst. Deine Einschätzung bleibt immer privat."
                   }
                   shared={isEmployeeOnlyTopic(item.topic)}
+                  shareable={!isEmployeeOnlyTopic(item.topic)}
                   ratingLabel={
                     magTopic(item.topic)?.rated
                       ? "Wie schätze ich mich hier ein?"
