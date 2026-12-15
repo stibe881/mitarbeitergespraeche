@@ -44,6 +44,7 @@ import {
   isEmployeeOnlyTopic,
   magTopic,
   type EmployeeInput,
+  employeeProgress,
 } from "@shared/mag";
 import { AssessmentPanel, PrivateHint } from "./MagAssessment";
 import type { AccessRole, SubmissionStatus } from "@shared/collaboration";
@@ -608,17 +609,6 @@ export function EmployeePortalPage() {
     </MemberPortal>
   );
 }
-/** Whether the employee has written anything yet; only the employee's own data is looked at. */
-function hasEmployeeInput(input: EmployeeInput | undefined) {
-  if (!input) return false;
-  return (
-    input.general.wellbeing.trim() !== "" ||
-    (input.intro?.feeling.trim() ?? "") !== "" ||
-    (input.intro?.formative.trim() ?? "") !== "" ||
-    input.general.other.trim() !== "" ||
-    Object.keys(input.items).length > 0
-  );
-}
 function EmployeeWorkspace({ membership }: { membership: Membership }) {
   const utils = trpc.useUtils();
   const [selected, setSelected] = useState("");
@@ -882,9 +872,18 @@ function EmployeeWorkspace({ membership }: { membership: Membership }) {
                         )}
                         {own && !done && inputs.data && (
                           <em>
-                            {hasEmployeeInput(inputs.data[entry.id])
-                              ? "Selbsteinschätzung begonnen"
-                              : "Noch nicht vorbereitet"}
+                            {
+                              {
+                                none: "Noch nicht vorbereitet",
+                                started: "Selbsteinschätzung begonnen",
+                                complete: "Selbsteinschätzung abgeschlossen",
+                              }[
+                                employeeProgress(
+                                  own!.conversation.agenda,
+                                  inputs.data[entry.id]
+                                )
+                              ]
+                            }
                           </em>
                         )}
                       </span>

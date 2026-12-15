@@ -210,6 +210,32 @@ export type EmployeeInput = {
   intro?: EmployeeIntro;
   items: Record<string, EmployeeItemInput>;
 };
+/**
+ * How far the employee has come with preparing: nothing yet, started, or complete. Complete means
+ * both Einstieg questions are answered and every rated agenda point has a rating. The free texts
+ * («Was ich sonst noch sagen möchte», remarks, the feedback point) stay optional.
+ */
+export function employeeProgress(
+  agenda: { id: string; topic?: string }[],
+  input: EmployeeInput | undefined
+): "none" | "started" | "complete" {
+  if (!input) return "none";
+  const written =
+    input.general.wellbeing.trim() !== "" ||
+    input.general.other.trim() !== "" ||
+    !!input.intro?.feeling.trim() ||
+    !!input.intro?.formative.trim() ||
+    Object.keys(input.items).length > 0;
+  if (!written) return "none";
+  const introDone =
+    !!input.intro?.feeling.trim() && !!input.intro?.formative.trim();
+  const ratedDone = agenda.every(
+    point =>
+      !magTopic(point.topic)?.rated ||
+      (input.items[point.id]?.rating ?? null) !== null
+  );
+  return introDone && ratedDone ? "complete" : "started";
+}
 export const emptyEmployeeInput = (): EmployeeInput => ({
   general: { wellbeing: "", other: "" },
   items: {},
