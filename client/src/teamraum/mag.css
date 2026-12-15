@@ -595,13 +595,25 @@
   outline: 2px solid #8bb07a;
   outline-offset: 1px;
 }
-/* The notes column follows the page and scrolls within itself when it is taller than the screen. */
+/* Once the conversation runs, the private note card stays in view in its own right-hand column.
+   The other panels sit under the agenda, so nothing is clipped or covered. */
 @media (min-width: 1021px) {
+  .work-layout:has(> .notes-sticky) > .agenda-column {
+    grid-column: 1;
+    grid-row: 1;
+  }
   .notes-column.notes-sticky {
+    display: contents;
+  }
+  .notes-sticky > section {
+    grid-column: 1;
+  }
+  .notes-sticky > .manager-notes {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    align-self: start;
     position: sticky;
     top: 24px;
-    max-height: calc(100vh - 48px);
-    overflow-y: auto;
   }
 }
 
@@ -691,4 +703,13 @@
 .mag-template-tools button:disabled {
   opacity: 0.4;
   cursor: not-allowed;
+}
+
+/* On phones the action buttons in the conversation header wrap instead of running off the screen. */
+@media (max-width: 760px) {
+  .conversation-heading-actions {
+    flex-wrap: wrap;
+    margin-left: 0;
+    max-width: 100%;
+  }
 }
