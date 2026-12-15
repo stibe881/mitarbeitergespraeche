@@ -207,6 +207,7 @@ export const conversationSchema = z
       })
       .strict()
       .optional(),
+    meetingNote: z.string().max(20000).optional(),
     preparationDeadline: scheduledDate.optional(),
     preparedAt: instant.optional(),
     hrRemovedAt: instant.optional(),

@@ -546,3 +546,61 @@
   color: #374151;
   white-space: pre-wrap;
 }
+
+.manager-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid #dce6d2;
+  border-radius: 14px;
+  background: #fff;
+}
+.manager-notes-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #426436;
+}
+.manager-notes-head h2 {
+  margin: 0;
+  font-size: var(--fs-14, 14px);
+  font-weight: 600;
+}
+.manager-notes-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  margin: 0;
+  font-size: var(--fs-12, 12px);
+  color: #6b7a63;
+}
+.manager-notes-hint svg {
+  flex: none;
+  margin-top: 2px;
+}
+.manager-notes textarea {
+  min-height: 220px;
+  width: 100%;
+  resize: vertical;
+  padding: 10px 12px;
+  border: 1px solid #dce6d2;
+  border-radius: 10px;
+  background: #fbfcf9;
+  font: inherit;
+  font-size: var(--fs-13, 13px);
+  line-height: 1.5;
+}
+.manager-notes textarea:focus {
+  outline: 2px solid #8bb07a;
+  outline-offset: 1px;
+}
+/* The notes column follows the page and scrolls within itself when it is taller than the screen. */
+@media (min-width: 1021px) {
+  .notes-column.notes-sticky {
+    position: sticky;
+    top: 24px;
+    max-height: calc(100vh - 48px);
+    overflow-y: auto;
+  }
+}

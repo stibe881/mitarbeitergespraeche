@@ -3,6 +3,8 @@ import * as portal from "./portal.store";
 import { portalDatabase } from "./portal.test-db";
 import { workspaceFixture } from "./teamraum.test-fixtures";
 import type { Workspace } from "../shared/teamraum";
+import { sanitizeSharedConversation } from "./teamraum.logic";
+import { workspaceSchema } from "./teamraum.schema";
 
 vi.mock("./db", () => ({ getDb: vi.fn() }));
 const actor = {
@@ -110,5 +112,12 @@ describe("private meeting notes", () => {
     expect(select?.where?.params).toEqual(
       expect.arrayContaining([73, "person-a"])
     );
+  });
+  it("keeps the manager's meeting note in the workspace but out of every share", () => {
+    const data = workspaceFixture();
+    data.conversations[0].meetingNote = SECRET;
+    expect(workspaceSchema.safeParse(data).success).toBe(true);
+    const shared = sanitizeSharedConversation(data, data.conversations[0].id);
+    expect(JSON.stringify(shared)).not.toContain(SECRET);
   });
 });

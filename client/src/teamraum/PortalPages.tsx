@@ -728,6 +728,12 @@ function EmployeeWorkspace({ membership }: { membership: Membership }) {
       data.conversations.flatMap(item => item.actions).map(a => [a.id, a])
     ).values(),
   ];
+  // Meeting notes belong to the conversation itself, so they appear once it has started.
+  const notesOpen =
+    !!current &&
+    (current.kind === "own"
+      ? current.own.conversation.status
+      : current.part.status) !== "planned";
   const strip = (
     <div className="portal-person-strip">
       <Avatar person={data.person} />
@@ -817,7 +823,7 @@ function EmployeeWorkspace({ membership }: { membership: Membership }) {
     <>
       {strip}
       {tabs}
-      <div className="portal-workspace">
+      <div className={`portal-workspace ${notesOpen ? "has-notes" : ""}`}>
         <aside className="portal-conversation-nav" aria-label="Gespräche">
           {(
             [
@@ -937,11 +943,13 @@ function EmployeeWorkspace({ membership }: { membership: Membership }) {
             />
           )}
         </div>
-        <MeetingNotes
-          key={current.id}
-          membershipId={membership.id}
-          conversationId={current.id}
-        />
+        {notesOpen && (
+          <MeetingNotes
+            key={current.id}
+            membershipId={membership.id}
+            conversationId={current.id}
+          />
+        )}
       </div>
     </>
   );

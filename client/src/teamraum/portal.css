@@ -405,9 +405,12 @@
 }
 .portal-workspace {
   display: grid;
-  grid-template-columns: 275px minmax(0, 1fr) 290px;
+  grid-template-columns: 275px minmax(0, 1fr);
   align-items: start;
   gap: 24px;
+}
+.portal-workspace.has-notes {
+  grid-template-columns: 275px minmax(0, 1fr) 290px;
 }
 .portal-notes {
   position: sticky;
@@ -1123,7 +1126,8 @@
   margin: 0;
 }
 @media (max-width: 1180px) {
-  .portal-workspace {
+  .portal-workspace,
+  .portal-workspace.has-notes {
     grid-template-columns: 250px minmax(0, 1fr);
   }
   .portal-notes {
@@ -1147,7 +1151,8 @@
   .portal-account > span {
     max-width: 165px;
   }
-  .portal-workspace {
+  .portal-workspace,
+  .portal-workspace.has-notes {
     grid-template-columns: 235px minmax(0, 1fr);
     gap: 20px;
   }
@@ -1219,6 +1224,7 @@
     font-size: var(--fs-13, 13px);
   }
   .portal-workspace,
+  .portal-workspace.has-notes,
   .portal-hr-layout {
     grid-template-columns: minmax(0, 1fr);
     gap: 24px;

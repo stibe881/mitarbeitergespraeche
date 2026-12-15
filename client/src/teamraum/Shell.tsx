@@ -541,10 +541,13 @@ export function SettingsPage() {
   const exportData = () => {
     const data = {
       ...w,
-      conversations: w.conversations.map(c => ({
-        ...c,
-        notes: c.notes.filter(n => n.visibility === "shared"),
-      })),
+      // Private notes stay out: the private entries of the note list, the meeting note and the Einstieg notes.
+      conversations: w.conversations.map(
+        ({ meetingNote: _meeting, introNotes: _intro, ...c }) => ({
+          ...c,
+          notes: c.notes.filter(n => n.visibility === "shared"),
+        })
+      ),
     };
     const blob = new Blob([JSON.stringify(data, null, 2)], {
       type: "application/json",

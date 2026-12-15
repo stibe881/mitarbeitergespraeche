@@ -69,6 +69,8 @@ export type Conversation = {
   opening?: string;
   /** What the manager noted under the two Einstieg questions while talking. Private; prefilled into the HR record. */
   introNotes?: { feeling?: string; formative?: string };
+  /** The manager's private notes during the conversation; never part of a share or the HR record. */
+  meetingNote?: string;
   /**
    * This conversation's own wording of the two Einstieg questions. Only set while the employee has
    * not answered; absent means the workspace's wording applies.

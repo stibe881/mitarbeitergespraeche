@@ -52,6 +52,7 @@ import {
 import "./hr.css";
 import { useApp } from "./store";
 import GoalProgress from "./GoalProgress";
+import ManagerMeetingNote from "./ManagerMeetingNote";
 import EmployeeIntroPanel from "./EmployeeIntroPanel";
 import ParticipantChips from "./ParticipantChips";
 import { Avatar, Badge, Button, Empty, PageHeading, SectionTitle } from "./ui";
@@ -1228,7 +1229,18 @@ export function ConversationPage({
               </section>
             )}
           </div>
-          <div className="notes-column">
+          <div
+            className={`notes-column ${c.status !== "planned" ? "notes-sticky" : ""}`}
+          >
+            {c.status !== "planned" && (
+              <ManagerMeetingNote
+                value={c.meetingNote ?? ""}
+                readOnly={readOnly}
+                onChange={next =>
+                  updateConversation(c.id, { meetingNote: next })
+                }
+              />
+            )}
             <section className="panel notes-panel">
               <div className="panel-heading">
                 <div>
