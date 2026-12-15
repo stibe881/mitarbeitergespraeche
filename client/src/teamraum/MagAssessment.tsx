@@ -12,11 +12,12 @@ import {
   MAG_SCALE,
   MAG_SCALE_HINT,
   MAG_SECTIONS,
-  MAG_TOPICS,
-  magTopic,
+  magTopicsOf,
+  type MagTemplate,
   type MagTopic,
 } from "@shared/mag";
 import { Button, Modal } from "./ui";
+import { useMagTopic } from "./MagCatalog";
 import "./mag.css";
 
 export type Assessment = {
@@ -151,7 +152,7 @@ export function AssessmentPanel({
   onCommit?: (next: Assessment) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const topic = magTopic(topicId);
+  const topic = useMagTopic(topicId);
   const filled = value.rating !== null || value.note.trim().length > 0;
   return (
     <div className={`mag-panel ${open ? "open" : ""}`}>
@@ -251,8 +252,11 @@ export function MagPicker({
   existing,
   room,
   onAdd,
+  template,
 }: {
   open: boolean;
+  /** The workspace's own points and the standard points it hides. */
+  template?: MagTemplate;
   onClose: () => void;
   /** Catalogue ids that are already on the agenda. */
   existing: ReadonlySet<string>;
@@ -261,6 +265,10 @@ export function MagPicker({
   onAdd: (topics: MagTopic[]) => void;
 }) {
   const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set());
+  // Standard points the manager hid are not offered, unless they are already on the agenda.
+  const offered = magTopicsOf(template).filter(
+    item => existing.has(item.id) || !template?.hidden.includes(item.id)
+  );
   const close = () => {
     setChosen(new Set());
     onClose();
@@ -273,9 +281,7 @@ export function MagPicker({
       return next;
     });
   const free = (section: string) =>
-    MAG_TOPICS.filter(
-      item => item.section === section && !existing.has(item.id)
-    );
+    offered.filter(item => item.section === section && !existing.has(item.id));
   const setSection = (section: string, on: boolean) =>
     setChosen(current => {
       const next = new Set(current);
@@ -296,7 +302,8 @@ export function MagPicker({
     >
       <div className="mag-picker">
         {MAG_SECTIONS.map(section => {
-          const items = MAG_TOPICS.filter(item => item.section === section.id);
+          const items = offered.filter(item => item.section === section.id);
+          if (!items.length) return null;
           const selectable = free(section.id);
           const all =
             selectable.length > 0 &&
@@ -360,7 +367,7 @@ export function MagPicker({
         <Button
           disabled={!chosen.size || tooMany}
           onClick={() => {
-            onAdd(MAG_TOPICS.filter(item => chosen.has(item.id)));
+            onAdd(offered.filter(item => chosen.has(item.id)));
             close();
           }}
         >

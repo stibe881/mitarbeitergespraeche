@@ -10,6 +10,10 @@ import {
   AGENDA_LIMIT,
   EMPLOYEE_INPUT_LIMITS,
   INTRO_QUESTION_MAX_LENGTH,
+  MAG_CRITERIA_LIMIT,
+  type MagTemplate,
+  MAG_CUSTOM_LIMIT,
+  currentAgendaText,
   isMagTopicId,
   type EmployeeInput,
   type ParticipantInput,
@@ -164,7 +168,12 @@ export const agendaSchema = z
     managerRating: z.number().int().min(1).max(5).optional(),
     managerNote: z.string().max(EMPLOYEE_INPUT_LIMITS.text).optional(),
   })
-  .strict() satisfies z.ZodType<AgendaItem>;
+  .strict()
+  // Points added before the renumbering carry their old number in the text.
+  .transform(item => ({
+    ...item,
+    text: currentAgendaText(item.topic, item.text),
+  })) satisfies z.ZodType<AgendaItem, AgendaItem>;
 
 export const noteSchema = z
   .object({
@@ -256,6 +265,45 @@ export const teamMeetingTemplateSchema = z
   })
   .strict() satisfies z.ZodType<TeamMeetingTemplate>;
 
+export const magTopicSchema = z
+  .object({
+    id: z.string().regex(/^custom-[a-z0-9-]{4,40}$/),
+    number: z.string().regex(/^[1-5]\.\d{1,3}$/),
+    section: z.string().regex(/^[1-4]$/),
+    title: z.string().trim().min(1).max(120),
+    criteria: z
+      .array(z.string().trim().min(1).max(200))
+      .min(1)
+      .max(MAG_CRITERIA_LIMIT),
+    rated: z
+      .boolean()
+      .refine(value => value, "Eigene Punkte haben eine Skala."),
+    employeeOnly: z
+      .boolean()
+      .refine(
+        value => !value,
+        "Eigene Punkte sind nicht nur für Mitarbeitende."
+      ),
+  })
+  .strict()
+  .refine(item => item.number.startsWith(`${item.section}.`), {
+    message: "Die Nummer passt nicht zum Abschnitt.",
+  });
+export const magTemplateSchema = z
+  .object({
+    custom: z
+      .array(magTopicSchema)
+      .max(MAG_CUSTOM_LIMIT)
+      .refine(
+        items => new Set(items.map(item => item.id)).size === items.length,
+        "Doppelte Punkte."
+      ),
+    hidden: z
+      .array(z.string().max(40).refine(isMagTopicId))
+      .max(MAG_CUSTOM_LIMIT + 40),
+  })
+  .strict() satisfies z.ZodType<MagTemplate>;
+
 export const actionSchema = z
   .object({
     id: idSchema,
@@ -317,6 +365,7 @@ export const workspaceSchema = z
       .max(LIMITS.teamMeetings)
       .optional(),
     teamMeetingTemplate: teamMeetingTemplateSchema.optional(),
+    magTemplate: magTemplateSchema.optional(),
     introQuestions: z
       .object({
         feeling: z.string().trim().min(1).max(INTRO_QUESTION_MAX_LENGTH),

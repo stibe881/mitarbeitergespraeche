@@ -20,6 +20,7 @@ import {
   PersonPage,
 } from "./teamraum/Secondary";
 import Dialogs from "./teamraum/Dialogs";
+import { WorkspaceMagCatalog } from "./teamraum/MagCatalog";
 import { TeamMeetingsPage, TeamMeetingPage } from "./teamraum/TeamMeetings";
 import SharedPage from "./teamraum/SharedPage";
 import HrPage from "./teamraum/HrPage";
@@ -54,42 +55,44 @@ function WorkspaceRoutes() {
   return (
     <EmployeeOnlyGate>
       <AppProvider>
-        <Shell>
-          <Switch>
-            <Route path="/" component={Dashboard} />
-            <Route path="/gespraeche" component={ConversationsPage} />
-            <Route path="/massnahmen" component={ActionsPage} />
-            <Route path="/vorlagen" component={TemplatesPage} />
-            <Route path="/verlauf" component={HistoryPage} />
-            <Route path="/einstellungen" component={SettingsPage} />
-            <Route path="/hr-protokolle" component={HrInbox} />
-            <Route path="/firma" component={CompanyPage} />
-            <Route path="/naechste-schritte" component={ReminderPage} />
-            <Route path="/teammeetings" component={TeamMeetingsPage} />
-            <Route path="/teammeeting/:id">
-              {params => <TeamMeetingPage id={params.id} />}
-            </Route>
-            <Route path="/datenschutz" component={PrivacyPage} />
-            <Route path="/zugriffe" component={AccessPage} />
-            <Route path="/hr-protokoll/:id">
-              {params => <HrPage id={params.id} />}
-            </Route>
-            <Route path="/team/:id">
-              {params => <PersonPage id={params.id} />}
-            </Route>
-            <Route path="/gespraech/:id">
-              {params => <ConversationPage id={params.id} />}
-            </Route>
-            <Route path="/fokus/:id">
-              {params => <ConversationPage id={params.id} mode="focus" />}
-            </Route>
-            <Route path="/protokoll/:id">
-              {params => <ConversationPage id={params.id} mode="protocol" />}
-            </Route>
-            <Route component={NotFound} />
-          </Switch>
-        </Shell>
-        <Dialogs />
+        <WorkspaceMagCatalog>
+          <Shell>
+            <Switch>
+              <Route path="/" component={Dashboard} />
+              <Route path="/gespraeche" component={ConversationsPage} />
+              <Route path="/massnahmen" component={ActionsPage} />
+              <Route path="/vorlagen" component={TemplatesPage} />
+              <Route path="/verlauf" component={HistoryPage} />
+              <Route path="/einstellungen" component={SettingsPage} />
+              <Route path="/hr-protokolle" component={HrInbox} />
+              <Route path="/firma" component={CompanyPage} />
+              <Route path="/naechste-schritte" component={ReminderPage} />
+              <Route path="/teammeetings" component={TeamMeetingsPage} />
+              <Route path="/teammeeting/:id">
+                {params => <TeamMeetingPage id={params.id} />}
+              </Route>
+              <Route path="/datenschutz" component={PrivacyPage} />
+              <Route path="/zugriffe" component={AccessPage} />
+              <Route path="/hr-protokoll/:id">
+                {params => <HrPage id={params.id} />}
+              </Route>
+              <Route path="/team/:id">
+                {params => <PersonPage id={params.id} />}
+              </Route>
+              <Route path="/gespraech/:id">
+                {params => <ConversationPage id={params.id} />}
+              </Route>
+              <Route path="/fokus/:id">
+                {params => <ConversationPage id={params.id} mode="focus" />}
+              </Route>
+              <Route path="/protokoll/:id">
+                {params => <ConversationPage id={params.id} mode="protocol" />}
+              </Route>
+              <Route component={NotFound} />
+            </Switch>
+          </Shell>
+          <Dialogs />
+        </WorkspaceMagCatalog>
       </AppProvider>
     </EmployeeOnlyGate>
   );

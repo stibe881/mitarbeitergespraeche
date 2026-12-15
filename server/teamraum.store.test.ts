@@ -551,7 +551,7 @@ describe("HR-only persistence and immutable proof", () => {
     conversation.agenda = [
       {
         id: "p-feedback",
-        text: "9 Rückmeldung an die vorgesetzte Person",
+        text: "5 Rückmeldung an die vorgesetzte Person",
         author: "manager",
         priority: "normal",
         done: false,
@@ -586,11 +586,11 @@ describe("HR-only persistence and immutable proof", () => {
     expect(result.data.conversations[0].hr!.draft.topics).toEqual([
       {
         id: "p-feedback",
-        title: "9 Rückmeldung an die vorgesetzte Person",
+        title: "5 Rückmeldung an die vorgesetzte Person",
         text: "",
         employeeText: "Mehr Zeit für Rückmeldungen",
       },
-      { id: "p-skill", title: "5.1 Fachwissen", text: "" },
+      { id: "p-skill", title: "1.1 Fachwissen", text: "" },
     ]);
     const lookup = records.filter(record => record.type === "select")[1];
     expect(lookup.table).toBe("teamraum_employee_input");

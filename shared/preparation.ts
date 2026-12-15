@@ -1,4 +1,4 @@
-import { magTopic } from "./mag";
+import { isCustomTopicId, magTopic } from "./mag";
 import type { Conversation } from "./teamraum";
 
 export type Preparation = {
@@ -30,7 +30,9 @@ export function preparationOf(
 ): Preparation {
   // The feedback to the manager is the employee's alone, so it is not part of the manager's count.
   const points = conversation.agenda.filter(
-    item => magTopic(item.topic) && !magTopic(item.topic)?.employeeOnly
+    item =>
+      (magTopic(item.topic) || isCustomTopicId(item.topic)) &&
+      !magTopic(item.topic)?.employeeOnly
   );
   const assessed = points.filter(
     item =>

@@ -6,7 +6,7 @@ import type {
   SharedConversation,
   Workspace,
 } from "../shared/teamraum";
-import { introQuestionsOf } from "../shared/mag";
+import { introQuestionsOf, isCustomTopicId } from "../shared/mag";
 import { LIMITS, tokenSchema } from "./teamraum.schema";
 
 export const SHARE_LIFETIME_MS = 7 * 24 * 60 * 60 * 1000;
@@ -146,6 +146,16 @@ export function sanitizeSharedHr(source: HrRecord): HrRecord | undefined {
 }
 
 /** Explicit whitelist, not object spreading: private/unknown fields cannot cross this boundary. */
+/** Own MAG points on this agenda: the employee's client needs their wording to show them. */
+function usedCustomTopics(data: Workspace, source: Conversation) {
+  const used = new Set(
+    source.agenda.map(item => item.topic).filter(isCustomTopicId)
+  );
+  const magCustom = (data.magTemplate?.custom ?? []).filter(item =>
+    used.has(item.id)
+  );
+  return magCustom.length ? { magCustom } : {};
+}
 export function sanitizeSharedConversation(
   data: Workspace,
   conversationId: string
@@ -194,6 +204,7 @@ export function sanitizeSharedConversation(
   return {
     conversation,
     introQuestions: introQuestionsOf(data, source),
+    ...usedCustomTopics(data, source),
     person: {
       name: person.name,
       initials: person.initials,

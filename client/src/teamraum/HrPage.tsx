@@ -25,7 +25,8 @@ import {
 import { toast } from "sonner";
 import NotFound from "@/pages/NotFound";
 import { uid, formatDate, OPENING_MAX_LENGTH } from "@shared/teamraum";
-import { MAG_SCALE, magTopic } from "@shared/mag";
+import { MAG_SCALE, findMagTopic } from "@shared/mag";
+import { useMagCustom } from "./MagCatalog";
 import {
   hrMissingFields,
   hrStatusLabel,
@@ -76,6 +77,7 @@ const extraSections: [keyof HrContent, string, string][] = [
 ];
 const resultSections = [summarySection, ...extraSections];
 export default function HrPage({ id }: { id: string }) {
+  const magCustom = useMagCustom();
   const {
     workspace: w,
     runHr,
@@ -651,7 +653,9 @@ export default function HrPage({ id }: { id: string }) {
                     </div>
                     {topics.map(topic => {
                       const item = c.agenda.find(a => a.id === topic.id);
-                      const mag = item ? magTopic(item.topic) : undefined;
+                      const mag = item
+                        ? findMagTopic(item.topic, magCustom)
+                        : undefined;
                       const view =
                         item && !mag?.employeeOnly
                           ? [

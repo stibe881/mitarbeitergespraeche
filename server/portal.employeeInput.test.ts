@@ -8,7 +8,13 @@ import { agendaSchema, employeeInputSchema } from "./teamraum.schema";
 import { getWorkspace } from "./teamraum.store";
 import {
   MAG_SCALE,
+  MAG_SECTIONS,
   MAG_TOPICS,
+  currentAgendaText,
+  isEmployeeOnlyTopic,
+  isRatedTopic,
+  magTopic,
+  nextMagNumber,
   emptyEmployeeInput,
   isMagTopicId,
   magAgendaText,
@@ -89,13 +95,75 @@ describe("MAG catalogue", () => {
   it("has unique ids, readable agenda texts and criteria for every point", () => {
     const ids = MAG_TOPICS.map(item => item.id);
     expect(new Set(ids).size).toBe(ids.length);
-    expect(MAG_TOPICS).toHaveLength(18);
+    expect(MAG_TOPICS).toHaveLength(22);
     for (const item of MAG_TOPICS) {
       expect(item.criteria.length).toBeGreaterThan(0);
       expect(isMagTopicId(item.id)).toBe(true);
       expect(magAgendaText(item)).toMatch(/^\d(\.\d)? \S/);
     }
     expect(MAG_SCALE).toHaveLength(5);
+  });
+  it("numbers the points from 1 and keeps the stored ids", () => {
+    expect(MAG_SECTIONS.map(section => section.id)).toEqual([
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+    ]);
+    expect(magTopic("mag-5-1")?.number).toBe("1.1");
+    expect(magTopic("mag-9")?.number).toBe("5");
+    for (const item of MAG_TOPICS)
+      expect(MAG_SECTIONS.some(section => section.id === item.section)).toBe(
+        true
+      );
+  });
+  it("updates the old number in the text of a stored agenda point, and only that", () => {
+    expect(currentAgendaText("mag-5-1", "5.1 Fachwissen")).toBe(
+      "1.1 Fachwissen"
+    );
+    expect(
+      currentAgendaText("mag-9", "9 Rückmeldung an die vorgesetzte Person")
+    ).toBe("5 Rückmeldung an die vorgesetzte Person");
+    expect(currentAgendaText("mag-5-1", "Fachwissen vertiefen")).toBe(
+      "Fachwissen vertiefen"
+    );
+    expect(currentAgendaText(undefined, "5.1 Fachwissen")).toBe(
+      "5.1 Fachwissen"
+    );
+    const parsed = agendaSchema.parse({
+      id: "a",
+      text: "6.2 Arbeitstempo",
+      author: "manager",
+      priority: "normal",
+      done: false,
+      topic: "mag-6-2",
+    });
+    expect(parsed.text).toBe("2.2 Arbeitstempo");
+  });
+  it("accepts own points by id pattern and treats them as rated", () => {
+    expect(isMagTopicId("custom-abc12345")).toBe(true);
+    expect(isMagTopicId("custom-")).toBe(false);
+    expect(isRatedTopic("custom-abc12345")).toBe(true);
+    expect(isRatedTopic("mag-9")).toBe(false);
+    expect(isEmployeeOnlyTopic("custom-abc12345")).toBe(false);
+    expect(nextMagNumber("1")).toBe("1.8");
+    expect(
+      nextMagNumber("1", {
+        custom: [
+          {
+            id: "custom-abc12345",
+            number: "1.8",
+            section: "1",
+            title: "X",
+            criteria: ["y"],
+            rated: true,
+            employeeOnly: false,
+          },
+        ],
+        hidden: [],
+      })
+    ).toBe("1.9");
   });
   it("only the feedback to the manager takes a note without a scale", () => {
     expect(MAG_TOPICS.filter(item => !item.rated).map(item => item.id)).toEqual(

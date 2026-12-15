@@ -42,7 +42,8 @@ import {
   introQuestionsOf,
   emptyEmployeeInput,
   isEmployeeOnlyTopic,
-  magTopic,
+  isRatedTopic,
+  findMagTopic,
   type EmployeeInput,
   employeeProgress,
 } from "@shared/mag";
@@ -56,6 +57,7 @@ import PortalGoals from "./PortalGoals";
 import ParticipationCard from "./PortalParticipations";
 import PortalTeamMeetings from "./PortalTeamMeetings";
 import MeetingNotes from "./MeetingNotes";
+import { MagCatalogProvider } from "./MagCatalog";
 import "./hr.css";
 import "./portal.css";
 
@@ -905,24 +907,26 @@ function EmployeeWorkspace({ membership }: { membership: Membership }) {
         </aside>
         <div className="portal-conversation-content">
           {current.kind === "own" ? (
-            <EmployeeConversation
-              key={current.id}
-              data={current.own}
-              membershipId={membership.id}
-              refresh={refresh}
-              saved={inputs.data?.[current.id] ?? null}
-              inputsLoading={inputs.isLoading}
-              inputsFailed={inputs.isError}
-              draft={drafts[current.id] ?? null}
-              setDraft={next =>
-                setDrafts(all => {
-                  const rest = { ...all };
-                  if (next) rest[current.id] = next;
-                  else delete rest[current.id];
-                  return rest;
-                })
-              }
-            />
+            <MagCatalogProvider custom={current.own.magCustom}>
+              <EmployeeConversation
+                key={current.id}
+                data={current.own}
+                membershipId={membership.id}
+                refresh={refresh}
+                saved={inputs.data?.[current.id] ?? null}
+                inputsLoading={inputs.isLoading}
+                inputsFailed={inputs.isError}
+                draft={drafts[current.id] ?? null}
+                setDraft={next =>
+                  setDrafts(all => {
+                    const rest = { ...all };
+                    if (next) rest[current.id] = next;
+                    else delete rest[current.id];
+                    return rest;
+                  })
+                }
+              />
+            </MagCatalogProvider>
           ) : (
             <ParticipationCard
               key={current.id}
@@ -1192,7 +1196,7 @@ function EmployeeConversation({
                 <small>
                   {item.topic && (
                     <span className="mag-badge">
-                      MAG {magTopic(item.topic)?.number}
+                      MAG {findMagTopic(item.topic, data.magCustom)?.number}
                     </span>
                   )}{" "}
                   {item.author === "employee"
@@ -1217,7 +1221,7 @@ function EmployeeConversation({
                   shared={isEmployeeOnlyTopic(item.topic)}
                   shareable={!isEmployeeOnlyTopic(item.topic)}
                   ratingLabel={
-                    magTopic(item.topic)?.rated
+                    isRatedTopic(item.topic)
                       ? "Wie schätze ich mich hier ein?"
                       : "Meine Einschätzung"
                   }

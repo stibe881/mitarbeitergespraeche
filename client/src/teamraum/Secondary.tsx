@@ -40,6 +40,7 @@ import {
 import GoalProgress from "./GoalProgress";
 import NotFound from "@/pages/NotFound";
 import IntroQuestionsCard from "./IntroQuestionsCard";
+import MagTemplateCard from "./MagTemplateCard";
 import { useApp } from "./store";
 import { useUndoStart } from "./useUndoStart";
 import { useDeleteConversation } from "./useDeleteConversation";
@@ -626,6 +627,7 @@ export function TemplatesPage() {
         })}
       </div>
       <IntroQuestionsCard />
+      <MagTemplateCard />
       {!workspace.templates.length && (
         <div className="panel">
           <Empty

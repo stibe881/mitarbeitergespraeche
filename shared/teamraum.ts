@@ -1,4 +1,5 @@
 import type { HrRecord } from "./hr";
+import type { MagTemplate, MagTopic } from "./mag";
 import type { ActionProgress, CompanySettings } from "./collaboration";
 
 export type ConversationType =
@@ -159,6 +160,8 @@ export type Workspace = {
   teamMeetingTemplate?: TeamMeetingTemplate;
   /** The manager's wording of the two Einstieg questions; the standard applies where absent. */
   introQuestions?: { feeling: string; formative: string };
+  /** Own points of the MAG template and standard points hidden from the picker. */
+  magTemplate?: MagTemplate;
   company?: CompanySettings;
 };
 export type SharedConversation = {
@@ -168,6 +171,8 @@ export type SharedConversation = {
   hrReviewPending?: boolean;
   /** The Einstieg questions in force, so the employee sees the manager's wording. */
   introQuestions?: { feeling: string; formative: string };
+  /** Definitions of own MAG points that are on this agenda, so the employee sees their wording. */
+  magCustom?: MagTopic[];
 };
 /** Length limit of the manager's opening (Conversation.opening and HrContent.opening). */
 export const OPENING_MAX_LENGTH = 2000;

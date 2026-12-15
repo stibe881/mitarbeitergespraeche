@@ -40,7 +40,7 @@ import {
   AGENDA_LIMIT,
   isEmployeeOnlyTopic,
   magAgendaText,
-  magTopic,
+  findMagTopic,
   type MagTopic,
 } from "@shared/mag";
 import {
@@ -980,7 +980,11 @@ export function ConversationPage({
                       <small>
                         {a.topic && (
                           <span className="mag-badge">
-                            MAG {magTopic(a.topic)?.number}
+                            MAG{" "}
+                            {
+                              findMagTopic(a.topic, w.magTemplate?.custom)
+                                ?.number
+                            }
                           </span>
                         )}
                         {a.author === "employee" ? p.name : "Von dir"}
@@ -1113,6 +1117,7 @@ export function ConversationPage({
                 </div>
               )}
               <MagPicker
+                template={w.magTemplate}
                 open={magOpen}
                 onClose={() => setMagOpen(false)}
                 existing={
