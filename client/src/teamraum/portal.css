@@ -1565,3 +1565,49 @@
     animation: none;
   }
 }
+
+.portal-tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 0 0 20px;
+  padding: 4px;
+  border: 1px solid #dce6d2;
+  border-radius: 12px;
+  background: #fff;
+  width: fit-content;
+  max-width: 100%;
+}
+.portal-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #4c5d46;
+  font: inherit;
+  font-size: var(--fs-13, 13px);
+  font-weight: 500;
+  cursor: pointer;
+}
+.portal-tabs button:hover {
+  background: #eff3e9;
+}
+.portal-tabs button.selected {
+  background: #426436;
+  color: #fff;
+}
+.portal-tabs button span {
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(66, 100, 54, 0.12);
+  font-size: var(--fs-11, 11px);
+  text-align: center;
+}
+.portal-tabs button.selected span {
+  background: rgba(255, 255, 255, 0.22);
+}

@@ -181,6 +181,34 @@ export async function access(actor: Actor) {
     return { memberships };
   });
 }
+/**
+ * Whether this account belongs only in «Mein Bereich»: it holds an employee access and has
+ * nothing of its own in a manager workspace (no team, no conversation, no team meeting). Anyone
+ * who leads people keeps the workspace, even when they are invited as an employee elsewhere.
+ */
+export async function landing(actor: Actor) {
+  return safeOperation(async db => {
+    const [employee] = await db
+      .select({ id: teamraumAccess.id })
+      .from(teamraumAccess)
+      .where(
+        and(
+          eq(teamraumAccess.userId, actor.id),
+          eq(teamraumAccess.role, "employee"),
+          inArray(teamraumAccess.status, ["pending", "active"])
+        )
+      )
+      .limit(1);
+    if (!employee) return { employeeOnly: false };
+    const own = await readWorkspace(db, actor.id);
+    const hasOwnData =
+      !!own &&
+      (own.people.length > 0 ||
+        own.conversations.length > 0 ||
+        (own.teamMeetings?.length ?? 0) > 0);
+    return { employeeOnly: !hasOwnData };
+  });
+}
 export async function invitations(actor: Actor) {
   return safeOperation(db =>
     db.transaction(async tx => {

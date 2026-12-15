@@ -146,13 +146,18 @@ function PortalShell({
   eyebrow: string;
 }) {
   const [location] = useLocation();
+  const landing = trpc.portal.landing.useQuery(undefined, {
+    enabled: !!auth.user,
+    retry: false,
+  });
+  const employeeOnly = !!landing.data?.employeeOnly;
   return (
     <div className="portal-page">
       <a href="#portal-main" className="portal-skip">
         Zum Inhalt
       </a>
       <header className="portal-topbar">
-        <Link href="/" className="brand">
+        <Link href={employeeOnly ? "/mein-bereich" : "/"} className="brand">
           <img
             className="brand-logo"
             src="/sonnenberg-logo.webp"
@@ -160,9 +165,11 @@ function PortalShell({
           />
         </Link>
         <nav aria-label="Portalbereiche">
-          <Link href="/" className={location === "/" ? "active" : ""}>
-            Arbeitsbereich
-          </Link>
+          {!employeeOnly && (
+            <Link href="/" className={location === "/" ? "active" : ""}>
+              Arbeitsbereich
+            </Link>
+          )}
           <Link
             href="/mein-bereich"
             aria-current={location === "/mein-bereich" ? "page" : undefined}
@@ -615,6 +622,9 @@ function hasEmployeeInput(input: EmployeeInput | undefined) {
 function EmployeeWorkspace({ membership }: { membership: Membership }) {
   const utils = trpc.useUtils();
   const [selected, setSelected] = useState("");
+  const [tab, setTab] = useState<
+    "gespraeche" | "massnahmen" | "teammeetings" | "verlauf"
+  >("gespraeche");
   // Unsaved self-assessments are kept here, so switching conversations does not lose them.
   const [drafts, setDrafts] = useState<Record<string, EmployeeInput>>({});
   const query = trpc.portal.employee.useQuery(
@@ -713,8 +723,8 @@ function EmployeeWorkspace({ membership }: { membership: Membership }) {
   const completed = entries
     .filter(isDone)
     .sort((a, b) => b.date.localeCompare(a.date));
-  const current =
-    entries.find(entry => entry.id === selected) || upcoming[0] || completed[0];
+  const list = tab === "verlauf" ? completed : upcoming;
+  const current = list.find(entry => entry.id === selected) || list[0];
   const teamMeetings = (
     <PortalTeamMeetings
       meetings={data.teamMeetings}
@@ -722,50 +732,108 @@ function EmployeeWorkspace({ membership }: { membership: Membership }) {
       refresh={refresh}
     />
   );
-  if (!current && data.teamMeetings.length)
+  // Goals from all own conversations in one list; the same goal is never shown twice.
+  const goals = [
+    ...new Map(
+      data.conversations.flatMap(item => item.actions).map(a => [a.id, a])
+    ).values(),
+  ];
+  const strip = (
+    <div className="portal-person-strip">
+      <Avatar person={data.person} />
+      <div>
+        <strong>{data.person.name}</strong>
+        <span>
+          {data.person.role}
+          {data.managerName ? ` · Im Austausch mit ${data.managerName}` : ""}
+        </span>
+      </div>
+      <Badge tone="sage">Persönlicher Bereich</Badge>
+    </div>
+  );
+  const tabs = (
+    <nav className="portal-tabs" aria-label="Mein Bereich">
+      {(
+        [
+          ["gespraeche", "Gespräche", upcoming.length],
+          ["massnahmen", "Massnahmen", goals.length],
+          ["teammeetings", "Teammeetings", data.teamMeetings.length],
+          ["verlauf", "Gesprächsverlauf", completed.length],
+        ] as const
+      ).map(([id, label, count]) => (
+        <button
+          key={id}
+          type="button"
+          className={tab === id ? "selected" : ""}
+          aria-current={tab === id ? "page" : undefined}
+          onClick={() => setTab(id)}
+        >
+          {label}
+          <span>{count}</span>
+        </button>
+      ))}
+    </nav>
+  );
+  if (tab === "massnahmen")
     return (
       <>
-        <div className="portal-person-strip">
-          <Avatar person={data.person} />
-          <div>
-            <strong>{data.person.name}</strong>
-            <span>{data.person.role}</span>
-          </div>
-          <Badge tone="sage">Persönlicher Bereich</Badge>
-        </div>
-        {teamMeetings}
+        {strip}
+        {tabs}
+        <PortalGoals
+          actions={goals}
+          membershipId={membership.id}
+          refresh={refresh}
+        />
+      </>
+    );
+  if (tab === "teammeetings")
+    return (
+      <>
+        {strip}
+        {tabs}
+        {data.teamMeetings.length ? (
+          teamMeetings
+        ) : (
+          <PortalState title="Keine Teammeetings." icon="inbox">
+            <p>
+              Sobald du zu einem Teammeeting eingeladen bist, siehst du es hier.
+            </p>
+          </PortalState>
+        )}
       </>
     );
   if (!current)
     return (
-      <PortalState title="Hier entsteht euer nächstes Gespräch." icon="inbox">
-        <p>
-          Hallo {data.person.name}. Sobald deine vorgesetzte Person ein Gespräch
-          für dich freigibt, findest du hier die Agenda, geteilte Notizen und
-          eure nächsten Schritte.
-        </p>
-      </PortalState>
+      <>
+        {strip}
+        {tabs}
+        <PortalState
+          title={
+            tab === "verlauf"
+              ? "Noch kein abgeschlossenes Gespräch."
+              : "Hier entsteht euer nächstes Gespräch."
+          }
+          icon="inbox"
+        >
+          <p>
+            {tab === "verlauf"
+              ? "Abgeschlossene Gespräche mit Protokoll findest du hier."
+              : `Hallo ${data.person.name}. Sobald deine vorgesetzte Person ein Gespräch für dich freigibt, findest du hier die Agenda, geteilte Notizen und eure nächsten Schritte.`}
+          </p>
+        </PortalState>
+      </>
     );
   return (
     <>
-      <div className="portal-person-strip">
-        <Avatar person={data.person} />
-        <div>
-          <strong>{data.person.name}</strong>
-          <span>
-            {data.person.role}
-            {data.managerName ? ` · Im Austausch mit ${data.managerName}` : ""}
-          </span>
-        </div>
-        <Badge tone="sage">Persönlicher Bereich</Badge>
-      </div>
-      {teamMeetings}
+      {strip}
+      {tabs}
       <div className="portal-workspace">
         <aside className="portal-conversation-nav" aria-label="Gespräche">
           {(
             [
-              ["Anstehend & in Arbeit", upcoming],
-              ["Abgeschlossene Gespräche", completed],
+              tab === "verlauf"
+                ? ["Gesprächsverlauf", completed]
+                : ["Anstehend & in Arbeit", upcoming],
             ] as [string, Entry[]][]
           ).map(([label, items]) => (
             <section key={label}>

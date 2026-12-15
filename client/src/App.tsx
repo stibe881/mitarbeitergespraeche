@@ -1,7 +1,7 @@
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { Route, Switch, useLocation } from "wouter";
-import { useEffect } from "react";
+import { Redirect, Route, Switch, useLocation } from "wouter";
+import { useEffect, type ReactNode } from "react";
 import { toast } from "sonner";
 import { loginFailure } from "./const";
 import { useAuth } from "./_core/hooks/useAuth";
@@ -34,81 +34,64 @@ import {
   AccessPage,
 } from "./teamraum/PortalPages";
 /**
- * Someone who was invited as an employee and has no workspace of their own belongs in
- * «Mein Bereich», not in an empty manager cockpit. Happens once per browser session.
+ * An employee without a team of their own belongs only in «Mein Bereich». The server decides
+ * (`portal.landing`); every workspace route sends such an account there instead of showing an
+ * empty manager cockpit, and the manager workspace is not even loaded for them.
  */
-function EmployeeLanding() {
-  const { auth, loading, workspace } = useApp();
-  const [location, navigate] = useLocation();
-  const access = trpc.portal.access.useQuery(undefined, {
-    enabled: !!auth.user && location === "/",
+function EmployeeOnlyGate({ children }: { children: ReactNode }) {
+  const { user, loading } = useAuth();
+  const landing = trpc.portal.landing.useQuery(undefined, {
+    enabled: !!user,
     retry: false,
   });
-  useEffect(() => {
-    if (location !== "/" || loading || !access.data) return;
-    try {
-      if (sessionStorage.getItem("teamraum.landing")) return;
-    } catch {}
-    const hasOwnData =
-      workspace.people.length > 0 ||
-      workspace.conversations.length > 0 ||
-      (workspace.teamMeetings?.length ?? 0) > 0;
-    const invited = access.data.memberships.some(
-      item =>
-        item.role === "employee" &&
-        (item.status === "active" || item.status === "pending")
-    );
-    if (invited && !hasOwnData) {
-      try {
-        sessionStorage.setItem("teamraum.landing", "1");
-      } catch {}
-      navigate("/mein-bereich", { replace: true });
-    }
-  }, [location, loading, access.data, workspace]);
-  return null;
+  if (user && (loading || landing.isLoading)) return null;
+  if (user && landing.data?.employeeOnly)
+    return <Redirect to="/mein-bereich" />;
+  return <>{children}</>;
 }
 
 function WorkspaceRoutes() {
   return (
-    <AppProvider>
-      <EmployeeLanding />
-      <Shell>
-        <Switch>
-          <Route path="/" component={Dashboard} />
-          <Route path="/gespraeche" component={ConversationsPage} />
-          <Route path="/massnahmen" component={ActionsPage} />
-          <Route path="/vorlagen" component={TemplatesPage} />
-          <Route path="/verlauf" component={HistoryPage} />
-          <Route path="/einstellungen" component={SettingsPage} />
-          <Route path="/hr-protokolle" component={HrInbox} />
-          <Route path="/firma" component={CompanyPage} />
-          <Route path="/naechste-schritte" component={ReminderPage} />
-          <Route path="/teammeetings" component={TeamMeetingsPage} />
-          <Route path="/teammeeting/:id">
-            {params => <TeamMeetingPage id={params.id} />}
-          </Route>
-          <Route path="/datenschutz" component={PrivacyPage} />
-          <Route path="/zugriffe" component={AccessPage} />
-          <Route path="/hr-protokoll/:id">
-            {params => <HrPage id={params.id} />}
-          </Route>
-          <Route path="/team/:id">
-            {params => <PersonPage id={params.id} />}
-          </Route>
-          <Route path="/gespraech/:id">
-            {params => <ConversationPage id={params.id} />}
-          </Route>
-          <Route path="/fokus/:id">
-            {params => <ConversationPage id={params.id} mode="focus" />}
-          </Route>
-          <Route path="/protokoll/:id">
-            {params => <ConversationPage id={params.id} mode="protocol" />}
-          </Route>
-          <Route component={NotFound} />
-        </Switch>
-      </Shell>
-      <Dialogs />
-    </AppProvider>
+    <EmployeeOnlyGate>
+      <AppProvider>
+        <Shell>
+          <Switch>
+            <Route path="/" component={Dashboard} />
+            <Route path="/gespraeche" component={ConversationsPage} />
+            <Route path="/massnahmen" component={ActionsPage} />
+            <Route path="/vorlagen" component={TemplatesPage} />
+            <Route path="/verlauf" component={HistoryPage} />
+            <Route path="/einstellungen" component={SettingsPage} />
+            <Route path="/hr-protokolle" component={HrInbox} />
+            <Route path="/firma" component={CompanyPage} />
+            <Route path="/naechste-schritte" component={ReminderPage} />
+            <Route path="/teammeetings" component={TeamMeetingsPage} />
+            <Route path="/teammeeting/:id">
+              {params => <TeamMeetingPage id={params.id} />}
+            </Route>
+            <Route path="/datenschutz" component={PrivacyPage} />
+            <Route path="/zugriffe" component={AccessPage} />
+            <Route path="/hr-protokoll/:id">
+              {params => <HrPage id={params.id} />}
+            </Route>
+            <Route path="/team/:id">
+              {params => <PersonPage id={params.id} />}
+            </Route>
+            <Route path="/gespraech/:id">
+              {params => <ConversationPage id={params.id} />}
+            </Route>
+            <Route path="/fokus/:id">
+              {params => <ConversationPage id={params.id} mode="focus" />}
+            </Route>
+            <Route path="/protokoll/:id">
+              {params => <ConversationPage id={params.id} mode="protocol" />}
+            </Route>
+            <Route component={NotFound} />
+          </Switch>
+        </Shell>
+        <Dialogs />
+      </AppProvider>
+    </EmployeeOnlyGate>
   );
 }
 export default function App() {

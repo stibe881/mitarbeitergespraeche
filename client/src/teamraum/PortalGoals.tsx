@@ -73,8 +73,7 @@ export default function PortalGoals({
         </div>
       ) : (
         <p className="portal-inline-note">
-          Für dieses Gespräch sind noch keine Ziele oder Massnahmen
-          festgehalten.
+          Es sind noch keine Ziele oder Massnahmen festgehalten.
         </p>
       )}
     </section>

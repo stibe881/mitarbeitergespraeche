@@ -16,6 +16,7 @@ const revision = z.number().int().min(1).max(2_147_483_646);
 const conversation = { revision, conversationId: idSchema };
 export const portalRouter = router({
   access: protectedProcedure.query(({ ctx }) => portal.access(ctx.user)),
+  landing: protectedProcedure.query(({ ctx }) => portal.landing(ctx.user)),
   invitations: protectedProcedure.query(({ ctx }) =>
     portal.invitations(ctx.user)
   ),
