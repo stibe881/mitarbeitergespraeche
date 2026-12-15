@@ -5,6 +5,7 @@ import {
   teamraumAccess,
   teamraumAudit,
   teamraumEmployeeInput,
+  teamraumMeetingNotes,
   teamraumParticipantInput,
   teamraumShares,
   teamraumSubmissions,
@@ -580,6 +581,100 @@ export function participantInputs(actor: Actor, membershipId: string) {
           : emptyParticipantInput();
       }
       return result;
+    }
+  );
+}
+const MEETING_NOTE_MAX = 20_000;
+/** A person may keep notes on their own conversations and on those they take part in. */
+function noteConversation(
+  data: Workspace,
+  personId: string,
+  conversationId: string
+) {
+  const conversation = data.conversations.find(
+    item => item.id === conversationId
+  );
+  if (
+    !conversation ||
+    conversation.archivedAt ||
+    (conversation.personId !== personId &&
+      !conversation.participants?.some(entry => entry.personId === personId))
+  )
+    unavailable();
+  return conversation;
+}
+/** The caller's own private meeting notes: conversation id -> text. */
+export function meetingNotes(actor: Actor, membershipId: string) {
+  return withMembership(
+    actor,
+    membershipId,
+    "employee",
+    false,
+    "meeting.notes.read",
+    `access:${membershipId}`,
+    async (tx, _data, grant) => {
+      const rows = await tx
+        .select({
+          conversationId: teamraumMeetingNotes.conversationId,
+          note: teamraumMeetingNotes.note,
+        })
+        .from(teamraumMeetingNotes)
+        .where(
+          and(
+            eq(teamraumMeetingNotes.ownerId, grant.ownerId),
+            eq(teamraumMeetingNotes.personId, grant.personId)
+          )
+        );
+      const result: Record<string, string> = {};
+      for (const row of rows) result[row.conversationId] = row.note;
+      return result;
+    }
+  );
+}
+export function saveMeetingNote(
+  actor: Actor,
+  input: { membershipId: string; conversationId: string; note: string }
+) {
+  return withMembership(
+    actor,
+    input.membershipId,
+    "employee",
+    false,
+    "meeting.notes.save",
+    `conversation:${input.conversationId}`,
+    async (tx, data, grant) => {
+      const conversation = noteConversation(
+        data,
+        grant.personId,
+        input.conversationId
+      );
+      if (input.note.length > MEETING_NOTE_MAX) unavailable();
+      const [existing] = await tx
+        .select({ id: teamraumMeetingNotes.id })
+        .from(teamraumMeetingNotes)
+        .where(
+          and(
+            eq(teamraumMeetingNotes.ownerId, grant.ownerId),
+            eq(teamraumMeetingNotes.conversationId, conversation.id),
+            eq(teamraumMeetingNotes.personId, grant.personId)
+          )
+        )
+        .limit(1)
+        .for("update");
+      if (existing)
+        await tx
+          .update(teamraumMeetingNotes)
+          .set({ note: input.note, updatedAt: new Date() })
+          .where(eq(teamraumMeetingNotes.id, existing.id));
+      else if (input.note.trim())
+        await tx.insert(teamraumMeetingNotes).values({
+          id: randomUUID(),
+          ownerId: grant.ownerId,
+          personId: grant.personId,
+          conversationId: conversation.id,
+          note: input.note,
+        });
+      return { success: true } as const;
     }
   );
 }

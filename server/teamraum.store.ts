@@ -3,6 +3,7 @@ import { TRPCError } from "@trpc/server";
 import { isDeepStrictEqual } from "node:util";
 import {
   teamraumEmployeeInput,
+  teamraumMeetingNotes,
   teamraumParticipantInput,
   teamraumShares,
   teamraumWorkspaces,
@@ -661,6 +662,14 @@ export async function deleteConversation(
           and(
             eq(teamraumEmployeeInput.ownerId, ownerId),
             eq(teamraumEmployeeInput.conversationId, conversationId)
+          )
+        );
+      await tx
+        .delete(teamraumMeetingNotes)
+        .where(
+          and(
+            eq(teamraumMeetingNotes.ownerId, ownerId),
+            eq(teamraumMeetingNotes.conversationId, conversationId)
           )
         );
       await tx

@@ -54,6 +54,7 @@ import PortalReview, { PortalPdfButton } from "./PortalReview";
 import PortalGoals from "./PortalGoals";
 import ParticipationCard from "./PortalParticipations";
 import PortalTeamMeetings from "./PortalTeamMeetings";
+import MeetingNotes from "./MeetingNotes";
 import "./hr.css";
 import "./portal.css";
 
@@ -869,6 +870,11 @@ function EmployeeWorkspace({ membership }: { membership: Membership }) {
             />
           )}
         </div>
+        <MeetingNotes
+          key={current.id}
+          membershipId={membership.id}
+          conversationId={current.id}
+        />
       </div>
     </>
   );

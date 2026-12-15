@@ -93,6 +93,22 @@ export const portalRouter = router({
         .strict()
     )
     .mutation(({ ctx, input }) => portal.employeeReview(ctx.user, input)),
+  meetingNotes: protectedProcedure
+    .input(membership)
+    .query(({ ctx, input }) =>
+      portal.meetingNotes(ctx.user, input.membershipId)
+    ),
+  meetingNoteSave: protectedProcedure
+    .input(
+      z
+        .object({
+          membershipId: idSchema,
+          conversationId: idSchema,
+          note: z.string().max(20_000),
+        })
+        .strict()
+    )
+    .mutation(({ ctx, input }) => portal.saveMeetingNote(ctx.user, input)),
   employeeInputs: protectedProcedure
     .input(membership)
     .query(({ ctx, input }) =>

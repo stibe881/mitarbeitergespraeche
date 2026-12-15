@@ -36,6 +36,13 @@
       "when": 1796883699602,
       "tag": "0004_teamraum_participant_input",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "5",
+      "when": 1796970099602,
+      "tag": "0005_teamraum_meeting_notes",
+      "breakpoints": true
     }
   ]
 }

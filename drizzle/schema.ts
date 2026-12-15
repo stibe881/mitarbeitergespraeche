@@ -219,3 +219,32 @@ export const teamraumAudit = mysqlTable(
   },
   table => [index("teamraum_audit_owner_at_idx").on(table.ownerId, table.at)]
 );
+
+/**
+ * Private meeting notes of one person for one conversation. Only that person's own membership
+ * reads or writes a row; the manager workspace, shares and exports never include this table.
+ */
+export const teamraumMeetingNotes = mysqlTable(
+  "teamraum_meeting_notes",
+  {
+    id: varchar("id", { length: 36 }).primaryKey(),
+    ownerId: int("ownerId").notNull(),
+    personId: varchar("personId", { length: 128 }).notNull(),
+    conversationId: varchar("conversationId", { length: 128 }).notNull(),
+    note: text("note").notNull(),
+    updatedAt: timestamp("updatedAt", { mode: "date" }).notNull().defaultNow(),
+  },
+  table => [
+    // Named by hand: the generated name would exceed the 64 characters MySQL allows.
+    foreignKey({
+      name: "teamraum_meeting_notes_owner_fk",
+      columns: [table.ownerId],
+      foreignColumns: [teamraumWorkspaces.ownerId],
+    }).onDelete("cascade"),
+    uniqueIndex("teamraum_meeting_notes_person_idx").on(
+      table.ownerId,
+      table.conversationId,
+      table.personId
+    ),
+  ]
+);
