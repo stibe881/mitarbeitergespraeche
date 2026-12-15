@@ -21,7 +21,7 @@ export type MagTopic = {
 export const MAG_SCALE = [
   "Erwartungen nicht erfüllt",
   "Erwartungen teilweise erfüllt",
-  "Erwartungen mehrheitlich erfüllt",
+  "Erwartungen erfüllt",
   "Erwartungen voll erfüllt",
   "Erwartungen übertroffen",
 ] as const;
